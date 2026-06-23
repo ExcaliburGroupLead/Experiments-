@@ -1,52 +1,57 @@
-# Palm Reading App
+# Copa Mundial 2026 · Simulador
 
-Free-tier mobile palm reading with a paid compatibility upgrade. Mystical / Co-Star aesthetic.
+An interactive **2026 FIFA World Cup** simulator in a single, self-contained
+`index.html` — no build step, no dependencies, no network. Enter group-stage
+scores and the knockout bracket builds itself: tables, best thirds, and the
+full bracket through to the final at MetLife Stadium.
 
-## Stack
+## Run it
 
-- **Mobile**: Expo (React Native) + expo-router + NativeWind + react-native-svg
-- **Backend**: Supabase (Postgres, Auth, Storage, Edge Functions)
-- **Payments**: RevenueCat ($2.99/mo `premium_monthly`)
-- **AI**: OpenAI gpt-4o vision in JSON mode
-- **Web (OG previews only)**: Next.js
-- **Analytics**: PostHog + Sentry
+It's one static file. Pick either:
 
-## Layout
+- **Double-click** `index.html` to open it in any browser, **or**
+- Serve the folder (any static server works):
+  ```bash
+  python3 -m http.server 8000
+  # then open http://localhost:8000/
+  ```
 
-```
-apps/mobile        Expo app
-apps/web           Next.js (share landings + OG meta)
-packages/shared    zod schema, prompts, FREE/PAID keys, theme tokens
-supabase/          migrations + edge functions
-```
+That's it — there is no install, bundler, or backend.
 
-## Bring up locally
+## Features
 
-```bash
-pnpm install
-cp .env.example .env
-# fill in Supabase, OpenAI, RevenueCat keys
+- **Group stage** — 12 groups (A–L) in official draw-position order, tables
+  that auto-sort by FIFA criteria (points → goal difference → goals for →
+  head-to-head). Each match shows its real date, stadium, and identifier; fill
+  both score boxes and the match locks in as confirmed.
+- **Best thirds** — ranks all 12 third-placed teams and marks the 8 that
+  advance to the Round of 32.
+- **Knockout bracket** — the official FIFA feeder map for Matches 73–104
+  (the *non-adjacent* crossings), with **Annex C** third-place restrictions
+  solved as a backtracking assignment. Ties resolved by penalties when drawn.
+- **Probability engine** — a Poisson expected-goals model driven by team
+  strength + a home bonus for the hosts (Mexico, USA, Canada), calibrated so a
+  top side beats a weak one ~80% of the time in a single match.
+- **Monte Carlo (×4000)** — P(semis / final / champion) for every team, using
+  the same seeding and Annex C as the visual bracket, conditioned on whatever
+  results you've confirmed.
+- **Learning model** — a Bayesian-style update nudges each team's strength by
+  how surprising each real result was (capped at ±12), with an on/off toggle
+  and a "what the model learned" panel.
+- **Persistence** — results auto-save to `localStorage` (versioned key), with
+  JSON export/import for backup and moving between devices.
+- **Mobile-friendly** — entering a score does a surgical DOM update (only the
+  affected table body and panels), so the page never reloads or loses your
+  scroll/focus.
 
-# database + edge functions
-supabase start
-supabase db reset
-supabase functions serve
+## Data quality
 
-# mobile
-pnpm --filter mobile start
-```
+Group orders, the bracket feeder map (73–104), Annex C restrictions, and
+knockout venues/dates are **verified** against sports-press and tournament
+sources and cross-checked for internal consistency. A few group-stage venues,
+the 0–100 team-strength ratings, and any not-yet-confirmed scores are clearly
+flagged as **approximations** inside the app's "Calidad de datos" panel —
+nothing is invented silently. Roughly 40 of 72 real group-stage scores come
+preloaded and are fully editable.
 
-## Free vs paid sections
-
-The single source of truth is `packages/shared/src/constants.ts`:
-
-- `FREE_SECTION_KEYS` — visible to everyone.
-- `PAID_SECTION_KEYS` — gated by the `premium_monthly` RevenueCat entitlement.
-
-Server-side enforcement happens in `supabase/functions/analyze-palm/index.ts`
-— paid keys are stripped from the response unless the `entitlements` table
-shows the requesting user has an active premium entitlement.
-
-## Branch
-
-Active development on `claude/app-development-plan-yQCyy`.
+> Unofficial fan project. Not affiliated with FIFA.

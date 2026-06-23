@@ -108,6 +108,28 @@
     background:var(--pitch);color:#fff;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
   .flag{font-size:15px;line-height:1}
 
+  /* ---------- TODAY / PREDICCIONES DEL DÍA ---------- */
+  .today{margin-top:14px;padding:0;overflow:hidden}
+  .today .thd2{background:linear-gradient(160deg,#123a2c,#0a241c);color:#eaf3ee;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .today .thd2 h3{font-size:16px;display:flex;gap:8px;align-items:center}
+  .today .thd2 .sub{font-size:11.5px;color:#bcd2c7;margin-top:3px;max-width:520px}
+  .today select{background:#0a241c;color:#eaf3ee;border:1px solid #2c5446;border-radius:8px;padding:8px 11px;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
+  .tbody2{padding:10px 12px 12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:640px){.tbody2{grid-template-columns:1fr}}
+  .tcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .tcard.done{background:#f1f9f4;border-color:var(--grass-l)}
+  .tcard .tc-top{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--ink-soft);margin-bottom:8px;gap:8px}
+  .tcard .tc-top .pill{background:var(--pitch);color:#fff;border-radius:5px;padding:2px 7px;font-weight:800;font-size:9.5px;letter-spacing:.05em}
+  .tcard .tc-line{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+  .tcard .tc-tm{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;min-width:0}
+  .tcard .tc-tm.r{justify-content:flex-end;text-align:right}
+  .tcard .tc-tm .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tcard .tc-score{font-family:Georgia,serif;font-weight:800;font-size:18px;color:var(--pitch);background:var(--paper2);border-radius:7px;padding:3px 11px;white-space:nowrap}
+  .tcard .tc-meta{font-size:10.5px;color:var(--ink-soft);margin-top:7px;display:flex;justify-content:space-between;gap:8px;font-weight:700}
+  .tcard .tc-pred{color:#a8761b;font-weight:800}
+  .tcard .tc-real{color:var(--good);font-weight:800}
+  .today .empty2{padding:18px;color:#bcd2c7;text-align:center;font-size:13px}
+
   /* ---------- GROUPS ---------- */
   .groups{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:18px}
   @media(max-width:760px){.groups{grid-template-columns:1fr}}
@@ -293,6 +315,18 @@
       </ul>
     </div>
   </details>
+
+  <!-- PREDICCIONES DEL DÍA -->
+  <div class="panel today" id="today-panel">
+    <div class="thd2">
+      <div>
+        <h3>🔮 Predicciones del día</h3>
+        <div class="sub">Pronóstico del modelo para los partidos de la fecha: marcador más probable, 1·X·2 y goles esperados (xG). Cambia la fecha para ver otra jornada.</div>
+      </div>
+      <select id="today-date" aria-label="Fecha de partidos"></select>
+    </div>
+    <div class="tbody2" id="today-body"></div>
+  </div>
 
   <!-- LEARNED PANEL -->
   <div class="panel learned" id="learned-panel">
@@ -1056,6 +1090,7 @@ function onScoreInput(id,g){
   if(STATE.learn){ recomputeLearning(); renderLearned(); renderAllBars(); }
   else { renderBar(id,g,Number(id.slice(1))-1); }
   renderProgress();
+  renderToday();
   dirtyThirds=dirtyBracket=true;
   save();
 }
@@ -1141,6 +1176,62 @@ function doImport(file){
 }
 
 /* ---- render completo / cambio de pestaña ---- */
+/* ---- PREDICCIONES DEL DÍA ---- */
+let todayDate="23 JUN";   // por defecto: jornada del 23 jun (partidos de hoy)
+function buildDateList(){
+  const m={}; GLETTERS.forEach(g=>GFIX[g].forEach(fx=>m[fx[2]]=DATEORD[fx[2]]||0)); KO.forEach(k=>m[k.d]=DATEORD[k.d]||0);
+  return Object.keys(m).sort((a,b)=>m[a]-m[b]);
+}
+function predictMatch(hk, ak, co){
+  const sa=effS(hk,co), sb=effS(ak,co), o=outcomeProbs(sa,sb), ll=lambdas(sa,sb);
+  let best=-1,bi=0,bj=0;
+  for(let i=0;i<=7;i++)for(let j=0;j<=7;j++){const p=pois(i,ll[0])*pois(j,ll[1]); if(p>best){best=p;bi=i;bj=j;}}
+  return {o, ml:[bi,bj], xg:ll};
+}
+function matchesOnDate(date){
+  const out=[];
+  GLETTERS.forEach(g=>GFIX[g].forEach((fx,slot)=>{ if(fx[2]===date) out.push({type:"g",id:g+(slot+1),g,md:Math.floor(slot/2)+1,home:GROUPS[g][fx[0]],away:GROUPS[g][fx[1]],ven:fx[3]}); }));
+  KO.forEach(k=>{ if(k.d===date) out.push({type:"k",id:"M"+k.n,n:k.n,ven:k.v}); });
+  return out;
+}
+function fillTodaySelect(){
+  const sel=$("#today-date"); if(!sel) return;
+  const dates=buildDateList();
+  if(dates.indexOf(todayDate)<0) todayDate=dates[0];
+  sel.innerHTML=dates.map(d=>'<option value="'+d+'"'+(d===todayDate?" selected":"")+'>'+d+'</option>').join("");
+}
+function todayBar(o){
+  const ph=Math.round(o.h*100), pd=Math.round(o.d*100), pa=100-ph-pd;
+  return '<div class="probbar"><div class="track"><i class="ph" style="width:'+o.h*100+'%"></i>'+
+    '<i class="pd" style="width:'+o.d*100+'%"></i><i class="pa" style="width:'+o.a*100+'%"></i></div>'+
+    '<div class="lab"><span>'+ph+'%</span><span class="pdc">X '+pd+'%</span><span>'+pa+'%</span></div></div>';
+}
+function renderToday(){
+  const body=$("#today-body"); if(!body) return;
+  const list=matchesOnDate(todayDate), res=toResMap();
+  if(!list.length){ body.innerHTML='<div class="empty2">Sin partidos esa fecha.</div>'; return; }
+  let html="", rk=null;
+  list.forEach(mt=>{
+    const ven=VENUES[mt.ven]; let home,away,label;
+    if(mt.type==="g"){ home=mt.home; away=mt.away; label=mt.g+" · J"+mt.md; }
+    else { rk=rk||resolveKnockout(res); const nd=rk.nodes[mt.n]; home=nd.a.key; away=nd.b.key; label="MATCH "+mt.n;
+      if(!home||!away){ html+='<div class="tcard"><div class="tc-top"><span class="pill">'+label+'</span><span>'+ven.n+', '+ven.city+'</span></div><div class="empty2" style="padding:8px;color:var(--ink-soft)">Equipos por definir</div></div>'; return; } }
+    const pr=predictMatch(home,away,ven.co), r=res[mt.id], done=!!r, ml=pr.ml[0]+"–"+pr.ml[1];
+    html+='<div class="tcard'+(done?" done":"")+'">'+
+      '<div class="tc-top"><span class="pill">'+label+'</span><span>'+ven.n+', '+ven.city+'</span></div>'+
+      '<div class="tc-line">'+
+        '<span class="tc-tm"><span class="flag">'+flag(home)+'</span>'+chip(home)+'<span class="nm">'+TEAMS[home].n+'</span></span>'+
+        '<span class="tc-score">'+(done? r[0]+"–"+r[1] : ml)+'</span>'+
+        '<span class="tc-tm r"><span class="nm">'+TEAMS[away].n+'</span>'+chip(away)+'<span class="flag">'+flag(away)+'</span></span>'+
+      '</div>'+ todayBar(pr.o)+
+      '<div class="tc-meta">'+
+        (done? '<span class="tc-real">✓ resultado real '+r[0]+'–'+r[1]+'</span><span class="tc-pred">pronóstico '+ml+'</span>'
+             : '<span class="tc-pred">más probable '+ml+'</span><span>xG '+pr.xg[0].toFixed(1)+'–'+pr.xg[1].toFixed(1)+'</span>')+
+      '</div></div>';
+  });
+  body.innerHTML=html;
+}
+
 function fullRender(){
   fillGroupInputs();
   if(STATE.learn) recomputeLearning(); else LEARN_DELTA={};
@@ -1148,6 +1239,8 @@ function fullRender(){
   renderAllBars();
   renderLearned();
   renderProgress();
+  fillTodaySelect();
+  renderToday();
   dirtyThirds=dirtyBracket=true;
   if(activeTab==="terceros"){ renderThirds(); dirtyThirds=false; }
   if(activeTab==="elim"){ renderBracket(); dirtyBracket=false; }
@@ -1223,6 +1316,8 @@ function init(){
   $("#btn-import").addEventListener("click",()=>$("#file-import").click());
   $("#file-import").addEventListener("change",e=>{ if(e.target.files[0]) doImport(e.target.files[0]); e.target.value=""; });
   $("#btn-mc").addEventListener("click",doMonteCarlo);
+  // predicciones del día
+  $("#today-date").addEventListener("change",e=>{ todayDate=e.target.value; renderToday(); });
 }
 document.addEventListener("DOMContentLoaded",init);
 </script>

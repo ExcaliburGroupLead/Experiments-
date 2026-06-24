@@ -315,7 +315,7 @@
       <ul>
         <li><b>Sede de algunos partidos de grupo:</b> la mayoría está verificada. Quedan como <span class="tag-approx">≈ aproximadas</span> (entre las 16 sedes oficiales): Grupo D (Paraguay–Australia y Turquía–Paraguay 2.º partido), Grupo F (Países Bajos–Japón), Grupo G (jornada 1). Las <b>fechas</b> sí están verificadas.</li>
         <li><b>Fuerza de cada equipo (0–100):</b> derivada del ranking FIFA + calidad de plantilla. Es una estimación de modelo, no un dato oficial.</li>
-        <li><b>Resultados precargados:</b> ~40 de 72 marcadores reales confirmados por prensa (hasta ~22 jun). Algunos partidos ya jugados sin marcador confirmado (Grupo A J2, Grupo E J1) quedan <b>en blanco</b> para que los llenes — no inventé sus marcadores.</li>
+        <li><b>Resultados precargados:</b> ~43 de 72 marcadores reales confirmados por prensa (hasta 23 jun, incl. POR 5-0 UZB, ENG 0-0 GHA, CRO 1-0 PAN). Partidos ya jugados sin marcador confirmado (Grupo A J2, Grupo E J1) o aún por jugar (Colombia–R.D. Congo) quedan <b>en blanco</b> — no inventé sus marcadores.</li>
       </ul>
     </div>
   </details>
@@ -522,7 +522,8 @@ const THIRD_TIES = [
 ];
 
 /* --------------------- RESULTADOS PRECARGADOS ----------------------------- */
-/* ~40 marcadores reales confirmados por prensa (hasta ~22 jun 2026).         */
+/* ~43 marcadores reales confirmados por prensa (hasta 23 jun 2026: del 23 jun  */
+/* POR 5-0 UZB, ENG 0-0 GHA, CRO 1-0 PAN; COL-COD se juega esa noche).          */
 const PRELOAD = {
   A1:[2,0],A2:[2,1],
   B1:[1,1],B2:[1,1],B3:[6,0],B4:[4,1],
@@ -534,8 +535,8 @@ const PRELOAD = {
   H1:[0,0],H2:[1,1],H3:[4,0],H4:[2,2],
   I1:[3,1],I2:[1,4],I3:[3,0],I4:[3,2],
   J1:[3,0],J2:[3,1],J3:[2,0],J4:[1,2],
-  K1:[1,1],K2:[1,3],
-  L1:[4,2],L2:[1,0]
+  K1:[1,1],K2:[1,3],K3:[5,0],
+  L1:[4,2],L2:[1,0],L3:[0,0],L4:[0,1]
 };
 
 /* ============================ MOTOR / MODELO ============================== */

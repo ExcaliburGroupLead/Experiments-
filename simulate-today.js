@@ -74,7 +74,15 @@ function main() {
   const dates = E.buildDateList();
   const arg = process.argv.slice(2).join(" ").trim().toUpperCase();
   const now = new Date();
-  const sysLabel = now.getDate() + " " + MES[now.getMonth()];
+  // ancla el "día de hoy" al horario del este de EE. UU. (referencia de la jornada),
+  // para que no salte de día por el desfase con UTC al final de la noche.
+  let day, mon0;
+  try {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", day: "numeric", month: "numeric" }).formatToParts(now);
+    day = +p.find((x) => x.type === "day").value;
+    mon0 = (+p.find((x) => x.type === "month").value) - 1;
+  } catch (e) { day = now.getUTCDate(); mon0 = now.getUTCMonth(); }
+  const sysLabel = day + " " + MES[mon0];
   let date;
   if (arg && dates.indexOf(arg) >= 0) date = arg;
   else if (dates.indexOf(sysLabel) >= 0) date = sysLabel;

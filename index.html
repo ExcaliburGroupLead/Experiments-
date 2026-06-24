@@ -315,7 +315,7 @@
       <ul>
         <li><b>Sede de algunos partidos de grupo:</b> la mayoría está verificada. Quedan como <span class="tag-approx">≈ aproximadas</span> (entre las 16 sedes oficiales): Grupo D (Paraguay–Australia y Turquía–Paraguay 2.º partido), Grupo F (Países Bajos–Japón), Grupo G (jornada 1). Las <b>fechas</b> sí están verificadas.</li>
         <li><b>Fuerza de cada equipo (0–100):</b> derivada del ranking FIFA + calidad de plantilla. Es una estimación de modelo, no un dato oficial.</li>
-        <li><b>Resultados precargados:</b> ~43 de 72 marcadores reales confirmados por prensa (hasta 23 jun, incl. POR 5-0 UZB, ENG 0-0 GHA, CRO 1-0 PAN). Partidos ya jugados sin marcador confirmado (Grupo A J2, Grupo E J1) o aún por jugar (Colombia–R.D. Congo) quedan <b>en blanco</b> — no inventé sus marcadores.</li>
+        <li><b>Resultados precargados:</b> ~45 de 72 marcadores reales confirmados por prensa (hasta 23 jun, incl. Grupo A J1+J2, POR 5-0 UZB, ENG 0-0 GHA, CRO 1-0 PAN). Partidos sin marcador confirmado (Grupo E J1) o aún por jugar (Colombia–R.D. Congo) quedan <b>en blanco</b> — no inventé sus marcadores.</li>
       </ul>
     </div>
   </details>
@@ -522,10 +522,10 @@ const THIRD_TIES = [
 ];
 
 /* --------------------- RESULTADOS PRECARGADOS ----------------------------- */
-/* ~43 marcadores reales confirmados por prensa (hasta 23 jun 2026: del 23 jun  */
-/* POR 5-0 UZB, ENG 0-0 GHA, CRO 1-0 PAN; COL-COD se juega esa noche).          */
+/* ~45 marcadores reales confirmados por prensa (hasta 23 jun 2026; incluye J1+J2  */
+/* del Grupo A y el 23 jun: POR 5-0 UZB, ENG 0-0 GHA, CRO 1-0 PAN; COL-COD pdte).  */
 const PRELOAD = {
-  A1:[2,0],A2:[2,1],
+  A1:[2,0],A2:[2,1],A3:[1,0],A4:[1,1],
   B1:[1,1],B2:[1,1],B3:[6,0],B4:[4,1],
   C1:[1,1],C2:[0,1],C3:[3,0],C4:[0,1],
   D1:[4,1],D2:[2,0],D3:[2,0],D4:[0,1],

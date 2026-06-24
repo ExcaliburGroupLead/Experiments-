@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/simulate-today.js\"",
+            "timeout": 60,
+            "statusMessage": "Simulando los partidos de hoy…"
+          }
+        ]
+      }
+    ]
+  }
+}

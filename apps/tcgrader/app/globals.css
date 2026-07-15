@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Palette — deep navy surfaces with an electric blue → violet brand ramp. */
+  --ink-950: 7 10 20; /* page background */
+  --ink-900: 12 16 30; /* raised surface */
+  --ink-850: 17 22 40; /* card surface */
+  --ink-800: 26 32 54; /* elevated / hover */
+  --ink-700: 42 50 78; /* borders */
+
+  --brand-300: 147 180 255;
+  --brand-400: 96 141 255;
+  --brand-500: 59 108 246; /* primary */
+  --brand-600: 41 82 204;
+  --brand-700: 30 61 156;
+
+  --accent-400: 167 108 255;
+  --accent-500: 139 77 250; /* violet accent */
+
+  --mint: 52 211 153; /* success / gains */
+  --gold: 245 194 66; /* premium / gem mint */
+  --danger: 248 92 92; /* losses / destructive */
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-ink-950 text-slate-200 antialiased;
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: rgb(var(--brand-500) / 0.4);
+}
+
+/* Thin dark scrollbars to match the theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-700)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--ink-700));
+  border-radius: 4px;
+}

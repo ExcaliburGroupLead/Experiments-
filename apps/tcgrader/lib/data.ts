@@ -74,6 +74,18 @@ export const GAMES: GameInfo[] = [
   },
 ];
 
+// Real card artwork, loaded by the BROWSER from public CDNs (predictable
+// pokemontcg.io URLs, Scryfall's named-card image endpoint, YGOPRODeck
+// passcode images). Cards without a known-stable URL keep the generated
+// placeholder; run scripts/fetch-real-data.mjs locally to fill/refresh
+// images and live prices from the public APIs.
+const ptcg = (setId: string, num: number) =>
+  `https://images.pokemontcg.io/${setId}/${num}_hires.png`;
+const scryfall = (name: string) =>
+  `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image&version=normal`;
+const ygo = (passcode: number) =>
+  `https://images.ygoprodeck.com/images/cards/${passcode}.jpg`;
+
 const CARD_SEEDS: Array<{
   name: string;
   setName: string;
@@ -82,19 +94,20 @@ const CARD_SEEDS: Array<{
   year: number;
   rarity: string;
   baseValue: number;
+  imageUrl?: string;
 }> = [
-  { name: "Charizard", setName: "Base Set", cardNumber: "4/102", game: "pokemon", year: 1999, rarity: "Holo Rare", baseValue: 420 },
-  { name: "Umbreon VMAX (Alt Art)", setName: "Evolving Skies", cardNumber: "215/203", game: "pokemon", year: 2021, rarity: "Secret Rare", baseValue: 610 },
-  { name: "Pikachu Illustrator (Reprint)", setName: "Celebrations", cardNumber: "002/025", game: "pokemon", year: 2021, rarity: "Promo", baseValue: 38 },
-  { name: "Moonbreon Sleeve Twin", setName: "Evolving Skies", cardNumber: "189/203", game: "pokemon", year: 2021, rarity: "Ultra Rare", baseValue: 120 },
-  { name: "Giratina V (Alt Art)", setName: "Lost Origin", cardNumber: "186/196", game: "pokemon", year: 2022, rarity: "Alt Art", baseValue: 240 },
-  { name: "Charizard ex SIR", setName: "Obsidian Flames", cardNumber: "223/197", game: "pokemon", year: 2023, rarity: "Special Illustration Rare", baseValue: 155 },
-  { name: "Mew ex SIR", setName: "Paldean Fates", cardNumber: "232/091", game: "pokemon", year: 2024, rarity: "Special Illustration Rare", baseValue: 96 },
-  { name: "Black Lotus (CE)", setName: "Collectors' Edition", cardNumber: "232", game: "magic", year: 1993, rarity: "Rare", baseValue: 2400 },
-  { name: "Ragavan, Nimble Pilferer", setName: "Modern Horizons 2", cardNumber: "138", game: "magic", year: 2021, rarity: "Mythic", baseValue: 55 },
-  { name: "Sheoldred, the Apocalypse", setName: "Dominaria United", cardNumber: "107", game: "magic", year: 2022, rarity: "Mythic", baseValue: 72 },
-  { name: "Blue-Eyes White Dragon", setName: "LOB 1st Edition", cardNumber: "LOB-001", game: "yugioh", year: 2002, rarity: "Ultra Rare", baseValue: 380 },
-  { name: "Dark Magician Girl", setName: "Magician's Force", cardNumber: "MFC-000", game: "yugioh", year: 2003, rarity: "Secret Rare", baseValue: 290 },
+  { name: "Charizard", setName: "Base Set", cardNumber: "4/102", game: "pokemon", year: 1999, rarity: "Holo Rare", baseValue: 420, imageUrl: ptcg("base1", 4) },
+  { name: "Umbreon VMAX (Alt Art)", setName: "Evolving Skies", cardNumber: "215/203", game: "pokemon", year: 2021, rarity: "Secret Rare", baseValue: 610, imageUrl: ptcg("swsh7", 215) },
+  { name: "Charizard VMAX", setName: "Champion's Path", cardNumber: "074/073", game: "pokemon", year: 2020, rarity: "Secret Rare", baseValue: 95, imageUrl: ptcg("swsh35", 74) },
+  { name: "Umbreon V (Alt Art)", setName: "Evolving Skies", cardNumber: "189/203", game: "pokemon", year: 2021, rarity: "Ultra Rare", baseValue: 120, imageUrl: ptcg("swsh7", 189) },
+  { name: "Giratina V (Alt Art)", setName: "Lost Origin", cardNumber: "186/196", game: "pokemon", year: 2022, rarity: "Alt Art", baseValue: 240, imageUrl: ptcg("swsh11", 186) },
+  { name: "Charizard ex SIR", setName: "Obsidian Flames", cardNumber: "223/197", game: "pokemon", year: 2023, rarity: "Special Illustration Rare", baseValue: 155, imageUrl: ptcg("sv3", 223) },
+  { name: "Mew ex SIR", setName: "151", cardNumber: "205/165", game: "pokemon", year: 2023, rarity: "Special Illustration Rare", baseValue: 96, imageUrl: ptcg("sv3pt5", 205) },
+  { name: "Black Lotus", setName: "Vintage Reserved", cardNumber: "232", game: "magic", year: 1993, rarity: "Rare", baseValue: 2400, imageUrl: scryfall("Black Lotus") },
+  { name: "Ragavan, Nimble Pilferer", setName: "Modern Horizons 2", cardNumber: "138", game: "magic", year: 2021, rarity: "Mythic", baseValue: 55, imageUrl: scryfall("Ragavan, Nimble Pilferer") },
+  { name: "Sheoldred, the Apocalypse", setName: "Dominaria United", cardNumber: "107", game: "magic", year: 2022, rarity: "Mythic", baseValue: 72, imageUrl: scryfall("Sheoldred, the Apocalypse") },
+  { name: "Blue-Eyes White Dragon", setName: "LOB 1st Edition", cardNumber: "LOB-001", game: "yugioh", year: 2002, rarity: "Ultra Rare", baseValue: 380, imageUrl: ygo(89631139) },
+  { name: "Dark Magician Girl", setName: "Magician's Force", cardNumber: "MFC-000", game: "yugioh", year: 2003, rarity: "Secret Rare", baseValue: 290, imageUrl: ygo(38033121) },
   { name: "Michael Jordan Rookie", setName: "Fleer '86", cardNumber: "#57", game: "sports", year: 1986, rarity: "Base RC", baseValue: 3100 },
   { name: "Victor Wembanyama Prizm RC", setName: "Panini Prizm", cardNumber: "#136", game: "sports", year: 2023, rarity: "Base RC", baseValue: 88 },
   { name: "Lionel Messi Topps Chrome", setName: "Topps Chrome UCL", cardNumber: "#1", game: "sports", year: 2022, rarity: "Refractor", baseValue: 140 },
@@ -102,18 +115,28 @@ const CARD_SEEDS: Array<{
   { name: "Shanks (Manga Rare)", setName: "Kingdoms of Intrigue", cardNumber: "OP04-119", game: "onepiece", year: 2023, rarity: "Manga Rare", baseValue: 520 },
   { name: "Elsa, Spirit of Winter", setName: "The First Chapter", cardNumber: "58/204", game: "lorcana", year: 2023, rarity: "Enchanted", baseValue: 310 },
   { name: "Stitch, Rock Star", setName: "The First Chapter", cardNumber: "125/204", game: "lorcana", year: 2023, rarity: "Enchanted", baseValue: 265 },
-  { name: "Espeon VMAX (Alt Art)", setName: "Fusion Strike", cardNumber: "270/264", game: "pokemon", year: 2021, rarity: "Secret Rare", baseValue: 340 },
-  { name: "Lugia V (Alt Art)", setName: "Silver Tempest", cardNumber: "186/195", game: "pokemon", year: 2022, rarity: "Alt Art", baseValue: 210 },
-  { name: "Gengar VMAX (Alt Art)", setName: "Fusion Strike", cardNumber: "271/264", game: "pokemon", year: 2021, rarity: "Secret Rare", baseValue: 205 },
+  { name: "Espeon VMAX (Alt Art)", setName: "Fusion Strike", cardNumber: "270/264", game: "pokemon", year: 2021, rarity: "Secret Rare", baseValue: 340, imageUrl: ptcg("swsh8", 270) },
+  { name: "Lugia V (Alt Art)", setName: "Silver Tempest", cardNumber: "186/195", game: "pokemon", year: 2022, rarity: "Alt Art", baseValue: 210, imageUrl: ptcg("swsh12", 186) },
+  { name: "Gengar VMAX (Alt Art)", setName: "Fusion Strike", cardNumber: "271/264", game: "pokemon", year: 2021, rarity: "Secret Rare", baseValue: 205, imageUrl: ptcg("swsh8", 271) },
   { name: "Ken Griffey Jr. RC", setName: "Upper Deck '89", cardNumber: "#1", game: "sports", year: 1989, rarity: "Base RC", baseValue: 60 },
-  { name: "Tearlaments Scheiren", setName: "Power of the Elements", cardNumber: "POTE-JP068", game: "yugioh", year: 2022, rarity: "Secret Rare", baseValue: 34 },
+  { name: "Blue-Eyes Ultimate Dragon", setName: "Legendary Collection", cardNumber: "LC-01", game: "yugioh", year: 2002, rarity: "Secret Rare", baseValue: 130, imageUrl: ygo(23995346) },
 ];
 
 const OWNERS = ["cardshark_uk", "gemhunter", "pullrateptw", "mintcondition", "vaultkeeper", "you"];
 
+// Optional live-data overrides written by scripts/fetch-real-data.mjs
+// (verified image URLs + live prices, keyed by "name|setName").
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+import realCards from "./real-cards.json";
+const REAL: Record<string, { imageUrl?: string | null; priceGBP?: number | null }> =
+  realCards as never;
+
 function makeCards(): GradedCard[] {
   const rnd = mulberry32(20260715);
   return CARD_SEEDS.map((seed, i) => {
+    const real = REAL[`${seed.name}|${seed.setName}`];
+    if (real?.imageUrl) seed.imageUrl = real.imageUrl;
+    if (real?.priceGBP != null && real.priceGBP > 0) seed.baseValue = real.priceGBP;
     const grade = [10, 9.5, 9, 9, 8.5, 8, 7.5, 7][Math.floor(rnd() * 8)] ?? 9;
     const jitter = () => Math.round((grade + (rnd() - 0.35) * 1.4) * 2) / 2;
     const clamp = (v: number) => Math.min(10, Math.max(1, v));

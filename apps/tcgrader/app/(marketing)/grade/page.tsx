@@ -35,6 +35,7 @@ import {
   SectionHeading,
 } from "@/components/ui";
 import GradeDemo from "./GradeDemo";
+import { Scanner } from "@/components/Scanner";
 
 export const metadata: Metadata = {
   title: "AI Card Grading - Grade Any Trading Card Instantly",
@@ -165,6 +166,21 @@ export default function GradeHubPage() {
           />
           <div className="mx-auto mt-8 max-w-4xl">
             <GradeDemo />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Real AI scanner ---------- */}
+      <section id="scanner" className="scroll-mt-20 border-y border-ink-700/40 bg-ink-900/30">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <SectionHeading
+            center
+            eyebrow="The real thing"
+            title="Scan your own card"
+            subtitle="Upload real photos of your card and the AI vision engine grades it — centering, corners, edges and surface — then estimates PSA probabilities and market value. Sign in to use your grade credits."
+          />
+          <div className="mx-auto mt-8 max-w-5xl">
+            <Scanner />
           </div>
         </div>
       </section>

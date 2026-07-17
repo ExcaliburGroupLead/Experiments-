@@ -297,17 +297,21 @@ export function EmptyState({
   );
 }
 
-/* ---------- Card artwork placeholder ---------- */
+/* ---------- Card artwork ---------- */
+
+import { CardImage } from "@/components/CardImage";
 
 export function CardArt({
   hue,
   name,
   setName,
+  imageUrl,
   className,
 }: {
   hue: number;
   name: string;
   setName: string;
+  imageUrl?: string;
   className?: string;
 }) {
   return (
@@ -326,12 +330,15 @@ export function CardArt({
           background: `radial-gradient(80% 60% at 50% 35%, hsl(${hue} 80% 55% / 0.5) 0%, transparent 70%)`,
         }}
       />
+      {/* Labels sit under the image: visible whenever the artwork is
+          missing or fails to load, covered when it renders. */}
       <div className="relative rounded bg-black/30 px-1.5 py-1 text-[10px] font-bold leading-tight text-white/90">
         {name}
       </div>
       <div className="relative rounded bg-black/30 px-1.5 py-0.5 text-[9px] font-medium text-white/60">
         {setName}
       </div>
+      {imageUrl && <CardImage src={imageUrl} alt={`${name} — ${setName}`} />}
     </div>
   );
 }

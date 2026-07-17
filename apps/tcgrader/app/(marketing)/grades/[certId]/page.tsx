@@ -46,7 +46,7 @@ export default async function CertReportPage({
         {/* Card visual */}
         <div>
           <Card className="p-4">
-            <CardArt hue={card.imageHue} name={card.name} setName={card.setName} />
+            <CardArt hue={card.imageHue} name={card.name} setName={card.setName} imageUrl={card.imageUrl} />
             <div className="mt-4 flex items-center justify-between rounded-lg border border-ink-700/60 bg-ink-900 p-3">
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 <QrCode size={28} className="text-slate-300" />

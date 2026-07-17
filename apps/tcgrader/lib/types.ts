@@ -36,7 +36,8 @@ export interface GradedCard {
   marketValue: number; // GBP
   valueChange30d: number; // percent
   gradedAt: string; // ISO date
-  imageHue: number; // used to render a deterministic placeholder card front
+  imageHue: number; // fallback placeholder art when no imageUrl
+  imageUrl?: string; // real card artwork (loaded client-side from public CDNs)
   owner: string;
 }
 

@@ -1,22 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useState } from "react";
 import {
   Bell,
   ChartNoAxesCombined,
-  CreditCard,
   LayoutDashboard,
   Library,
+  LogOut,
   Menu,
   ScanLine,
   Settings,
+  ShieldCheck,
   Store,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { Badge } from "@/components/ui";
+
+interface SessionUser {
+  id: string;
+  username: string;
+  email: string;
+  role: "user" | "admin";
+  plan: string;
+  credits: number;
+}
+
+const SessionContext = createContext<SessionUser | null>(null);
+export const useSessionUser = () => useContext(SessionContext);
 
 const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -61,21 +74,28 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function CreditsCard() {
+function CreditsCard({ user }: { user: SessionUser | null }) {
   return (
     <div className="mx-3 mb-4 rounded-xl border border-ink-700/60 bg-ink-900 p-4">
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
           Grade credits
         </span>
-        <Badge tone="brand">Collector</Badge>
+        <Badge tone={user?.role === "admin" ? "gold" : "brand"}>
+          {user ? (user.role === "admin" ? "Admin" : user.plan) : "Guest"}
+        </Badge>
       </div>
       <p className="mt-2 text-2xl font-extrabold text-white">
-        17<span className="text-sm font-semibold text-slate-500"> / 25</span>
+        {user ? (user.role === "admin" ? "∞" : user.credits) : "—"}
+        {user && user.role !== "admin" && (
+          <span className="text-sm font-semibold text-slate-500"> / 25</span>
+        )}
       </p>
-      <p className="mt-0.5 text-[11px] text-slate-500">Resets 1 Aug 2026</p>
+      <p className="mt-0.5 text-[11px] text-slate-500">
+        {user ? "Resets 1 Aug 2026" : "Sign in to use credits"}
+      </p>
       <Link
-        href="/grade"
+        href="/grade#scanner"
         className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-brand-gradient px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
       >
         <ScanLine size={14} />
@@ -97,7 +117,25 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((d) => setUser(d.user ?? null))
+      .catch(() => setUser(null));
+  }, []);
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    router.push("/login");
+    router.refresh();
+  }
+
   return (
+    <SessionContext.Provider value={user}>
     <div className="flex min-h-screen">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-ink-700/50 bg-ink-900/60 lg:flex">
@@ -106,7 +144,7 @@ export function DashboardShell({
         </div>
         <div className="flex flex-1 flex-col justify-between overflow-y-auto py-4">
           <SidebarNav />
-          <CreditsCard />
+          <CreditsCard user={user} />
         </div>
       </aside>
 
@@ -130,7 +168,7 @@ export function DashboardShell({
             </div>
             <div className="flex flex-1 flex-col justify-between overflow-y-auto py-4">
               <SidebarNav onNavigate={() => setOpen(false)} />
-              <CreditsCard />
+              <CreditsCard user={user} />
             </div>
           </aside>
         </div>
@@ -158,6 +196,14 @@ export function DashboardShell({
           </div>
           <div className="flex items-center gap-2">
             {actions}
+            {user?.role === "admin" && (
+              <Link
+                href="/admin"
+                className="flex items-center gap-1.5 rounded-lg border border-gold/40 bg-gold/10 px-2.5 py-1.5 text-xs font-bold text-gold transition-colors hover:bg-gold/20"
+              >
+                <ShieldCheck size={14} /> Admin
+              </Link>
+            )}
             <Link
               href="/dashboard/alerts"
               className="relative rounded-lg p-2 text-slate-400 transition-colors hover:bg-ink-800 hover:text-white"
@@ -166,22 +212,42 @@ export function DashboardShell({
               <Bell size={18} />
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger" />
             </Link>
-            <Link
-              href="/dashboard/settings"
-              className="flex items-center gap-2 rounded-full border border-ink-700 bg-ink-800 py-1 pl-1 pr-3"
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-gradient text-xs font-black text-white">
-                P
-              </span>
-              <span className="hidden text-xs font-bold text-slate-200 sm:block">
-                parth
-              </span>
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  href="/dashboard/settings"
+                  className="flex items-center gap-2 rounded-full border border-ink-700 bg-ink-800 py-1 pl-1 pr-3"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-gradient text-xs font-black uppercase text-white">
+                    {user.username.slice(0, 1)}
+                  </span>
+                  <span className="hidden text-xs font-bold text-slate-200 sm:block">
+                    {user.username}
+                  </span>
+                </Link>
+                <button
+                  onClick={() => void logout()}
+                  className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-ink-800 hover:text-danger"
+                  aria-label="Log out"
+                  title="Log out"
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs font-bold text-slate-200 transition-colors hover:bg-ink-700"
+              >
+                Log in
+              </Link>
+            )}
           </div>
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
       </div>
     </div>
+    </SessionContext.Provider>
   );
 }

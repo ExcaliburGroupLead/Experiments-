@@ -11,7 +11,7 @@ export function GradedCardTile({ card }: { card: GradedCard }) {
     <Link href={`/grades/${card.certId}`} className="group block">
       <Card className="overflow-hidden p-3 transition-colors group-hover:border-brand-500/50">
         <div className="relative">
-          <CardArt hue={card.imageHue} name={card.name} setName={card.setName} />
+          <CardArt hue={card.imageHue} name={card.name} setName={card.setName} imageUrl={card.imageUrl} />
           <div className="absolute -bottom-2 -right-2">
             <GradeBadge grade={card.grade} size="sm" />
           </div>
@@ -48,7 +48,7 @@ export function ListingTile({ listing }: { listing: Listing }) {
   return (
     <Card className="group flex flex-col overflow-hidden p-3 transition-colors hover:border-brand-500/50">
       <div className="relative">
-        <CardArt hue={card.imageHue} name={card.name} setName={card.setName} />
+        <CardArt hue={card.imageHue} name={card.name} setName={card.setName} imageUrl={card.imageUrl} />
         <div className="absolute left-2 top-2">
           <Badge tone={listing.condition === "ai-graded" ? "brand" : "neutral"}>
             {conditionLabel[listing.condition]}

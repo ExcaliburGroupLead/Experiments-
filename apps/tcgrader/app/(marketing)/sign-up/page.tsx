@@ -1,20 +1,50 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { Check } from "lucide-react";
-import { ButtonLink, Card, Input } from "@/components/ui";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Sign Up Free - AI Card Grading",
-};
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { Button, Card, Input } from "@/components/ui";
 
 const PERKS = [
-  "1 free AI grade credit — no card details needed",
+  "25 AI grade credits included",
   "Centering, corners, edges & surface report",
   "PSA grade probability estimate",
-  "Track up to 50 cards free",
+  "Collection tracking and price alerts",
 ];
 
-export default function RegisterPage() {
+export default function SignUpPage() {
+  const router = useRouter();
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/sign-up", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Sign-up failed.");
+        return;
+      }
+      router.push(data.user?.role === "admin" ? "/admin" : "/dashboard");
+      router.refresh();
+    } catch {
+      setError("Network error — try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="relative flex min-h-[70vh] items-center justify-center bg-hero-glow px-4 py-16">
       <div className="grid w-full max-w-4xl gap-8 lg:grid-cols-2">
@@ -23,8 +53,7 @@ export default function RegisterPage() {
             Grade your first card <span className="text-brand-400">free</span>.
           </h1>
           <p className="mt-3 text-sm text-slate-400">
-            Join thousands of collectors using AI to grade, track and sell
-            trading cards.
+            Join collectors using AI to grade, track and sell trading cards.
           </p>
           <ul className="mt-6 space-y-3">
             {PERKS.map((perk) => (
@@ -37,29 +66,54 @@ export default function RegisterPage() {
         </div>
         <Card className="p-8">
           <h2 className="text-xl font-extrabold text-white">Create your account</h2>
-          <form className="mt-6 space-y-4">
+          <form className="mt-6 space-y-4" onSubmit={submit}>
             <div>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400">
                 Username
               </label>
-              <Input placeholder="cardshark_uk" />
+              <Input
+                placeholder="cardshark_uk"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                autoFocus
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400">
                 Email
               </label>
-              <Input type="email" placeholder="you@example.com" />
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-400">
                 Password
               </label>
-              <Input type="password" placeholder="At least 8 characters" />
+              <Input
+                type="password"
+                placeholder="At least 8 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+              />
             </div>
-            {/* Demo build: no real auth — continue straight to the dashboard. */}
-            <ButtonLink href="/dashboard" variant="gradient" className="w-full">
-              Sign up & claim free grade
-            </ButtonLink>
+            {error && (
+              <p className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
+                <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                {error}
+              </p>
+            )}
+            <Button type="submit" variant="gradient" className="w-full" disabled={busy}>
+              {busy && <Loader2 size={15} className="animate-spin" />}
+              {busy ? "Creating account…" : "Sign up & start grading"}
+            </Button>
           </form>
           <p className="mt-4 text-center text-[11px] text-slate-500">
             By signing up you agree to the Terms of Service and Privacy Policy.

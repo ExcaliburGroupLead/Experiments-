@@ -52,7 +52,7 @@ def run_all(ctx: Ctx) -> dict:
     main loop runs to quiescence so multi-hop journeys (fresh-capture
     scoring, Gate D regens) finish inside a single nightly run.
     """
-    from .stages import capture, digest, imagery, package_stage, render, score
+    from .stages import capture, dashboard, digest, imagery, package_stage, render, score
 
     changed: dict[str, int] = {}
     changed["imagery"] = imagery.run(ctx)
@@ -83,5 +83,6 @@ def run_all(ctx: Ctx) -> dict:
 
     changed["route_sheet"] = capture.write_route_sheet(ctx)
     digest.run(ctx)
+    dashboard.run(ctx)
     ctx.conn.commit()
     return changed

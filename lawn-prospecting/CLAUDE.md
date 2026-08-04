@@ -31,10 +31,17 @@ manual. This file is about the code.
    config (`LAWNPIPE_CLAUDE_MODEL`, default claude-opus-5).
 10. **Per-house failures never crash the run** — `PipelineError` →
     `exceptions` table → tomorrow's digest (Gate E).
+11. **Operator front end is a generated static page**
+    (`stages/dashboard.py` → `out/<n>/dashboard.html`, rebuilt every run).
+    No server, no auth, no state: asset links are relative so the whole
+    `out/<n>/` folder syncs/serves as a unit. The crew's surface is the
+    route section (Google Maps deep links); the owner's is funnel, print
+    queue, costs, exceptions. Resist upgrading this to a hosted app before
+    the pilot proves the tool.
 
 ## Testing
 
-`uv run pytest` — 47 tests. `tests/test_e2e_mock.py` runs the entire
+`uv run pytest` — 51 tests. `tests/test_e2e_mock.py` runs the entire
 pipeline against `examples/` fixtures and asserts final status of every
 parcel, artifacts, ledger math, transition history, and second-run
 idempotency. Tests set `LAWNPIPE_DORMANT_MONTHS=none` so fixture outcomes

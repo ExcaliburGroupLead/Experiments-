@@ -25,7 +25,7 @@ from pathlib import Path
 from .. import costs
 from ..adapters import PipelineError
 from ..db import loads_maybe, rows_in_status, record_exception, update_prospect, utcnow
-from ..geo import candidate_frames, load_frames, parse_track
+from ..geo import candidate_frames, haversine_m, load_frames, parse_track
 from ..pipeline import Ctx
 from ..state import advance
 
@@ -41,12 +41,11 @@ def _targets(ctx: Ctx):
     )
 
 
-def write_route_sheet(ctx: Ctx) -> int:
-    """Greedy nearest-neighbor ordering from the northernmost target."""
+def route_targets(ctx: Ctx) -> list:
+    """Capture targets in drive order: greedy nearest-neighbor from the
+    northernmost located parcel, unlocated parcels last. Shared by the CSV
+    route sheet and the operator dashboard."""
     rows = [r for r in _targets(ctx)]
-    if not rows:
-        return 0
-
     located = [r for r in rows if r["lat"] is not None and r["lon"] is not None]
     unlocated = [r for r in rows if r["lat"] is None or r["lon"] is None]
 
@@ -57,8 +56,6 @@ def write_route_sheet(ctx: Ctx) -> int:
         remaining.remove(current)
         ordered.append(current)
         while remaining:
-            from ..geo import haversine_m
-
             nxt = min(
                 remaining,
                 key=lambda r: haversine_m(
@@ -68,6 +65,13 @@ def write_route_sheet(ctx: Ctx) -> int:
             remaining.remove(nxt)
             ordered.append(nxt)
     ordered.extend(unlocated)
+    return ordered
+
+
+def write_route_sheet(ctx: Ctx) -> int:
+    ordered = route_targets(ctx)
+    if not ordered:
+        return 0
 
     path = ctx.out / "route_sheet.csv"
     with open(path, "w", newline="") as fh:

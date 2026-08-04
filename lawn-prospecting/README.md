@@ -14,9 +14,14 @@ sourced ──► scored ──► qualified ──► captured ──► render
    └───────────── any state ──► dropped (Gate A kills, low confidence, QA failures…)
 ```
 
-The only human-read output is `out/<neighborhood>/digest_<date>.md`. The only
-human *actions* are: drop an HCAD extract, drive the route sheet and dump the
-footage in the inbox, and take the PDF batch to the printer.
+The business-facing front end is deliberately serverless: every run emits
+`out/<neighborhood>/dashboard.html` — a phone-friendly page with the pipeline
+funnel, the drive route (one-tap Google Maps navigation per stop), the print
+queue with before/after thumbnails, the cost ledger, and recent exceptions —
+plus `digest_<date>.md` as the morning read. Sync or serve the `out/` folder
+(Dropbox/Drive works) and the owner and crew have everything on their phones.
+The only human *actions* are: drop an HCAD extract, drive the route and dump
+the footage in the inbox, and take the PDF batch to the printer.
 
 ## Try it now (no keys, no network)
 
@@ -35,9 +40,10 @@ uv run python run.py --neighborhood sample --mock --csv examples/hcad_sample.csv
 LAWNPIPE_CAPTURE_INBOX=examples/capture_inbox \
   uv run python run.py --neighborhood sample --mock
 
-ls out/sample/hangers/       # 3 print-ready door hangers
-cat out/sample/digest_*.md   # the one thing a human reads
-uv run pytest                # 47 tests incl. a full end-to-end run
+ls out/sample/hangers/            # 3 print-ready door hangers
+open out/sample/dashboard.html    # the operator front end
+cat out/sample/digest_*.md        # the morning read
+uv run pytest                     # 51 tests incl. a full end-to-end run
 ```
 
 The sample neighborhood is engineered so every gate fires: Gate A kills
@@ -88,6 +94,7 @@ python run.py route-sheet     -n X        # regenerate drive sheet
 python run.py status          -n X        # pipeline counts + drop reasons
 python run.py costs           -n X        # ledger incl. true unit cost
 python run.py digest          -n X        # write today's digest now
+python run.py dashboard       -n X        # regenerate the operator page now
 python run.py mark-printed    -n X        # packaged -> printed
 ```
 
@@ -104,6 +111,7 @@ autodetection) and `--db` / `--out` overrides.
 | Phase 4 render + Gate D | `stages/render.py`, `adapters/gemini_client.py` |
 | Phase 5 pricing + package | `stages/package_stage.py`, `templates/hanger.html.j2`, `config/rate_card.json` |
 | Phase 6 orchestration + Gate E | `pipeline.py`, `stages/digest.py`, `costs.py`, `cli.py` |
+| Operator front end (beyond plan) | `stages/dashboard.py`, `templates/dashboard.html.j2` |
 | State machine | `state.py` (transitions enforced + logged per house) |
 | Live/mock seam | `adapters/` (Claude, Gemini, Street View ↔ deterministic mocks) |
 

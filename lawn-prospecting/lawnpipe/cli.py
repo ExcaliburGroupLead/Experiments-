@@ -23,6 +23,7 @@ COMMANDS = (
     "route-sheet",
     "status",
     "digest",
+    "dashboard",
     "costs",
     "mark-printed",
 )
@@ -64,6 +65,7 @@ def _build_parser() -> argparse.ArgumentParser:
         ("route-sheet", "write the drive route sheet"),
         ("status", "print pipeline counts"),
         ("digest", "write the daily digest"),
+        ("dashboard", "write the operator dashboard page"),
         ("costs", "print the cost ledger"),
         ("mark-printed", "mark all packaged prospects as printed"),
     ):
@@ -115,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         digest = sorted((ctx.out).glob("digest_*.md"))
         if digest:
             print(f"[digest] {digest[-1]}")
+        print(f"[dashboard] {ctx.out / 'dashboard.html'}")
         return 0
 
     if args.command == "ingest-capture":
@@ -150,6 +153,13 @@ def main(argv: list[str] | None = None) -> int:
 
         path = digest_stage.run(ctx)
         print(f"[digest] {path}")
+        return 0
+
+    if args.command == "dashboard":
+        from .stages import dashboard as dashboard_stage
+
+        path = dashboard_stage.run(ctx)
+        print(f"[dashboard] {path}")
         return 0
 
     if args.command == "costs":

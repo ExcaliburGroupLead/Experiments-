@@ -115,6 +115,15 @@ def test_full_mock_run(ctx):
     assert "ACCT0011" in sheet
     assert "ACCT0001" not in sheet
 
+    # --- operator dashboard ----------------------------------------------------
+    dash = (ctx.out / "dashboard.html").read_text()
+    assert "1221 CANOPY LN" in dash  # the remaining drive stop...
+    assert "destination=29.762,-95.37" in dash  # ...with a navigation deep link
+    assert dash.count("open hanger") == 3  # print queue entries
+    assert "captures/ACCT0001.png" in dash  # relative thumbnail paths
+    assert "per packaged house" in dash
+    assert "3 ready to print" in dash
+
     # --- exceptions: ACCT0006 sanity check quarantined + digested -------------
     exceptions = ctx.conn.execute(
         "SELECT e.*, p.account FROM exceptions e"

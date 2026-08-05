@@ -77,11 +77,11 @@
 
     <div class="photos">
       <div class="photo">
-        <div class="tag">Your yard today</div>
+        <div class="tag">{{ before_label | default("Your yard today") }}</div>
         <img src="{{ before_uri }}" alt="before">
       </div>
       <div class="photo">
-        <div class="tag">What we'd make of it*</div>
+        <div class="tag">{{ after_label | default("What we'd make of it*") }}</div>
         <img src="{{ after_uri }}" alt="after">
       </div>
     </div>

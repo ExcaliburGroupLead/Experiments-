@@ -24,11 +24,19 @@ def test_mvp_mock_end_to_end(cfg, tmp_path):
     assert out_dir.name == "backyard-test"
     assert (out_dir / "before.png").exists()
     assert (out_dir / "after.png").exists()
-    html = (out_dir / "proposal.html").read_text()
-    assert "1234 Maple St" in html
-    assert "Lindsey" in html  # business branding on the proposal
-    assert "$399" in html
-    assert "utm_source=mvp" in html
+
+    flyer = (out_dir / "flyer.html").read_text()
+    assert "1234 Maple St" in flyer
+    assert "Lindsey" in flyer  # business branding
+    assert "$399" in flyer
+    assert "utm_source=mvp" in flyer
+
+    proposal = (out_dir / "proposal.html").read_text()
+    assert "Scope of work" in proposal
+    assert "Lawn Renovation Proposal" in proposal
+    assert "1234 Maple St" in proposal and "Lindsey" in proposal
+    assert "haul-away" in proposal  # base scope line always present
+    assert artifact.name.startswith("proposal")
     assert artifact.suffix in (".pdf", ".html")
 
 
@@ -44,9 +52,10 @@ def test_mvp_named_tier_and_default_price(cfg, tmp_path):
         out_root=tmp_path / "o",
         mode="mock",
     )
-    html = (artifact.parent / "proposal.html").read_text()
-    assert "Refresh" in html and "$249" in html
-    assert "x=1&amp;utm_source=mvp" in html or "x=1&utm_source=mvp" in html
+    for doc in ("flyer.html", "proposal.html"):
+        html = (artifact.parent / doc).read_text()
+        assert "Refresh" in html and "$249" in html
+        assert "x=1&amp;utm_source=mvp" in html or "x=1&utm_source=mvp" in html
 
 
 def test_mvp_rejects_heic(tmp_path):

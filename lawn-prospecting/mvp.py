@@ -33,6 +33,7 @@ from lawnpipe.stages.package_stage import (
     load_rate_card,
     pick_tier,
     price_display,
+    proposal_template,
     qr_svg,
 )
 
@@ -42,6 +43,20 @@ SCORE_MAX_BYTES = 3_500_000
 RENDER_MAX_BYTES = 14_000_000
 
 DEFAULT_ISSUES = ["patchy", "weeds", "no_edging"]
+
+# issue -> proposal scope-of-work line item
+SCOPE_ITEMS = {
+    "bare_patches": "Cut out bare and thinning areas; install matched sod",
+    "weeds": "Full-yard weed treatment and hand removal",
+    "dead_lawn": "Remove dead turf and install fresh sod throughout",
+    "dead_beds": "Clear dead plantings and rebuild the garden beds",
+    "no_edging": "Cut clean spade edges along all beds and walkways",
+    "overgrown": "Mow, trim, and shape all shrubs and borders",
+    "patchy": "Level, top-dress, and overseed patchy areas",
+    "mulch_needed": "Top-dress all beds with premium hardwood mulch",
+    "other": "General cleanup and haul-away",
+}
+BASE_SCOPE = ["Final mow, blow, and complete debris haul-away"]
 
 
 def _die(msg: str) -> "None":
@@ -206,10 +221,9 @@ def run_mvp(
     sep = "&" if "?" in booking else "?"
     booking = f"{booking}{sep}utm_source=mvp&h={quote(ref)}"
 
-    html = hanger_template().render(
+    shared = dict(
         business=business or cfg.business_name,
         address=address,
-        headline=pitch.get("headline", "Your lawn, renewed"),
         body=pitch.get("body", ""),
         cta=pitch.get("cta", "Scan to book"),
         tier_name=tier["name"],
@@ -222,27 +236,47 @@ def run_mvp(
         account=ref,
         issues=[i.replace("_", " ") for i in issues[:3]],
     )
-    html_path = out / "proposal.html"
-    html_path.write_text(html)
-    artifact = html_path
-    try:
-        import weasyprint
 
-        pdf_path = out / "proposal.pdf"
-        weasyprint.HTML(string=html, base_url=str(out)).write_pdf(str(pdf_path))
-        artifact = pdf_path
-    except ImportError:
-        print("[pdf] WeasyPrint not installed (uv sync --extra pdf) — HTML only")
-    except Exception as e:
-        print(f"[pdf] PDF render failed ({e}) — HTML only")
+    # two documents: the door-hanger flyer and the full one-page proposal
+    scope = [SCOPE_ITEMS[i] for i in dict.fromkeys(issues) if i in SCOPE_ITEMS]
+    scope = (scope or list(SCOPE_ITEMS.values())[:3]) + BASE_SCOPE
+    docs = {
+        "flyer": hanger_template().render(
+            headline=pitch.get("headline", "Your lawn, renewed"), **shared
+        ),
+        "proposal": proposal_template().render(
+            date=time.strftime("%B %d, %Y"), scope=scope, **shared
+        ),
+    }
+
+    artifacts: dict[str, Path] = {}
+    pdf_ok = True
+    for name, html in docs.items():
+        html_path = out / f"{name}.html"
+        html_path.write_text(html)
+        artifacts[name] = html_path
+        if not pdf_ok:
+            continue
+        try:
+            import weasyprint
+
+            pdf_path = out / f"{name}.pdf"
+            weasyprint.HTML(string=html, base_url=str(out)).write_pdf(str(pdf_path))
+            artifacts[name] = pdf_path
+        except ImportError:
+            pdf_ok = False
+            print("[pdf] WeasyPrint not installed (uv sync --extra pdf) — HTML only")
+        except Exception as e:
+            print(f"[pdf] {name} PDF render failed ({e}) — HTML kept")
 
     print(
         f"\ndone in {time.monotonic() - t0:.0f}s\n"
         f"  before:   {before_path}\n"
         f"  after:    {after_path}\n"
-        f"  proposal: {artifact}\n"
+        f"  flyer:    {artifacts['flyer']}\n"
+        f"  proposal: {artifacts['proposal']}\n"
     )
-    return artifact
+    return artifacts["proposal"]
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -59,6 +59,10 @@ def hanger_template():
     return _env.get_template("hanger.html.j2")
 
 
+def proposal_template():
+    return _env.get_template("proposal.html.j2")
+
+
 def data_uri(path: str) -> str:
     data = Path(path).read_bytes()
     return f"data:{media_type(data)};base64," + base64.standard_b64encode(data).decode()

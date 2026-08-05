@@ -23,7 +23,28 @@ plus `digest_<date>.md` as the morning read. Sync or serve the `out/` folder
 The only human *actions* are: drop an HCAD extract, drive the route and dump
 the footage in the inbox, and take the PDF batch to the printer.
 
-## Try it now (no keys, no network)
+## MVP demo: one photo → after render → proposal
+
+The show-it-off slice (and the plan's Phase 0 spike): no database, no
+lead-gen, no Maps key. Take a photo of a real lawn, get the AI "after"
+render and a priced proposal PDF:
+
+```bash
+uv sync --extra pdf
+export GEMINI_API_KEY=...        # required — this is the render
+export ANTHROPIC_API_KEY=...     # recommended — real issue detection + pitch copy
+
+uv run python mvp.py yard.jpg --address "1234 Maple St"
+open out/mvp/yard/proposal.pdf   # before/after + price + QR, ready to show
+```
+
+Options: `--tier Revive` or `--price 399` to control the offer,
+`--booking-url` for the QR destination. Don't like a render? Run it again —
+each run is a fresh attempt. iPhone photos must be JPEG (not HEIC); the
+script tells you if it gets one. `--mock` runs the same flow with
+placeholder imagery for testing.
+
+## Try the full pipeline (no keys, no network)
 
 Mock mode runs the entire pipeline with deterministic fake adapters — same
 state machine, gates, ledger and artifacts, fake imagery and model calls:

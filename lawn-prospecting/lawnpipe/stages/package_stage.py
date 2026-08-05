@@ -55,12 +55,16 @@ def price_display(cents: int) -> str:
     return f"${cents / 100:,.2f}"
 
 
-def _data_uri(path: str) -> str:
+def hanger_template():
+    return _env.get_template("hanger.html.j2")
+
+
+def data_uri(path: str) -> str:
     data = Path(path).read_bytes()
     return f"data:{media_type(data)};base64," + base64.standard_b64encode(data).decode()
 
 
-def _qr_svg(url: str) -> str:
+def qr_svg(url: str) -> str:
     import qrcode
     import qrcode.image.svg
 
@@ -82,7 +86,7 @@ def run(ctx: Ctx) -> int:
         record_exception(ctx.conn, ctx.neighborhood, "package", f"rate card: {e}")
         return 0
 
-    template = _env.get_template("hanger.html.j2")
+    template = hanger_template()
     hangers_dir = ctx.out / "hangers"
     hangers_dir.mkdir(parents=True, exist_ok=True)
 
@@ -135,9 +139,9 @@ def run(ctx: Ctx) -> int:
                 tier_name=tier["name"],
                 tier_blurb=tier.get("blurb", ""),
                 price=price_display(price),
-                before_uri=_data_uri(row["before_image"]),
-                after_uri=_data_uri(row["render_image"]),
-                qr_svg=_qr_svg(booking),
+                before_uri=data_uri(row["before_image"]),
+                after_uri=data_uri(row["render_image"]),
+                qr_svg=qr_svg(booking),
                 booking_url=booking,
                 account=row["account"],
                 issues=[i.replace("_", " ") for i in issues[:3]],

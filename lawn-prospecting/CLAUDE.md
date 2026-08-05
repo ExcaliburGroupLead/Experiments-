@@ -54,7 +54,9 @@ capture session with `python3 examples/make_capture_session.py`
 
 - Phases 1–6 implemented and green in mock mode; live adapters written but
   **never exercised against real APIs** — first live task is the Phase 0
-  spike (README § Phase 0) to validate prompts and the Gemini render path.
+  spike, now packaged as `mvp.py` (photo -> render -> proposal, no
+  DB/Maps; defaults to LIVE and fails loudly without GEMINI_API_KEY —
+  never silently mock, the demo depends on a real render).
 - Blocked on friend inputs: real rate card (`config/rate_card.json`),
   booking URL, style notes from job photos.
 - Not built: QR scan analytics, 360-video frame extraction (ingest expects

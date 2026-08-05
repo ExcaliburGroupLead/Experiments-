@@ -17,6 +17,7 @@ def test_mvp_mock_end_to_end(cfg, tmp_path):
         booking_url=None,
         out_root=tmp_path / "mvpout",
         mode="mock",
+        business="Lindsey's Landscapes",
     )
 
     out_dir = artifact.parent
@@ -25,6 +26,7 @@ def test_mvp_mock_end_to_end(cfg, tmp_path):
     assert (out_dir / "after.png").exists()
     html = (out_dir / "proposal.html").read_text()
     assert "1234 Maple St" in html
+    assert "Lindsey" in html  # business branding on the proposal
     assert "$399" in html
     assert "utm_source=mvp" in html
     assert artifact.suffix in (".pdf", ".html")

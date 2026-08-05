@@ -112,6 +112,7 @@ def run_mvp(
     booking_url: str | None,
     out_root: Path,
     mode: str | None,
+    business: str = "",
 ) -> Path:
     t0 = time.monotonic()
     cfg = Config.load(mode_override=mode)
@@ -206,6 +207,7 @@ def run_mvp(
     booking = f"{booking}{sep}utm_source=mvp&h={quote(ref)}"
 
     html = hanger_template().render(
+        business=business or cfg.business_name,
         address=address,
         headline=pitch.get("headline", "Your lawn, renewed"),
         body=pitch.get("body", ""),
@@ -251,6 +253,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("photo", type=Path, help="before photo (JPEG/PNG)")
     parser.add_argument("--address", default="Your Home",
                         help='shown on the proposal, e.g. "1234 Maple St"')
+    parser.add_argument("--business", default="",
+                        help='business name on the proposal, e.g. '
+                             '"Lindsey\'s Landscapes"')
     parser.add_argument("--tier", help="rate-card tier name (default: auto)")
     parser.add_argument("--price", type=float,
                         help="override price in dollars, e.g. 399")
@@ -271,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         booking_url=args.booking_url,
         out_root=args.out,
         mode="mock" if args.mock else "live",
+        business=args.business,
     )
     return 0
 

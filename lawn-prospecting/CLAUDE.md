@@ -58,7 +58,12 @@ capture session with `python3 examples/make_capture_session.py`
   DB/Maps; defaults to LIVE and fails loudly without GEMINI_API_KEY —
   never silently mock, the demo depends on a real render).
 - Blocked on friend inputs: real rate card (`config/rate_card.json`),
-  booking URL, style notes from job photos.
+  booking URL, style notes from job photos. The business is
+  **Lindsey's Landscapes** (instagram.com/lindseyslandscapes_ — has real
+  before/after job photos; unreachable from the sandbox, so ask the user
+  to attach the photos and distill them into `config/style_notes.md`).
+  Branding: `LAWNPIPE_BUSINESS_NAME` / `mvp.py --business` prints the
+  name on every proposal.
 - Not built: QR scan analytics, 360-video frame extraction (ingest expects
   extracted stills), Phase 7 tooling, real-estate variant.
 - Prompt tuning lives in `lawnpipe/prompts.py` only.

@@ -132,6 +132,7 @@ def run(ctx: Ctx) -> int:
 
         try:
             html = template.render(
+                business=ctx.cfg.business_name,
                 address=row["address"],
                 headline=pitch.get("headline", "Your lawn, renewed"),
                 body=pitch.get("body", ""),

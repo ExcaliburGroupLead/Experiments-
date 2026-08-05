@@ -66,6 +66,7 @@ class Config:
     mock_profiles_path: Path = field(default_factory=lambda: Path("examples/mock_profiles.json"))
 
     # offer
+    business_name: str = ""
     booking_url: str = "https://example.com/book"
     print_unit_cost_usd: float = 0.50
 
@@ -131,6 +132,7 @@ class Config:
             rate_card_path=Path(_s("LAWNPIPE_RATE_CARD", "config/rate_card.json")),
             style_notes_path=Path(_s("LAWNPIPE_STYLE_NOTES", "config/style_notes.md")),
             mock_profiles_path=Path(_s("LAWNPIPE_MOCK_PROFILES", "examples/mock_profiles.json")),
+            business_name=_s("LAWNPIPE_BUSINESS_NAME", ""),
             booking_url=_s("LAWNPIPE_BOOKING_URL", "https://example.com/book"),
             print_unit_cost_usd=_f("LAWNPIPE_PRINT_UNIT_COST_USD", 0.50),
             cost_streetview_image=_f("LAWNPIPE_COST_STREETVIEW_IMAGE", 0.007),

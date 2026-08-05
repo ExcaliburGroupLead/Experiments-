@@ -24,6 +24,10 @@
     font-size: 17pt; line-height: 1.15; text-align: center;
     margin-bottom: 0.1in; color: #274427;
   }
+  .brand {
+    text-align: center; font-size: 13pt; color: #274427;
+    font-weight: bold; letter-spacing: 0.02em; margin-bottom: 0.04in;
+  }
   .address {
     text-align: center; font-size: 8.5pt; letter-spacing: 0.04em;
     color: #667259; margin-bottom: 0.14in;
@@ -67,6 +71,7 @@
 <body>
   <div class="hanger">
     <div class="hole">door<br>hanger<br>die-cut</div>
+    {% if business %}<div class="brand">{{ business }}</div>{% endif %}
     <div class="address">{{ address }}</div>
     <h1>{{ headline }}</h1>
 

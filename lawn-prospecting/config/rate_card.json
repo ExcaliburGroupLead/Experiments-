@@ -1,0 +1,12 @@
+{
+  "_note": "PLACEHOLDER — replace with the real rate card (friend dependency, blocks Phase 5 accuracy). Tiers are matched top-down: first tier whose max_lawn_sqft is null or >= lawn_sqft wins.",
+  "currency": "USD",
+  "tiers": [
+    { "name": "Refresh",    "max_lawn_sqft": 3000, "price_cents": 24900,
+      "blurb": "Edging, bed cleanup, spot seeding and mulch refresh." },
+    { "name": "Revive",     "max_lawn_sqft": 6000, "price_cents": 39900,
+      "blurb": "Everything in Refresh plus targeted resod of problem areas." },
+    { "name": "Full Resod", "max_lawn_sqft": null,  "price_cents": 69900,
+      "blurb": "Complete front-yard resod with new bed lines and mulch." }
+  ]
+}

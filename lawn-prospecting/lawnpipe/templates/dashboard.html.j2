@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ neighborhood }} — lawn prospecting</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      Helvetica, Arial, sans-serif;
+    background: #f7f5ee; color: #1f2a1f;
+    padding: 16px 12px 48px; max-width: 680px; margin: 0 auto;
+  }
+  header { margin-bottom: 18px; }
+  h1 { font-size: 22px; color: #274427; }
+  .sub { color: #667259; font-size: 13px; margin-top: 2px; }
+  section { margin-top: 22px; }
+  h2 {
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #667259; margin-bottom: 8px;
+  }
+  .card {
+    background: #fff; border: 1px solid #ddd8c8; border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 8px;
+  }
+  .attention { border-left: 4px solid #b98a1c; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .chip {
+    display: inline-block; font-size: 11px; color: #fff; border-radius: 999px;
+    padding: 2px 8px; white-space: nowrap;
+  }
+  .count { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .muted { color: #667259; font-size: 13px; }
+  .small { font-size: 12px; }
+  .addr { font-weight: 600; }
+  a.btn {
+    display: inline-block; background: #274427; color: #f7f5ee;
+    text-decoration: none; border-radius: 8px; padding: 10px 14px;
+    font-weight: 600; font-size: 14px; flex: none;
+  }
+  a.link { color: #3d7ea6; text-decoration: none; word-break: break-all; }
+  .thumbs { display: flex; gap: 6px; margin: 8px 0; }
+  .thumbs figure { flex: 1; min-width: 0; }
+  .thumbs img {
+    width: 100%; height: 84px; object-fit: cover; border-radius: 6px;
+    border: 1px solid #ddd8c8; display: block; background: #eee;
+  }
+  .thumbs figcaption {
+    font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #667259; margin-top: 2px;
+  }
+  .price { font-weight: 700; color: #274427; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 4px 0; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .total td { border-top: 1px solid #ddd8c8; font-weight: 700; padding-top: 6px; }
+  code {
+    background: #eee9da; border-radius: 4px; padding: 1px 5px; font-size: 12px;
+  }
+  footer { margin-top: 28px; color: #9aa78f; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ neighborhood }}</h1>
+  <div class="sub">{{ total }} prospects · {{ queue | length }} ready to print
+    · {{ route | length }} to drive · {{ printed }} printed
+    · generated {{ generated_at }}{% if mode != "live" %} · {{ mode }} mode{% endif %}</div>
+</header>
+
+{% if new_exceptions or latest_digest %}
+<section>
+  <div class="card attention row">
+    <div class="grow">
+      {% if new_exceptions %}
+        <strong>{{ new_exceptions }} new exception{{ "s" if new_exceptions != 1 }}</strong>
+        since the last digest.
+      {% else %}
+        No new exceptions.
+      {% endif %}
+      {% if latest_digest %}
+        <span class="muted">Latest digest: <a class="link" href="{{ latest_digest }}">{{ latest_digest }}</a></span>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <h2>Pipeline</h2>
+  <div class="card">
+    {% for f in funnel %}
+    <div class="row" {% if not loop.last %}style="margin-bottom:6px"{% endif %}>
+      <span class="dot" style="background: {{ f.color }}"></span>
+      <span class="grow">{{ f.status.replace("_", " ") }}</span>
+      <span class="count">{{ f.n }}</span>
+    </div>
+    {% else %}
+    <div class="muted">No prospects yet — ingest an HCAD extract.</div>
+    {% endfor %}
+  </div>
+  {% if drops %}
+  <div class="card small">
+    <div class="muted" style="margin-bottom:4px">Drop reasons</div>
+    {% for d in drops %}
+    <div class="row"><span class="grow">{{ d["drop_reason"] }}</span>
+      <span class="count">{{ d["n"] }}</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Drive route ({{ route | length }})</h2>
+  {% for stop in route %}
+  <div class="card row">
+    <div class="grow">
+      <div class="addr">{{ stop.stop }}. {{ stop.address }}</div>
+      <div class="small muted">
+        <span class="chip" style="background: {{ stop.color }}">{{ stop.status.replace("_", " ") }}</span>
+        {% if stop.score is not none %} score {{ "%.1f" | format(stop.score) }}{% endif %}
+        {% if stop.issues %} · {{ stop.issues | join(", ") }}{% endif %}
+      </div>
+    </div>
+    <a class="btn" href="{{ stop.nav }}">Navigate</a>
+  </div>
+  {% else %}
+  <div class="card muted">Route clear — nothing waiting on a drive.</div>
+  {% endfor %}
+</section>
+
+<section>
+  <h2>Print queue ({{ queue | length }})</h2>
+  {% for h in queue %}
+  <div class="card">
+    <div class="addr">{{ h.address }}</div>
+    <div class="thumbs">
+      <figure><img src="{{ h.before }}" alt="before" loading="lazy"><figcaption>before</figcaption></figure>
+      <figure><img src="{{ h.after }}" alt="after" loading="lazy"><figcaption>after</figcaption></figure>
+    </div>
+    <div class="row">
+      <div class="grow small">
+        {{ h.headline }}<br>
+        <span class="muted">{{ h.tier }} · ref {{ h.account }}</span>
+      </div>
+      <div style="text-align:right">
+        <div class="price">${{ "%.2f" | format(h.price_cents / 100) if h.price_cents % 100 else "{:,}".format(h.price_cents // 100) }}</div>
+        <a class="link small" href="{{ h.artifact }}">open hanger</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card muted">No hangers awaiting print.</div>
+  {% endfor %}
+  {% if queue %}
+  <div class="muted small">After the print vendor confirms:
+    <code>python run.py mark-printed -n {{ neighborhood }}</code></div>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Costs</h2>
+  <div class="card">
+    <table>
+      {% for item, usd in ledger.by_item.items() %}
+      <tr><td>{{ item }}</td><td>${{ "%.2f" | format(usd) }}</td></tr>
+      {% endfor %}
+      <tr class="total"><td>total</td><td>${{ "%.2f" | format(ledger.total_usd) }}</td></tr>
+      {% if ledger.unit_cost_usd is not none %}
+      <tr><td class="muted">per packaged house</td>
+        <td>${{ "%.2f" | format(ledger.unit_cost_usd) }}</td></tr>
+      {% endif %}
+    </table>
+  </div>
+</section>
+
+{% if exceptions %}
+<section>
+  <h2>Recent exceptions</h2>
+  {% for e in exceptions %}
+  <div class="card small">
+    <strong>[{{ e["stage"] }}]</strong> {{ e["account"] or "n/a" }} — {{ e["error"] }}
+    <div class="muted">{{ e["at"] }}</div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<footer>Regenerated on every pipeline run · links are relative, keep this file
+inside its out/{{ neighborhood }}/ folder.</footer>
+</body>
+</html>

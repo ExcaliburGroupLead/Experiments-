@@ -1,8 +1,32 @@
-# Palm Reading App
+# Experiments
+
+Random AI experiments and tests. Each experiment starts life on its own branch —
+there will be tons of these — and the ones worth keeping around get merged into
+the default branch over time. Every experiment has its own README next to its
+code.
+
+## What's in here
+
+| Experiment | Where | What it is |
+| --- | --- | --- |
+| **Palm Reading App** | repo root (default branch) | Mobile palm reading with a paid compatibility upgrade — Expo + Supabase + RevenueCat, GPT-4o vision readings, mystical Co-Star aesthetic |
+| **75 Hard Tracker** | `75-hard/` (default branch) | Zero-install web app for the 75 Hard challenge: six daily tasks, water counter, progress photos, 75-day grid, strict restart-at-Day-1 rules |
+| **Lawn Prospecting Pipeline** | `lawn-prospecting/` (default branch) | Python pipeline that turns parcel data into print-ready personalized door hangers: scored yards → fresh photos → AI "after" renders → priced packages, plus a phone-friendly operator dashboard |
+| **Copa Mundial 2026 Simulator** | branch `claude/bold-ramanujan-1oupv3` (PR #1) | 2026 FIFA World Cup simulator in one self-contained `index.html` — enter group scores, the knockout bracket builds itself through the MetLife final |
+| **TCGrader Clone** | branch `claude/tcgrader-dashboard-clone-ggsdn6` → `apps/tcgrader/` (PR #2) | Next.js card-grading dashboard clone with an AI scanner (Anthropic SDK), auth, real card data, and an admin view |
+
+Experiments on the default branch are ready to use from a fresh clone. For the
+ones still on a branch, `git checkout <branch>` first. The zero-dependency ones
+(75 Hard, World Cup simulator) run by just opening their `index.html` in a
+browser.
+
+---
+
+## Palm Reading App (default branch)
 
 Free-tier mobile palm reading with a paid compatibility upgrade. Mystical / Co-Star aesthetic.
 
-## Stack
+### Stack
 
 - **Mobile**: Expo (React Native) + expo-router + NativeWind + react-native-svg
 - **Backend**: Supabase (Postgres, Auth, Storage, Edge Functions)
@@ -11,7 +35,7 @@ Free-tier mobile palm reading with a paid compatibility upgrade. Mystical / Co-S
 - **Web (OG previews only)**: Next.js
 - **Analytics**: PostHog + Sentry
 
-## Layout
+### Layout
 
 ```
 apps/mobile        Expo app
@@ -20,7 +44,7 @@ packages/shared    zod schema, prompts, FREE/PAID keys, theme tokens
 supabase/          migrations + edge functions
 ```
 
-## Bring up locally
+### Bring up locally
 
 ```bash
 pnpm install
@@ -36,7 +60,7 @@ supabase functions serve
 pnpm --filter mobile start
 ```
 
-## Free vs paid sections
+### Free vs paid sections
 
 The single source of truth is `packages/shared/src/constants.ts`:
 
@@ -46,7 +70,3 @@ The single source of truth is `packages/shared/src/constants.ts`:
 Server-side enforcement happens in `supabase/functions/analyze-palm/index.ts`
 — paid keys are stripped from the response unless the `entitlements` table
 shows the requesting user has an active premium entitlement.
-
-## Branch
-
-Active development on `claude/app-development-plan-yQCyy`.

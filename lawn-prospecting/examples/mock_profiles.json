@@ -1,0 +1,37 @@
+{
+  "_comment": "Deterministic scorer/judge behavior per account for mock mode. The sample neighborhood is built so every gate fires: A-kills, Gate B stale routing, Gate C hit+miss, Gate D ship/regen/drop, qualify threshold, low-confidence drop, and a lawn-sqft sanity exception (ACCT0006).",
+
+  "ACCT0001": {
+    "sv_date_months_ago": 4, "score": 8.2, "confidence": 0.86,
+    "issues": ["bare_patches", "weeds", "no_edging"],
+    "front_lawn_sqft_estimate": 1400,
+    "judge": ["ship"], "frame_choice": "best"
+  },
+  "ACCT0002": { "sv_date_months_ago": 3, "score": 1.5, "confidence": 0.9, "issues": [], "kill_reason": "pristine" },
+  "ACCT0003": { "sv_date_months_ago": 2, "score": 7.5, "confidence": 0.9, "issues": ["weeds"], "kill_reason": "for_sale_sign" },
+  "ACCT0004": { "sv_date_months_ago": 4, "score": 2.0, "confidence": 0.85, "issues": [], "kill_reason": "no_visible_lawn" },
+  "ACCT0006": {
+    "sv_date_months_ago": 30, "score": 7.9, "confidence": 0.8,
+    "issues": ["dead_lawn", "dead_beds"], "front_lawn_sqft_estimate": 1500,
+    "fresh": {
+      "score": 8.4, "confidence": 0.9,
+      "issues": ["dead_lawn", "dead_beds", "mulch_needed"],
+      "front_lawn_sqft_estimate": 600
+    },
+    "judge": ["ship"], "frame_choice": "best"
+  },
+  "ACCT0007": { "sv_date_months_ago": 26, "score": 3.1, "confidence": 0.75, "issues": ["patchy"] },
+  "ACCT0008": { "sv_date_months_ago": 4, "score": 4.5, "confidence": 0.8, "issues": ["patchy"] },
+  "ACCT0009": {
+    "sv_date_months_ago": 6, "score": 7.2, "confidence": 0.82,
+    "issues": ["patchy", "mulch_needed"], "front_lawn_sqft_estimate": 1200,
+    "judge": ["regen", "ship"], "frame_choice": "best"
+  },
+  "ACCT0010": {
+    "sv_date_months_ago": 3, "score": 9.0, "confidence": 0.9,
+    "issues": ["dead_lawn", "weeds", "overgrown"], "front_lawn_sqft_estimate": 1300,
+    "judge": ["regen", "regen", "regen"], "frame_choice": "best"
+  },
+  "ACCT0011": { "sv_missing": true },
+  "ACCT0012": { "sv_date_months_ago": 4, "score": 7.0, "confidence": 0.35, "issues": ["weeds"] }
+}

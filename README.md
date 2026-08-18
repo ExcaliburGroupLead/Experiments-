@@ -10,15 +10,16 @@ code.
 | Experiment | Where | What it is |
 | --- | --- | --- |
 | **Palm Reading App** | repo root (default branch) | Mobile palm reading with a paid compatibility upgrade — Expo + Supabase + RevenueCat, GPT-4o vision readings, mystical Co-Star aesthetic |
-| **75 Hard Tracker** | `75-hard/` (default branch) | Zero-install web app for the 75 Hard challenge: six daily tasks, water counter, progress photos, 75-day grid, strict restart-at-Day-1 rules |
+| **Challenge Tracker** | `challenge-app/` (default branch) | Multi-challenge tracker (75 Hard, 75 Soft, custom daily goals) — Vite/React/TS, midnight-glass UI with motion, streaks, photos, backups. Replaces the old `75-hard/` app |
 | **Lawn Prospecting Pipeline** | `lawn-prospecting/` (default branch) | Python pipeline that turns parcel data into print-ready personalized door hangers: scored yards → fresh photos → AI "after" renders → priced packages, plus a phone-friendly operator dashboard |
 | **Copa Mundial 2026 Simulator** | branch `claude/bold-ramanujan-1oupv3` (PR #1) | 2026 FIFA World Cup simulator in one self-contained `index.html` — enter group scores, the knockout bracket builds itself through the MetLife final |
 | **TCGrader Clone** | branch `claude/tcgrader-dashboard-clone-ggsdn6` → `apps/tcgrader/` (PR #2) | Next.js card-grading dashboard clone with an AI scanner (Anthropic SDK), auth, real card data, and an admin view |
 
 Experiments on the default branch are ready to use from a fresh clone. For the
-ones still on a branch, `git checkout <branch>` first. The zero-dependency ones
-(75 Hard, World Cup simulator) run by just opening their `index.html` in a
-browser.
+ones still on a branch, `git checkout <branch>` first. The World Cup simulator
+is zero-dependency — just open its `index.html`. The Challenge Tracker runs
+with `cd challenge-app && npm install && npm run dev` (its built `dist/` also
+opens straight from `file://`).
 
 ---
 

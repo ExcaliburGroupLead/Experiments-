@@ -1,0 +1,121 @@
+import { useEffect } from 'react'
+import { useAppStore } from '../store/useAppStore'
+import { defById } from '../lib/challenges'
+import { challengeStreak, completedCount, dayNum } from '../lib/logic'
+import { photosFor } from '../lib/photoStore'
+import { prettyDate } from '../lib/dates'
+import { ProgressRing } from '../components/ProgressRing'
+import { CountUp } from '../components/CountUp'
+import { DayGrid } from '../components/DayGrid'
+import { accentStyle } from '../components/ChallengeSection'
+
+export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
+  const inst = useAppStore((s) => s.instances[instanceId])
+  const today = useAppStore((s) => s.today)
+  const navigate = useAppStore((s) => s.navigate)
+  const restartInstance = useAppStore((s) => s.restartInstance)
+  const archiveInstance = useAppStore((s) => s.archiveInstance)
+
+  const def = inst ? defById(inst.defId) : undefined
+
+  useEffect(() => {
+    if (!inst || !def) navigate({ tab: 'today' })
+  }, [inst, def, navigate])
+  if (!inst || !def) return null
+
+  const done = completedCount(def, inst, today)
+  const dn = Math.min(dayNum(inst, today), def.durationDays)
+  const photos = photosFor(inst.id)
+
+  return (
+    <div className="grid gap-4" style={accentStyle(def)}>
+      <header className="flex items-center gap-3 px-1 pt-2">
+        <button
+          onClick={() => navigate({ tab: 'today' })}
+          className="glass-inset h-9 w-9 rounded-xl text-lg"
+          data-testid="detail-back"
+          aria-label="Back"
+        >
+          ‹
+        </button>
+        <div>
+          <h1 className="display text-2xl uppercase leading-none">{def.name}</h1>
+          <p className="mt-0.5 text-xs text-mute">Started {prettyDate(inst.startDate)}</p>
+        </div>
+      </header>
+
+      <section className="glass grid place-items-center gap-4 p-6">
+        <ProgressRing progress={done / def.durationDays} size={168} stroke={12} glow testid="detail-ring">
+          <span className="text-center">
+            <span className="display block text-5xl leading-none">
+              <CountUp value={done} />
+            </span>
+            <span className="text-xs font-semibold text-mute">of {def.durationDays} days</span>
+          </span>
+        </ProgressRing>
+        <div className="flex w-full justify-around text-center">
+          <div>
+            <p className="display text-xl leading-none">{dn}</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Day</p>
+          </div>
+          <div>
+            <p className="display text-xl leading-none">🔥 {challengeStreak(def, inst, today)}</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Streak</p>
+          </div>
+          <div>
+            <p className="display text-xl leading-none">{Math.round((done / def.durationDays) * 100)}%</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Complete</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="glass p-4">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-mute">The {def.durationDays}</h2>
+        <DayGrid def={def} inst={inst} today={today} />
+      </section>
+
+      {photos.length > 0 && (
+        <section className="glass p-4" data-testid="photo-strip">
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-mute">Progress photos</h2>
+          <div className="strip flex gap-2.5 overflow-x-auto pb-1">
+            {photos.map((p) => (
+              <figure key={p.dateKey} className="shrink-0 text-center">
+                <img
+                  src={p.dataUrl}
+                  alt={`Progress ${p.dateKey}`}
+                  className="h-20 w-20 rounded-xl border border-white/10 object-cover"
+                />
+                <figcaption className="mt-1 text-[10px] text-mute">
+                  Day {dayNum(inst, p.dateKey)}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="flex gap-2 px-1">
+        <button
+          className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold"
+          data-testid="detail-restart"
+          onClick={() => {
+            if (confirm('Restart at Day 1? Today becomes the new Day 1 and this log is cleared.'))
+              restartInstance(inst.id)
+          }}
+        >
+          Restart
+        </button>
+        <button
+          className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-mute"
+          data-testid="detail-archive"
+          onClick={() => {
+            if (confirm(`Archive ${def.name}? It leaves Today but its history is kept.`))
+              archiveInstance(inst.id)
+          }}
+        >
+          Archive
+        </button>
+      </div>
+    </div>
+  )
+}

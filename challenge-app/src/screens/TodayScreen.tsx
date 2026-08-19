@@ -1,0 +1,177 @@
+import { useState, type CSSProperties } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { activeInstances, useAppStore } from '../store/useAppStore'
+import { defById, GOALS_ACCENT } from '../lib/challenges'
+import type { Goal } from '../lib/types'
+import { prettyDate } from '../lib/dates'
+import { goalStreak, isDayComplete, tasksSatisfiedCount } from '../lib/logic'
+import { ChallengeSection } from '../components/ChallengeSection'
+import { CheckTile, itemVariants, listVariants } from '../components/TaskRow'
+import { GoalSheet } from '../components/GoalSheet'
+import { CountUp } from '../components/CountUp'
+
+const goalsAccent = { '--acc-from': GOALS_ACCENT.from, '--acc-to': GOALS_ACCENT.to } as CSSProperties
+
+function GoalRow({ goal, today, onEdit }: { goal: Goal; today: string; onEdit: () => void }) {
+  const toggleGoal = useAppStore((s) => s.toggleGoal)
+  const checked = !!goal.days[today]
+  return (
+    <motion.li
+      layout
+      variants={itemVariants}
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      className="overflow-hidden"
+      data-testid={`goal-row-${goal.id}`}
+    >
+      <motion.button
+        whileTap={{ scale: 0.985 }}
+        onClick={() => toggleGoal(goal.id)}
+        className={
+          'glass-inset flex w-full items-center gap-3 p-3 text-left transition-colors duration-300' +
+          (checked ? ' bg-white/[.055]' : '')
+        }
+        data-testid={`goal-toggle-${goal.id}`}
+      >
+        <CheckTile done={checked} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold">
+            {goal.emoji} {goal.name}
+          </span>
+        </span>
+        <span className="shrink-0 text-xs font-semibold text-mute" data-testid={`goal-streak-${goal.id}`}>
+          🔥 {goalStreak(goal, today)}
+        </span>
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={(e) => {
+            e.stopPropagation()
+            onEdit()
+          }}
+          className="shrink-0 rounded-lg border border-white/10 px-2 py-1 text-xs text-mute"
+          aria-label={`Edit ${goal.name}`}
+        >
+          ✎
+        </span>
+      </motion.button>
+    </motion.li>
+  )
+}
+
+export function TodayScreen() {
+  const instances = useAppStore((s) => s.instances)
+  const goals = useAppStore((s) => s.goals)
+  const today = useAppStore((s) => s.today)
+  const navigate = useAppStore((s) => s.navigate)
+
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [editing, setEditing] = useState<Goal | null>(null)
+
+  const active = activeInstances(instances)
+  const activeGoals = goals.filter((g) => !g.archived)
+
+  let left = 0
+  for (const inst of active) {
+    const def = defById(inst.defId)
+    if (!def) continue
+    const rec = inst.days[today]
+    if (!isDayComplete(def, rec)) left += def.tasks.length - tasksSatisfiedCount(def, rec)
+  }
+  left += activeGoals.filter((g) => !g.days[today]).length
+
+  const empty = active.length === 0 && activeGoals.length === 0
+
+  return (
+    <div className="grid gap-4">
+      <header className="flex items-end justify-between px-1 pt-2">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mute">Today</p>
+          <h1 className="display mt-1 text-3xl uppercase leading-none">{prettyDate(today, { weekday: 'long' })}</h1>
+          <p className="mt-1 text-sm text-mute">{prettyDate(today, { month: 'long', day: 'numeric' })}</p>
+        </div>
+        <div className="glass-inset px-3 py-2 text-right" data-testid="tasks-left">
+          {left === 0 && !empty ? (
+            <span className="text-sm font-bold text-good">All done ⚡</span>
+          ) : (
+            <>
+              <span className="display block text-2xl leading-none">
+                <CountUp value={left} />
+              </span>
+              <span className="text-[11px] font-semibold text-mute">left today</span>
+            </>
+          )}
+        </div>
+      </header>
+
+      {empty ? (
+        <div className="glass p-6 text-center" data-testid="empty-hero" style={goalsAccent}>
+          <p className="display text-4xl uppercase leading-tight">
+            Pick your <span className="accent-text">first challenge</span>
+          </p>
+          <p className="mx-auto mt-2 max-w-[26ch] text-sm text-mute">
+            75 Hard, 75 Soft, or start small with a daily goal of your own.
+          </p>
+          <button
+            className="accent-chip mt-5 rounded-xl px-5 py-3 text-sm font-bold"
+            onClick={() => navigate({ tab: 'explore' })}
+            data-testid="go-explore"
+          >
+            Explore challenges
+          </button>
+        </div>
+      ) : (
+        <motion.div className="grid gap-4" variants={listVariants} initial="hidden" animate="show">
+          {active.map((inst) => {
+            const def = defById(inst.defId)
+            return def ? (
+              <motion.div key={inst.id} variants={itemVariants}>
+                <ChallengeSection def={def} inst={inst} today={today} />
+              </motion.div>
+            ) : null
+          })}
+        </motion.div>
+      )}
+
+      <section className="glass p-4" style={goalsAccent} data-testid="goals-section">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold tracking-tight">My goals</h2>
+          <button
+            className="accent-chip rounded-lg px-3 py-1.5 text-xs font-bold"
+            onClick={() => {
+              setEditing(null)
+              setSheetOpen(true)
+            }}
+            data-testid="add-goal-btn"
+          >
+            + Add
+          </button>
+        </div>
+        {activeGoals.length === 0 ? (
+          <p className="mt-3 text-sm text-mute">
+            Track anything daily — meditation, no soda, cold showers. Streaks included.
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-2">
+            <AnimatePresence initial={false}>
+              {activeGoals.map((g) => (
+                <GoalRow
+                  key={g.id}
+                  goal={g}
+                  today={today}
+                  onEdit={() => {
+                    setEditing(g)
+                    setSheetOpen(true)
+                  }}
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </section>
+
+      <GoalSheet open={sheetOpen} editing={editing} onClose={() => setSheetOpen(false)} />
+    </div>
+  )
+}

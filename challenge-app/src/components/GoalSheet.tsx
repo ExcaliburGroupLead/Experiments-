@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react'
+import type { Goal } from '../lib/types'
+import { useAppStore } from '../store/useAppStore'
+import { Sheet } from './Sheet'
+
+const EMOJIS = ['🎯', '🧘', '💪', '📚', '💧', '🏃', '🥗', '😴', '🚭', '📵', '🧠', '☀️', '✍️', '🎸', '🚶', '🦷']
+
+interface Props {
+  open: boolean
+  editing: Goal | null
+  onClose: () => void
+}
+
+export function GoalSheet({ open, editing, onClose }: Props) {
+  const addGoal = useAppStore((s) => s.addGoal)
+  const updateGoal = useAppStore((s) => s.updateGoal)
+  const deleteGoal = useAppStore((s) => s.deleteGoal)
+
+  const [name, setName] = useState('')
+  const [emoji, setEmoji] = useState(EMOJIS[0])
+
+  useEffect(() => {
+    if (open) {
+      setName(editing?.name ?? '')
+      setEmoji(editing?.emoji ?? EMOJIS[0])
+    }
+  }, [open, editing])
+
+  const save = () => {
+    if (!name.trim()) return
+    if (editing) updateGoal(editing.id, { name: name.trim(), emoji })
+    else addGoal(name, emoji)
+    onClose()
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title={editing ? 'Edit goal' : 'New goal'} testid="goal-sheet">
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+        placeholder="e.g. Meditate 10 minutes"
+        maxLength={48}
+        className="w-full rounded-xl border border-white/12 bg-white/5 px-4 py-3 text-[15px] font-medium outline-none placeholder:text-mute focus:border-white/30"
+        data-testid="goal-name-input"
+      />
+      <div className="mt-4 grid grid-cols-8 gap-1.5">
+        {EMOJIS.map((e) => (
+          <button
+            key={e}
+            onClick={() => setEmoji(e)}
+            className={
+              'grid aspect-square place-items-center rounded-xl text-xl transition ' +
+              (emoji === e ? 'accent-chip' : 'bg-white/5 hover:bg-white/10')
+            }
+            data-testid={`goal-emoji-${e}`}
+          >
+            {e}
+          </button>
+        ))}
+      </div>
+      <div className="mt-5 flex gap-2">
+        <button
+          onClick={save}
+          disabled={!name.trim()}
+          className="accent-chip flex-1 rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-40"
+          data-testid="goal-save"
+        >
+          {editing ? 'Save changes' : 'Add goal'}
+        </button>
+        {editing && (
+          <button
+            onClick={() => {
+              if (confirm(`Delete "${editing.name}" and its history?`)) {
+                deleteGoal(editing.id)
+                onClose()
+              }
+            }}
+            className="rounded-xl border border-bad/40 px-4 py-3 text-sm font-semibold text-bad"
+            data-testid="goal-delete"
+          >
+            Delete
+          </button>
+        )}
+      </div>
+    </Sheet>
+  )
+}

@@ -1,0 +1,4 @@
+# Everything in data/ is local-only: the SQLite DB, raw archives, kline Parquet,
+# and immutable CSV/statement exports. Nothing sensitive ever gets committed.
+*
+!.gitignore

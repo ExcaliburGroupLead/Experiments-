@@ -17,3 +17,7 @@ coverage
 .vercel
 supabase/.branches
 supabase/.temp
+
+# tcgrader app local data + env
+apps/tcgrader/data/
+apps/tcgrader/.env.local

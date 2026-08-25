@@ -12,6 +12,7 @@ code.
 | **Palm Reading App** | repo root (default branch) | Mobile palm reading with a paid compatibility upgrade — Expo + Supabase + RevenueCat, GPT-4o vision readings, mystical Co-Star aesthetic |
 | **Challenge Tracker** | `challenge-app/` (default branch) | Multi-challenge tracker (75 Hard, 75 Soft, custom daily goals) — Vite/React/TS, midnight-glass UI with motion, streaks, photos, backups. Replaces the old `75-hard/` app |
 | **Lawn Prospecting Pipeline** | `lawn-prospecting/` (default branch) | Python pipeline that turns parcel data into print-ready personalized door hangers: scored yards → fresh photos → AI "after" renders → priced packages, plus a phone-friendly operator dashboard |
+| **Crypto Tax Engine** | branch `claude/crypto-tax-transaction-tracing-ywis57` → `crypto-tax/` | Local-first crypto tax + transaction-tracing engine for 200k+ txns: prices trades from their actual on-chain execution (not oracle snapshots), FIFO/LIFO/HIFO × universal/per-wallet side-by-side, flag-first missing-basis workflow, Form 8949 outputs |
 | **Copa Mundial 2026 Simulator** | branch `claude/bold-ramanujan-1oupv3` (PR #1) | 2026 FIFA World Cup simulator in one self-contained `index.html` — enter group scores, the knockout bracket builds itself through the MetLife final |
 | **TCGrader Clone** | branch `claude/tcgrader-dashboard-clone-ggsdn6` → `apps/tcgrader/` (PR #2) | Next.js card-grading dashboard clone with an AI scanner (Anthropic SDK), auth, real card data, and an admin view |
 

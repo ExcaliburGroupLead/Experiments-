@@ -10,7 +10,23 @@ actionability) and revised by the same role agent before being accepted.
 
 ## Files
 
-- `FG1_Functionality_Additions_stakeholder_agent_reviews.xlsx` — the deliverable.
+- `FG1_Functionality_Additions_v2_ready_to_run.xlsx` — the redrafted, ready-to-run
+  case set. All 56 review comments are folded in:
+  - **Batch 1 Additions v2** — 11 cases: the nine originals redrafted (named test
+    files, named roles, explicit evidence lines, defined pass/fail on every edge the
+    reviewers raised, one-sitting/dependency rules, reload guards) plus two new
+    negative access cases (1.99 export/download refused, 2.00 manual load refused).
+  - **Comment Disposition** — all 56 comments with how each was addressed.
+  - **Open Actions** — OA-01…OA-10: everything drafting could not close (Grant
+    packet, tester nomination, role confirmation, Caleb/Nick/Krishna/Sylvia/Sean
+    items), each with owner, due date, and the comments it answers.
+  - **Test Data & Day Plan** — file specs and the 9/2–9/9 execution plan.
+  - Plus the original batch and all seven review tabs for traceability.
+- `FG1_UATFUNC_Primary.csv`, `FG1_UATFUNC_Unsupported.txt` — the actual test data
+  files the v2 preconditions name (synthetic; 50 rows, 30/20 Division split,
+  comma value in row 00007, leading-zero Record_IDs).
+- `build_v2.py` — script that produced the v2 workbook and test files.
+- `FG1_Functionality_Additions_stakeholder_agent_reviews.xlsx` — the review-only deliverable.
   - **Batch 1 Additions** — the nine test cases under review, unchanged.
   - One tab per reviewer, in the workbook's house review format
     (Ref / Test Case ID / Comment / Type / Severity / Proposed response / Owner):

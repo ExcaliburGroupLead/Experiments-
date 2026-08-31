@@ -1,0 +1,2 @@
+FG1 UAT synthetic unsupported-format file for test case 1.91.
+Deliberately not a loadable dataset format. All content synthetic.

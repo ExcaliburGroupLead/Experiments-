@@ -1,0 +1,506 @@
+[
+ {
+  "key": "TH",
+  "name": "Travis Hill",
+  "role": "E&S Director",
+  "comments": [
+   {
+    "test_case_id": "General",
+    "comment": "If these nine run while every data case sits blocked, the FG1 dashboard turns green on cases that prove the vendor's buttons work and nothing else \u2014 and nobody at steerco reads row comments, they read pass rates. Worse: any failure out of these nine is vendor-side by construction, and our defect intake does not separate vendor defects from Nick's pipeline defects, so the 'the delay is data, not the product' story dies the moment someone counts. I am not standing in front of leadership on 9/9 with numbers that quietly mean zero source-to-platform verification has passed.",
+    "type": "Risk",
+    "severity": "Blocker",
+    "proposed_response": "Have Krishna split Class A from data cases in every FG1 dashboard metric and add a vendor-versus-pipeline lane to defect intake before 9/1; give Sean one explicit line for the steerco slide: functionality passes verify no data values.",
+    "owner": "Krishna, Sean"
+   },
+   {
+    "test_case_id": "1.96, 1.97, 1.98",
+    "comment": "These three have testers pulling full datasets out of SensorUp onto their own machines while Caleb's sensitivity review is still open and the restricted user group does not exist yet. What is actually in the staged datasets these cases use, and where do the downloaded files end up after the test? I am not having our first exercise of export be the moment we lose control of the data.",
+    "type": "Risk",
+    "severity": "Blocker",
+    "proposed_response": "Get Caleb's written confirmation that the specific staged datasets used for 1.96-1.98 contain nothing sensitive, or hold these three cases until his review closes; add a step to delete the exported files after evidence capture.",
+    "owner": "Caleb, Parth"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "1.90 loads a file whose values 'do not need to be correct' into the same staged environment Nick is reloading to unblock reconciliation, and 1.92 loads it a second time \u2014 while engineering may reload staged again midweek and 1.92 plus 1.95 through 1.98 all chain off datasets created earlier in this batch. So who guarantees the junk datasets cannot touch the reconciliation the data cases run the moment they unblock, and what happens to half this batch if a midweek reload wipes its preconditions mid-window? SME hours burned on reruns, and passed rows in an audit-evidence tracker pointing at datasets that no longer exist, is not a conversation I intend to have.",
+    "type": "Risk",
+    "severity": "Blocker",
+    "proposed_response": "Agree a written rule with Nick before 9/1: when these nine run relative to any midweek reload, how the throwaway datasets are named and quarantined from reconciliation, and that they are deleted once evidence is captured.",
+    "owner": "Nick, Parth"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "Responsible Tester is blank on all nine rows and the window opens tomorrow. Austin, Clem, Via and Tony are booked on the data cases from 9/1, and the moment Nick's fixes land, those data cases are the only thing I want my SMEs touching. So who runs these nine, and who decides when they stop to make way?",
+    "type": "Question",
+    "severity": "Blocker",
+    "proposed_response": "Name a tester on every row before 9/1 and put the priority rule in the plan in writing: Class A cases yield to data cases the day the reload clears.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.92, 1.96, 1.97",
+    "comment": "Three of the nine cases exist or die on answers Grant has not given \u2014 cut 1.92 if versions and load events share a screen, merge 1.96 and 1.97 if one control does both \u2014 and Grant already owes us two answers on FG4. If the case list changes mid-window, I am explaining a moving count upward for the third time. That does not happen.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Chase Grant for both answers in writing by 9/1; if they do not arrive, freeze the nine cases as written for Round 1 and take any cut or merge in Round 2, not mid-window.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "This tracker is audit evidence. Before nine rows of 'functionality only, data values not verified' passes pile up in it, I want Sylvia's read on whether KPMG will accept the Class A framing \u2014 or whether those rows get read in October as us signing off on data we never checked. Discovering the answer during year-end audit is the worst version of this conversation.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Walk Sylvia through the Class A convention this week and get her written confirmation of how these rows will be presented in the ITGC evidence package.",
+    "owner": "Sylvia, Parth"
+   },
+   {
+    "test_case_id": "1.90",
+    "comment": "1.90's own comment says it overlaps the manual load attribution case and was 'kept for the count check.' Which count \u2014 the record-count verification in its expected result, or the FG1 case count? If it is the latter, a case kept to protect a number is exactly the row KPMG pulls on. We told leadership 77 cases and the number has already moved more than once; either 1.90 earns its place on its own merits or it goes, and either way I need the one FG1 number we will stand behind.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Clarify in the 1.90 row which count 'the count check' means; reconcile the FG1 total with Krishna, cut 1.90 if the overlap makes it redundant, and send me the single case count that goes upward from here on.",
+    "owner": "Parth, Krishna"
+   },
+   {
+    "test_case_id": "1.95",
+    "comment": "FG1 is called Ingestion and Hierarchy, and the only hierarchy content in this whole batch is 1.95 checking that a filter narrows a list. Which hierarchy is the staged Division field even carrying \u2014 the 2025 ORCM reporter structure or whatever the weekend reload left behind? The case does not say, and I can already hear a green FG1 being read as 'hierarchy validated' when this proves nothing of the sort.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "State in 1.95 which hierarchy the staged Division values come from, and carry an explicit 'no hierarchy verification in this batch' caveat into the 9/9 status report.",
+    "owner": "Parth"
+   }
+  ],
+  "draft_count": 7
+ },
+ {
+  "key": "JA",
+  "name": "Julia Axelrod",
+  "role": "Director IT and Systems",
+  "comments": [
+   {
+    "test_case_id": "General",
+    "comment": "Before we spend a constrained SME window on these, I want to reframe what they are: nine cases re-testing SensorUp's own core product \u2014 load, reject, versioning, search, filter, export. That is exactly the functionality the vendor should already hold release-test evidence for. If Grant can produce SensorUp's regression evidence for dataset management, 1.90\u20131.98 collapse into a thin acceptance pass; if he cannot, that tells us something bigger than any of these nine cases will.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Fold a request for SensorUp's release/regression evidence for dataset management into the single consolidated Grant packet (see my 1.92/1.96/1.97 comment) rather than as a separate thread; if it arrives, execute 1.90\u20131.98 as a light acceptance pass and bank the saved hours for the unblocked data cases.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "1.90, 1.91",
+    "comment": "The preconditions say 'a role with dataset load rights' without naming the role. If testers execute under some staged admin profile, a pass proves nothing about production behavior, and KPMG will ask exactly which role ran the test. I also want it confirmed that the role used maps to the production role model \u2014 including whether business SMEs will even hold load rights in production, or whether loading is a pipeline and service-account function per the attribution cases.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Name the specific production-model role in each precondition and verify each assigned tester's staged access matches it before 9/1; where SMEs will not hold a right in production, have a holder of the matching role execute the step instead.",
+    "owner": "Parth, Christie Bailey"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "These nine rows go into an artifact KPMG will read, and they enter execution malformed: Scenario ID blank, Sprint blank, Responsible Tester blank, and a Status of 'Not Run' that does not match the Lists tab values the rest of FG1 carries \u2014 rows that start dirty stay dirty in the evidence, and the Scenario ID convention has been open with Krishna since 8/19. The blank tester column also has an answer nobody has said out loud: these are functionality-only cases needing no SME data knowledge, and the four booked testers are committed to the data cases the moment Nick unblocks them. My organization can run these \u2014 Christie can name IT and Systems staff, and every SME hour we do not spend here is banked for the cases that actually compare data to source.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Close the Scenario ID convention with Krishna, then populate Scenario ID, Sprint, and Responsible Tester on all nine rows and align Status to the Lists tab before any result is logged on 9/1; take Christie's nomination of IT and Systems staff as the Responsible Testers so SME capacity stays reserved for the data cases.",
+    "owner": "Krishna, Christie Bailey, Parth"
+   },
+   {
+    "test_case_id": "1.92, 1.95, 1.96, 1.97, 1.98",
+    "comment": "Engineering reloaded staged over the weekend and may reload again midweek \u2014 that is a moving floor under a chain where 1.92 depends on two accumulated versions of one dataset and 1.95 through 1.98 all hang off the same dataset; a midweek reload strands these mid-chain and orphans evidence captured against datasets that no longer exist. And data is only half the floor: if SensorUp patches or upgrades staged mid-window, our passes span an uncontrolled platform version and KPMG cannot tie a result to what was actually tested.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Get the reload date and a freeze window from Nick before 9/1 and sequence these five cases entirely before or after it; add a staged platform no-change confirmation for 9/1\u20139/9 to the consolidated Grant packet, and have testers record dataset name, version, timestamp, and platform version in every evidence capture so results stay traceable.",
+    "owner": "Nick, Grant, Parth"
+   },
+   {
+    "test_case_id": "1.96, 1.97, 1.98",
+    "comment": "These three have testers saving full datasets to local files while Caleb's data sensitivity review is still open and the restricted user group is not finalized. Staged carries source-derived data, so we would be creating uncontrolled copies of data we have not yet classified \u2014 and those files then have to live somewhere as test evidence.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Confirm with Caleb before executing 1.96\u20131.98 that the staged datasets in scope are cleared for export to tester machines, and designate a controlled evidence location for the exported files; if clearance is not available, run these cases against a non-sensitive dataset.",
+    "owner": "Caleb, Parth"
+   },
+   {
+    "test_case_id": "1.92, 1.96, 1.97",
+    "comment": "Three of the nine rows are conditional on answers from Grant \u2014 cut 1.92 if versions and load events share one screen, merge 1.96 and 1.97 if one control serves export and download \u2014 while Grant already owes two FG4 answers, and this review adds two vendor asks of its own: the regression evidence and a defect-turnaround commitment for the window, because routing a defect to the right queue is worthless if the vendor's clock has no agreed speed. I share this vendor relationship; five separate threads teach a vendor to answer none of them, and I will not open the window with the case set itself undecided.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Send Grant one consolidated, dated packet closing before 9/1: the three row questions, the two outstanding FG4 answers, the dataset-management regression evidence, and an agreed response/fix turnaround for UAT-raised defects. If the row answers do not arrive, execute the cases as written and record any screen or control consolidation as an observation, not a mid-window scope change.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "The defect intake form and the Power Automate flow do not distinguish the SensorUp lane from Nick's lane, and Nick's queue is already carrying the fix list for the blocked data cases. Defects from these nine will overwhelmingly be vendor-lane, but not purely \u2014 1.95 and 1.98 lean on Division values the pipeline populated, so a failure there can legitimately be Nick's. A functionality defect sitting in the wrong queue for two days of a nine-day window is a slip we cannot afford.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Add a vendor/pipeline lane field to the defect intake and the notification flow before 9/1, default defects raised from 1.90\u20131.98 to the SensorUp lane so they reach Grant without a triage stop, and let triage re-route the exceptions to Nick.",
+    "owner": "Parth, Krishna"
+   },
+   {
+    "test_case_id": "1.90",
+    "comment": "The row comment says the case is 'kept for the count check.' The tracker is audit evidence, and a test case whose recorded rationale is preserving a count invites exactly the KPMG question we do not want to answer. The overlap with the manual-load attribution case should be a cross-reference, not a count remark.",
+    "type": "Change",
+    "severity": "Minor",
+    "proposed_response": "Reword the 1.90 comment to state its functional purpose and cross-reference the 'Manual load user attribution' case; leave count reconciliation to Krishna's dashboard rather than a row comment.",
+    "owner": "Parth"
+   }
+  ],
+  "draft_count": 8
+ },
+ {
+  "key": "CB",
+  "name": "Christie Bailey",
+  "role": "IT and Systems Manager",
+  "comments": [
+   {
+    "test_case_id": "General",
+    "comment": "Responsible Tester is blank on all nine rows, and Austin, Clem, Via, and Tony are already booked on the data cases from 9/1. Expected Start says these begin 9/1, which means somebody has to run them, and right now that somebody is nobody. The first daily status will show nine unstarted cases with no owner and I will have no answer for why. Who runs these, and where do their hours come from?",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Name a Responsible Tester on each of the nine rows before 9/1, and if the assignment draws on the four booked SMEs, show the hours coming out of the data-case plan so I can adjust the schedule now instead of discovering it on 9/2.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.90, 1.91, 1.93, 1.94, 1.95, 1.96",
+    "comment": "The preconditions assume prepared test data that is on nobody's plan: an accepted-format file with a known row count, an unsupported-format file, three datasets with distinct names, a dataset spanning at least two Divisions, two filterable attributes with two values each, and a text value containing a comma. None of that exists as a task with an owner or a date. If the files are not staged before 9/1, day one gets spent building preconditions and all nine rows sit at zero progress in a window leadership has said cannot slip again.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Add a test-data preparation task to the plan with a named owner, an explicit list of the files and datasets each case needs, and a done-by of EOD 8/31 with the data verified in staged before the 9/1 start.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "All nine rows have blank Sprint and blank Scenario ID, and every row carries the identical Expected Start 9/1 and Expected End 9/9 \u2014 the full window on each. My sprint view and Krishna's dashboard group on those fields, so these rows fall out of every cut we publish from 9/1, and with every row spanning the whole window I have no basis to call anything late before 9/9. Worse, if these sit in Sprint 14 \u2014 the only sprint named, running 9/2\u20139/11 \u2014 a 9/1 start lands outside the sprint window and breaks the sprint-grouped views. And the Scenario ID convention question has been open with Krishna since 8/19; it is now blocking data entry, not just tidiness.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Populate Sprint on all nine rows today, spread per-case start and end dates consistent with the sequence numbers and the sprint window, and get a Scenario ID ruling from Krishna by EOD 8/31 \u2014 if no ruling lands, assign provisional IDs under the current convention and log them for a later rename.",
+    "owner": "Parth, Krishna"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "FG1 went out as 77 cases and the count has already moved more than once; these nine move it again and there is no change note anywhere. Sean's steerco slide and Krishna's dashboard denominator will disagree with the tracker the moment the window opens, and I am the one who reconciles that difference every morning. Separately, 1.90 overlaps the load step in the existing Manual load user attribution case \u2014 that overlap needs a written note on what each case uniquely evidences, or KPMG will ask why the same load is evidenced twice.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Issue a one-line scope change note today \u2014 old count, new count, date, reason, the Class A caveat that these clear no blocked data case, and a line on the 1.90 overlap with Manual load user attribution \u2014 and send it to Krishna for the dashboard denominator and Sean for the steerco slide before 9/1.",
+    "owner": "Parth, Krishna, Sean"
+   },
+   {
+    "test_case_id": "1.90, 1.92, 1.95, 1.96, 1.97, 1.98",
+    "comment": "These cases are a chain: 1.92 needs the 1.90 file loaded twice, and 1.96, 1.97, and 1.98 all precondition on the 1.95 dataset. That chain breaks two ways \u2014 a single defect in 1.90 or 1.95 cascades and blocks three-plus downstream rows that have no defect of their own, and engineering reloaded staged data over the weekend and may reload again midweek, and I do not know whether a pipeline reload preserves UI-loaded datasets. Either way the tracker has no blocked-by field, so these show up as exactly the unexplained blocks I end up explaining at steerco.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Write the dependency order into the day plan \u2014 1.90 before 1.92, and 1.95 before 1.96/1.97/1.98, on the same tester's day \u2014 and get the reload date and scope from Nick before 9/1, confirming whether UI-loaded datasets survive it; then either sequence the chain to finish before the reload or plan for the testers to re-stage their preconditions after it.",
+    "owner": "Parth, Nick"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "These nine rows use Status 'Not Run' while the rest of FG1 uses 'Not Started', and the Lists tab defines the allowed values. Anything filtering on the standard values will silently drop these rows, so the FG1 totals on the dashboard will not foot to the tracker from day one \u2014 and I am the one who reconciles that difference every morning.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Change the nine statuses to the Lists-tab value before the first dashboard refresh on 9/1; if 'Not Run' is intended as a new value, get it added to the Lists tab with Krishna first, then use it everywhere or nowhere.",
+    "owner": "Parth, Krishna"
+   },
+   {
+    "test_case_id": "1.92, 1.96, 1.97",
+    "comment": "Three of the nine carry open questions for Grant \u2014 cut 1.92 if versions and load events share one screen, merge 1.96 and 1.97 if one control serves export and download \u2014 and neither question has a date on it. Grant already owes us two FG4 answers. If his answers land mid-window, the FG1 count moves mid-window, and I am reconciling a moving denominator for the second time this month.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Put a decision date on both questions \u2014 answers from Grant by 9/3 or the cases run as written \u2014 and process any resulting cut or merge through the same scope change note mechanism, not as a silent row edit.",
+    "owner": "Parth, Grant"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "Any defect these nine raise is a SensorUp functionality defect for Grant's lane, not a pipeline defect for Nick \u2014 but the defect intake form and the Power Automate flow do not distinguish the vendor lane from the ODAP/Fabric lane. Nick's fix list is the critical path, and the moment 1.90\u20131.98 start dropping functionality defects into the same undifferentiated queue, my daily defect report stops separating what blocks the window from what does not.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Add a lane tag \u2014 vendor vs pipeline \u2014 to the defect intake form and the Power Automate notification before 9/1, and agree with Krishna how the two lanes report separately on the daily defect view.",
+    "owner": "Parth, Krishna"
+   }
+  ],
+  "draft_count": 7
+ },
+ {
+  "key": "TG",
+  "name": "Tony Gu",
+  "role": "IT and Systems Analyst",
+  "comments": [
+   {
+    "test_case_id": "General",
+    "comment": "Every case opens with \"the tester holds a role with dataset load rights in the SensorUp staged environment,\" but Responsible Tester is blank on all nine rows and the four named SMEs \u2014 me included \u2014 are booked on the unblocked data cases from 9/1. Nobody has logged into staged with a specific account and confirmed that account can actually reach the dataset load screen. An unverified role precondition with no name against it is exactly the kind of thing that fails at 8am on execution day, and it blocks all nine cases at once.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Name a Responsible Tester on each of the nine rows now, and before 9/1 have that person log into staged and confirm the load screen is reachable with their account; route any missing role grant to Grant immediately.",
+    "owner": "Parth, Grant"
+   },
+   {
+    "test_case_id": "1.90, 1.91, 1.95, 1.96",
+    "comment": "\"One file in an accepted format\" and \"one file in an unsupported format\" are not preconditions a tester can act on \u2014 we have never written down which formats SensorUp staged accepts, 1.90 doesn't fix a row count, and if the accepted list turns out to include the extension we picked as \"unsupported,\" 1.91 passes or fails for the wrong reason. And since nobody has confirmed any post-reload staged dataset satisfies 1.95's two-Divisions requirement or 1.96's comma-in-a-text-value requirement, the 1.90 file should be engineered to serve the whole chain: seed it with a comma-bearing text value, a leading-zero ID, and known records across two Divisions, so 1.95 through 1.98 pin to a dataset we control instead of whatever the reload leaves behind.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Get the accepted-format list from Grant in writing, then build and stage two named test files before 9/1 \u2014 the 1.90 file with a fixed row count, records in two Divisions, a comma-bearing text value, and a leading-zero ID \u2014 and write the exact filenames, formats, and row counts into the preconditions.",
+    "owner": "Parth, Grant"
+   },
+   {
+    "test_case_id": "1.91, 1.92, 1.93, 1.95, 1.96, 1.97, 1.98",
+    "comment": "The staged environment moves underneath every noted count in these cases, two ways. Engineering reloaded staged over the weekend and may reload again midweek \u2014 a reload silently invalidates any count noted earlier, can remove the dataset 1.90 loaded that 1.92 falls back on, and resets the 1.95 dataset that 1.96 through 1.98 chain off, with 1.98 even cross-referencing \"the full record count from 1.97\" across cases. Separately, a scheduled pipeline load can land a new dataset (attributed to the service account) between a note step and its re-check, which fails 1.91's \"count is unchanged\" and 1.93's \"same count as before the search\" with no defect behind them. I object to starting the chained cases without knowing when both land.",
+    "type": "Risk",
+    "severity": "Blocker",
+    "proposed_response": "Get the reload calendar and the scheduled pipeline load times from Nick before 9/1; run each note-and-recheck pair within one sitting, schedule 1.95 through 1.98 as a single block between reloads, and screenshot every count at the moment it is noted.",
+    "owner": "Nick, Parth"
+   },
+   {
+    "test_case_id": "1.92",
+    "comment": "Two things I can't verify from the text. First, the fallback precondition assumes a second manual load under the same dataset name creates a new version \u2014 I don't know that SensorUp versions on name rather than rejecting or creating a second dataset, and if it doesn't, the precondition is unbuildable. Second, any version loaded by the scheduled pipeline will show the integration service account as the loading user, because only manual UI loads attribute the logged-in person. If the tester picks a pipeline-loaded dataset, a service-account row in the history is correct behavior, and I don't want it logged as a defect.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Confirm same-name versioning behavior with Grant; pin 1.92 to the dataset created in 1.90, and add a note that service-account attribution on pipeline-loaded versions is expected, not a failure.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "1.94",
+    "comment": "\"At least two filter attributes, for example source system and status\" \u2014 \"for example\" is not a precondition, it's a hope. And this week staged is Databricks-to-SensorUp only, so if source system is one of the two attributes it may carry exactly one value across every dataset, which fails the \"at least two values per attribute\" requirement on the spot. Nobody has confirmed what filter attributes the staged dataset list actually exposes.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Ask Grant which filter attributes the staged dataset list offers, rewrite the precondition to name the two attributes, and verify both are multi-valued in staged before 9/1.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "1.96, 1.97",
+    "comment": "Both file checks are underspecified in ways that produce false defects. 1.96 says \"Open the file\" without saying in what \u2014 if the export is CSV and the tester opens it in Excel, Excel strips leading zeros, reformats date-like values, and hides the quoting, so the comma check and any ID column can look broken when the file is fine. And 1.97's \"the second download produces a file identical to the first\" is not verifiable as written: the case never specifies its own file naming, and download files routinely embed a generation timestamp in the name or contents, so a byte-compare fails on a perfectly correct platform.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "In 1.96, specify the header, row-count, and comma checks are done in a text editor and note that Excel-only display changes are not defects; rewrite 1.97's expected result to \"same row count, same columns, same values\" and state the comparison method \u2014 compare counts and spot-check a fixed number of rows, or diff the contents ignoring the file name.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.98",
+    "comment": "This case assumes the download control respects the active on-screen Division filter. I don't know that SensorUp works that way \u2014 plenty of platforms download the full dataset regardless of what the view is filtered to. If that is the design, 1.98 fails every run with no defect behind it.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Confirm with Grant whether download honors an active view filter; if it does not, cut 1.98 or repoint it at the 1.96 export control if that one is filter-aware.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "1.92, 1.96, 1.97",
+    "comment": "Three of the nine rows carry structural decisions parked on Grant \u2014 cut 1.92 if versions and load events share one screen, merge 1.96 and 1.97 if one control serves export and download \u2014 and Grant already owes two FG4 answers. If these answers don't land, whoever picks up these rows on 9/1 doesn't know whether they are running nine cases, eight, or seven.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Set a cutoff of end of day 9/1 for Grant's two answers and write the default into the row Comments now: no answer means all three run as written.",
+    "owner": "Parth, Grant"
+   }
+  ],
+  "draft_count": 8
+ },
+ {
+  "key": "AB",
+  "name": "Austin Beard",
+  "role": "E&S Business Analyst and Approver",
+  "comments": [
+   {
+    "test_case_id": "1.96, 1.97, 1.98",
+    "comment": "The expected results check row counts, header rows, and a comma staying in one column, but not one of the three requires a record identifier in the file. Without record IDs I cannot tie a single row back to the platform view or to the Fabric notebook outputs \u2014 the export control can work perfectly and the file is still useless to me. If these pass as written, the tracker says export is tested, and I find the gap during reconciliation when it is too late to reopen a passed case.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Add one line to the expected result of all three cases before 9/1: the file contains the unique record identifier column, populated on every row.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.95, 1.96, 1.97, 1.98",
+    "comment": "This chain reconciles counts across separate runs \u2014 1.96 and 1.97 against the 1.95 noted counts, 1.98 against \"the full record count from 1.97\" \u2014 and two things can quietly invalidate it. First, nothing names the dataset: \"one dataset is open in a data view\" is legally satisfied by the throwaway 1.90 file whose values do not need to be correct, and my whole reason for running these while blocked is to see the real columns and shape of what Databricks lands in SensorUp before I lay exports against notebook outputs \u2014 a junk manual file tells me nothing. Second, Nick may reload staged midweek, and a reload landing between any two runs shifts the counts under the tester into false defects or arguments over a pass. 1.93 and 1.94 note and recheck their counts within one sitting, so they carry far less of this.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Name a real pipeline-loaded (Databricks-to-SensorUp) dataset in the 1.95 precondition, get the reload window from Nick, and schedule 1.95\u20131.98 as one reload-free stretch with the dataset load timestamp recorded at the start and end of each run.",
+    "owner": "Nick, Parth"
+   },
+   {
+    "test_case_id": "1.92",
+    "comment": "1.92 proves the history screen marks a version as current, but nothing tells me whether \"current\" is the version that calculations and data views actually read, or just a label on the history screen. I do not know how SensorUp resolves that, so this is a question, not a claim. It matters this week: if staged is reloaded midweek, versions stack up on these same datasets, and when I reconcile FG2 numbers I have to know which version they were computed from.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Add this to the questions already going to Grant on 1.92 and record his answer in the case comments before the case executes.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "1.95",
+    "comment": "Division is the only data-view filter this batch touches, and when I pull for reconciliation I pull by period and by program; nothing in these nine will tell me whether SensorUp data views can do that. If the answer is no, I need to know before I plan the reconciliation approach, not after Round 1 closes. And while Grant is answering, I need it confirmed that the Division values in these views come off the canonical hierarchy that maps to the 2025 ORCM reporter hierarchy \u2014 a Division filter that passes on some other node still leaves my by-program pulls unmappable downstream.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Ask Grant whether data views filter by reporting period and program and whether the data-view Division node is the canonical hierarchy; if the filters exist, extend 1.95 or add a sibling case inside this window, and if not, log it as a gap against the reconciliation approach.",
+    "owner": "Grant, Parth"
+   },
+   {
+    "test_case_id": "1.90",
+    "comment": "The expected result says the new dataset shows \"the loading user.\" For a manual UI load I need that to be the named person who ran it, not the integration service account \u2014 the approval workflow hangs off that attribution, and as written a row showing any user string passes. The comment field already admits 1.90 overlaps the Manual load user attribution case; if 1.90 is kept for the count check, do not let its looser wording pass a load that the attribution case would fail.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Reword the expected result to \"the logged-in tester's named account\" and cross-reference the Manual load user attribution case ID in the comments.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "Responsible Tester is blank on all nine rows, and the four SMEs, me included, are booked on the data cases the minute Nick's fixes land. To be straight about my hours: I will take 1.95 through 1.98 as one block while I am blocked \u2014 if I am reconciling file counts against noted counts, I note those counts myself rather than inherit another tester's \u2014 but I will not spend hours on search and list-filter cases that move my approval nowhere. 1.90 through 1.94 need names too, and not from the data-case bench.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Assign testers to all nine rows before 9/1: put me on 1.95\u20131.98 as a single block and place 1.90\u20131.94 with testers who are not booked on the data cases.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "Being plain about where this batch leaves me as approver: nine green rows here move my approval exactly nowhere. Everything my sign-off rests on \u2014 platform numbers tied to the Fabric notebook outputs, by period and by program \u2014 sits in the blocked data cases. The row comments already say a pass clears nothing, which is right; the 9/9 reporting needs to say it just as loudly so a green Batch 1 is not read as reconciliation progress.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Report Batch 1 as a separate functionality-only line in the 9/9 status and the steerco material, shown alongside the unchanged data-case position.",
+    "owner": "Sean, Parth"
+   },
+   {
+    "test_case_id": "1.96, 1.97",
+    "comment": "1.96 accepts \"a file in the offered format\" without naming it, and 1.97 expects a second download \"identical to the first\" without saying identical how. I compare files for a living: if download files are named the way 1.96 expects exports to be \u2014 carrying the export time \u2014 two downloads will never be byte-identical and the step logs a false defect on its first run. These files are what I lay against notebook outputs later, so pin down what we got and what identical means.",
+    "type": "Change",
+    "severity": "Minor",
+    "proposed_response": "Record the actual export format in the run evidence (noting which format to prefer if SensorUp offers more than one), and define \"identical\" in 1.97 as same rows, same columns, same counts.",
+    "owner": "Parth"
+   }
+  ],
+  "draft_count": 8
+ },
+ {
+  "key": "CC",
+  "name": "Clem Cross",
+  "role": "E&S Systems Analyst",
+  "comments": [
+   {
+    "test_case_id": "1.96, 1.97, 1.98",
+    "comment": "The steps say save the file and open it, and stop there. That is staged data landing in tester Downloads folders and possibly attached to the tracker as evidence, while the classification that would tell us whether that is acceptable is still with Caleb. I do not want these three executed until we have said where the exported files go and whether they are cleared to go anywhere at all.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Before 9/1, confirm with Caleb that staged exports are cleared for testers to save; then add a closing step to each case that stores the file in the designated evidence location and deletes local copies.",
+    "owner": "Parth, Caleb"
+   },
+   {
+    "test_case_id": "1.90, 1.91, 1.96, 1.97, 1.98",
+    "comment": "Every access-gated capability in this batch is proven only in the positive direction: a user with rights can load, export, and download, and no case proves a user without rights is refused. For export that gap sits directly on Caleb's open sensitivity review and the unfinalized restricted user group \u2014 a green row will be read as \"export is controlled\" when all we have shown is that export is possible. The same logic applies to load: 1.90 and 1.91 precondition a role with dataset load rights, and since the manual UI path is exactly the one that attributes a load to a person outside the service-account pipeline, who can manually load into staged is a live control question Sylvia will need evidence for. On a tracker that is KPMG audit evidence, that is the wrong thing to leave provable-by-omission.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Add negative counterpart cases to Round 1 \u2014 manual load and export/download each attempted under a role without the respective rights, expecting denial \u2014 or annotate these rows that access denial is explicitly untested pending the sensitivity review and ITGC evidence requirements.",
+    "owner": "Parth, Caleb, Sylvia"
+   },
+   {
+    "test_case_id": "1.90, 1.92",
+    "comment": "1.90 deliberately loads a file whose values do not need to be correct, and 1.92's precondition loads it a second time \u2014 and no case in the batch names it, flags it, or cleans it up. Austin, Via, Tony and I start reconciliation and completeness execution in that same staged environment on 9/1, and Nick is reconciling weekend and possibly midweek reloads against it. A known-wrong dataset with no marking convention is exactly how junk surfaces in a completeness count or a KPMG evidence screenshot.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Add a naming convention for the test dataset (e.g. a UAT-FUNC prefix) to the 1.90 precondition, add a teardown step deleting it once 1.92 and 1.97/1.98 are done, and confirm with Nick that it is excluded from his reload reconciliation and the data-case counts.",
+    "owner": "Parth, Nick"
+   },
+   {
+    "test_case_id": "1.95, 1.98",
+    "comment": "Which field is this Division filter actually bound to \u2014 the Division node of the canonical hierarchy that rolls to the 2025 ORCM reporter hierarchy, or a Division column carried on the record from source? The expected result only checks internal consistency (visible records show the selected value), so it passes either way, and 1.98 inherits the same ambiguity: its proof that the download contains only records in the selected Division proves only whatever field the view filter binds to. In a workstream named Ingestion and Hierarchy, both passes will be quoted as \"hierarchy filtering works,\" and if the filter is a string match on a source field we will have proven nothing about the hierarchy.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Ask Grant which field the data-view Division filter binds to; if it is not the canonical hierarchy node, rename 1.95 and add a Comments line to both 1.95 and 1.98 so neither pass can be read as hierarchy coverage.",
+    "owner": "Parth, Grant"
+   },
+   {
+    "test_case_id": "1.92",
+    "comment": "The expected result requires the current version be marked current but asks nothing about how the earlier one is labeled. Current versus superseded has to be unambiguous \u2014 restatement rules reopen closed periods, and FG3 will lean on exactly this distinction. If the history just shows two rows in time order a tester will pass this without proving the platform distinguishes them. Also, the precondition assumes reloading \"under the same dataset name\" creates a version rather than a second dataset \u2014 do we actually know SensorUp keys versions on name?",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Extend the expected result to require the earlier version be explicitly marked superseded or non-current, and add the versioning-key question to the one-screen question already going to Grant on this row.",
+    "owner": "Parth, Grant"
+   },
+   {
+    "test_case_id": "1.90, 1.91",
+    "comment": "1.90 loads a file whose values \"do not need to be correct\" and expects a clean completion; 1.91 rejects only an unsupported format. A manual UI load presumably bypasses the ODAP/Databricks pipeline where the DQ rules and this week's actual defects live \u2014 Nick should confirm that \u2014 so these two will read as green ingestion rows the same week the real ingestion cases are blocked on data defects. The Class A caveat lives in a Comments column that I doubt any dashboard rolls up; Krishna should confirm, because if it does not, the misread is the default outcome.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Confirm with Nick that the manual UI load exercises no pipeline DQ validation and state that in 1.90's Comments; have Krishna separate Class A functionality rows from data rows in the dashboard cut so these cannot be counted as ingestion-quality evidence.",
+    "owner": "Parth, Krishna, Nick"
+   },
+   {
+    "test_case_id": "1.93",
+    "comment": "This exercises search on dataset name only, and the title says \"Dataset search.\" Field users will read a pass as \"I can find my facility's data,\" which this case does not test \u2014 whether SensorUp searches any attribute beyond name is not established anywhere in the batch. The case itself is fine; the label is what will be over-read.",
+    "type": "Change",
+    "severity": "Minor",
+    "proposed_response": "Retitle the case \"Dataset name search\" and add a Comments line that attribute and content search are out of scope for this case.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.97",
+    "comment": "\"The second download produces a file identical to the first\" \u2014 identical how? The case never says whether that means byte-identical or same rows, columns, and values, and any generated-at metadata or embedded export timestamp inside the file breaks a naive byte compare even when the data is the same. Worse, if engineering reloads staged midweek between the two downloads, the content itself will differ and we will log a spurious defect against the vendor \u2014 and 1.98's cross-reference to this case's full record count breaks with it.",
+    "type": "Change",
+    "severity": "Minor",
+    "proposed_response": "Define identical as same rows, columns, and values (not byte-identical file), instruct that both downloads run in one sitting, and check Nick's midweek reload window before scheduling 1.92\u20131.98.",
+    "owner": "Parth, Nick"
+   }
+  ],
+  "draft_count": 7
+ },
+ {
+  "key": "VG",
+  "name": "Via Gilbert",
+  "role": "E&S Business Analyst",
+  "comments": [
+   {
+    "test_case_id": "General",
+    "comment": "I'm booked on the data cases from 9/1 and the Responsible Tester column on all nine of these rows is blank \u2014 if these are mine, when exactly do I run them? Realistically the nine take me a full tester-day: 1.90 through 1.98 chain off each other, each needs evidence capture, and I've only been in staged twice so there's screen-hunting time on top. Nobody has put hours against these anywhere, and if Nick's midweek reload unblocks the data cases I'll be head-down on reconciliation.",
+    "type": "Question",
+    "severity": "Blocker",
+    "proposed_response": "Name the tester on each of the nine rows and state the sequencing rule \u2014 e.g. these run 9/1\u20139/2 while the data cases are still blocked, then become fill-in work once the fixes land \u2014 with a full day budgeted.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.90, 1.91",
+    "comment": "The preconditions say the tester holds 'a role with dataset load rights' and that a file in an accepted format 'is prepared' with a known row count \u2014 prepared by whom, and has anyone actually checked that my staged login can load a dataset? I've been in staged exactly twice, nothing says the SME tester accounts carry load rights, and manual UI loads attribute to the logged-in user, so I can't borrow the service account. I also don't know which formats SensorUp accepts, so if I'm building these files myself at 9 a.m. on 9/1 \u2014 or discovering I can't reach the load screen at all \u2014 the whole 1.90\u20131.98 chain stalls before it starts.",
+    "type": "Change",
+    "severity": "Blocker",
+    "proposed_response": "Attach the actual test files to the rows or link a shared folder, stating in each precondition the file format, the 1.90 row count, and the 1.91 extension \u2014 and verify before 9/1, with Grant if needed, that each named tester's staged login carries dataset load rights.",
+    "owner": "Parth, Grant"
+   },
+   {
+    "test_case_id": "1.95, 1.96, 1.97, 1.98",
+    "comment": "All four hang off 'the 1.95 dataset', and 1.95 needs records in at least two Divisions while 1.96 needs a visible text value containing a comma. If that's a pipeline-loaded dataset, the possible midweek staged reload could replace it between my runs \u2014 the counts I noted in 1.95 would no longer match 1.97 and 1.98 and I'd have to start the chain over \u2014 and I can't manufacture a comma value in a dataset I can't edit. The 1.90 file I load myself says values 'do not need to be correct', but nothing says it contains a Division column with two values or a comma-bearing text field, so I can't just use my own dataset either.",
+    "type": "Risk",
+    "severity": "Major",
+    "proposed_response": "Build a Division column with at least two values and a text field containing a comma into the 1.90 test file so 1.95\u20131.98 run against my own loaded dataset, and schedule 1.95 through 1.98 as one sitting before any midweek reload.",
+    "owner": "Parth, Nick"
+   },
+   {
+    "test_case_id": "General",
+    "comment": "The tracker has an Attachments column and nothing tells me what evidence each of these cases needs, and this tracker is KPMG audit evidence so I'd rather not guess and redo it. For 1.90, is a screenshot of the completed load status plus the dataset list entry enough? For 1.96 through 1.98, do the exported and downloaded files themselves get attached \u2014 and where do downloaded staged-data files get stored, given Caleb's data sensitivity review is still pending and the restricted user group isn't finalized?",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Publish a one-line evidence rule per case (which screenshots, whether export/download files are attached or saved to an agreed location), confirm with Sylvia before 9/1 that it meets the ITGC bar, and get Caleb's ruling on where downloaded staged-data files may sit while the sensitivity review is open.",
+    "owner": "Parth, Sylvia, Caleb"
+   },
+   {
+    "test_case_id": "1.92",
+    "comment": "The fallback precondition tells me to load the 1.90 file a second time under the same dataset name, but I don't know that SensorUp does that \u2014 the load screen may create a brand-new dataset entry or refuse the duplicate name outright. If it creates a new dataset instead of a second version, the precondition can't be met and 1.92 can't run at all. The row also already carries the open question to Grant about versions and load events sharing one screen, and he owes two FG4 answers already.",
+    "type": "Question",
+    "severity": "Major",
+    "proposed_response": "Get Grant to confirm before 9/1 whether a same-name load creates a new version, and if the answer isn't back by then, tell me now whether 1.92 is in or out of Round 1 so I don't stall on it mid-sequence.",
+    "owner": "Parth, Grant"
+   },
+   {
+    "test_case_id": "1.95, 1.98",
+    "comment": "1.95 says the full record count 'is noted' and 1.98 says 'confirm no row carries another Division'. If the data view paginates without showing a total, I can't note the full count without paging through everything, and if the filtered set is thousands of rows I can't eyeball every row's Division. Is opening the downloaded file in Excel and filtering or pivoting the Division column an acceptable check, and does a screenshot of that count as evidence?",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Write the method into the steps: take counts from the view's displayed total (and tell me what to do if there isn't one), and verify the 1.98 download with a spreadsheet filter or pivot on the Division column, screenshot attached.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.97",
+    "comment": "'The second download produces a file identical to the first' \u2014 identical how? The expected result never says whether the file name or the row order count toward 'identical', and I don't know that SensorUp returns rows in the same order twice. If the second file has the same rows in a different order, or under a different generated name, I need to know at that moment whether that's a pass or a fail.",
+    "type": "Change",
+    "severity": "Major",
+    "proposed_response": "Reword the expected result to 'same rows and columns; row order and file name may differ' \u2014 or state explicitly that any difference at all is a fail.",
+    "owner": "Parth"
+   },
+   {
+    "test_case_id": "1.91",
+    "comment": "The step says 'select the unsupported file and attempt the load', but if SensorUp's file picker filters to accepted extensions I may not be able to select the file at all. If the selection is blocked upstream there's no on-screen rejection message to screenshot \u2014 do I pass it because the bad file can't get in, or fail it because the expected result didn't occur?",
+    "type": "Question",
+    "severity": "Minor",
+    "proposed_response": "Add a line to the expected result stating that blocking selection of the unsupported file also counts as a pass, evidenced by a screenshot of the file dialog.",
+    "owner": "Parth"
+   }
+  ],
+  "draft_count": 8
+ }
+]

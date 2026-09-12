@@ -26,14 +26,14 @@ Noise: 18,400 vehicles per day, repaving date, Halden heads, $31,000 cabinet.
 ## 2. Assumptions and design decisions (stated to the panel)
 
 - A1. Rail preemption outranks emergency preemption, which outranks normal operation (hidden fact 1). A lower request is held, never discarded (hidden fact 16).
-- A2. Only rail may truncate a pedestrian clearance (hidden facts 2 and 3).
+- A2. Only the track clearance target may truncate a pedestrian clearance (hidden facts 2 and 3); the dwell target has no time budget behind it and waits for a pedestrian like any other phase.
 - A3. Design decision, deduced from the geometry and hidden fact 5's prohibition: track clearance green is southbound Foundry Street only; during the train, northbound Foundry and the eastbound left are red and Route 12 through runs. The westbound right turn, which shares the through head and heads into the gate, is tolerated because the 60 m storage holds eight and the gate stops it. Named simplification; the alternative (westbound through red for the whole train) is in section 9.
 - A4. The emergency phase is eastbound through plus eastbound left (hidden fact 4).
 - A5. Design decision: a failed detector, either mode, puts its phase on recall to maximum plus an alarm (hidden fact 6 leaves the length open). A loop occupied continuously for 10 minutes is failed (M2 refinement; hidden fact 7 gives no threshold).
 - A6. Design decision: after any preemption the controller resumes at the first of C, B, A with a call (hidden fact 8 gives no rule).
 - A7. The emergency request is held 2 s after signal loss (M2 refinement; hidden fact 9 is panel-introduced).
 - A8. A vehicle movement stays green until the pedestrian interval that runs parallel to it has ended; yellow does not overlap flashing DON'T WALK.
-- A9. A pedestrian call that arrives while its phase is resting (A with no conflicting call) starts WALK immediately; otherwise it waits for the next service, and a waiting pedestrian call keeps its phase called.
+- A9. A pedestrian call that arrives while its phase is resting (A with no conflicting call, or DWELL at any time) starts WALK immediately; otherwise it waits for the next service, and a waiting pedestrian call keeps its phase called (hidden fact 8a leaves this open).
 - A10. Tick rate 100 ms; all timers are compared against the clock, not decremented.
 - A11. A WALK interval may be cut to flashing DON'T WALK at once by any preemption request (a pedestrian still on the curb simply does not start); the flashing interval itself is what A2 protects. Protecting WALK as well is equally acceptable (hidden fact 2); it costs the truck 7 s.
 - A12. A preemption may end a green before its minimum has run (hidden fact 11). Minimum, extension, and maximum bind only the normal termination rule; a target change from the preemption layer honors only yellow, all-red, and pedestrian clearance.
@@ -55,7 +55,7 @@ Noise: 18,400 vehicles per day, repaving date, Halden heads, $31,000 cabinet.
 
 Movement: GREEN --(target excludes m and its parallel crossing is DONT_WALK)--> YELLOW --(yellow timer)--> RED --(target includes m, every movement outside the target is RED, no movement YELLOW, 2 s since last_red, no conflicting crossing in WALK/FDW)--> GREEN.
 
-Crossing: DONT_WALK --(its phase becomes fully green with a pedcall, or its phase is resting and a pedcall arrives)--> WALK --(walk timer, or target excludes the crossing)--> FDW --(fdw timer, or rail truncation of a conflicting crossing)--> DONT_WALK.
+Crossing: DONT_WALK --(its phase becomes fully green with a pedcall, or its phase is resting and a pedcall arrives)--> WALK --(walk timer, or target excludes the crossing)--> FDW --(fdw timer, or truncation of a crossing that conflicts with the track clearance green)--> DONT_WALK.
 
 ### 4.2 Phase table
 
@@ -84,11 +84,11 @@ Crossing: DONT_WALK --(its phase becomes fully green with a pedcall, or its phas
 
 ## 5. Decision points
 
-The algorithm runs every 100 ms tick. Within the tick, decisions are triggered by: a detector or button changing (calls, failure detection); the circuit or emitter input changing (layer state); a phase timer expiring (normal termination); a yellow, walk, flashing, or all-red timer expiring (transition). The priority layer picks a target every tick from layer state; the transition logic moves the signals toward it. Because the target is recomputed every tick, a higher-priority request arriving mid-transition simply changes the target; nothing in progress is cut short except a pedestrian interval that conflicts with a rail target.
+The algorithm runs every 100 ms tick. Within the tick, decisions are triggered by: a detector or button changing (calls, failure detection); the circuit or emitter input changing (layer state); a phase timer expiring (normal termination); a yellow, walk, flashing, or all-red timer expiring (transition). The priority layer picks a target every tick from layer state; the transition logic moves the signals toward it. Because the target is recomputed every tick, a higher-priority request arriving mid-transition simply changes the target; nothing in progress is cut short except a pedestrian interval that conflicts with the track clearance target.
 
 ## 6a. M1-sufficient design: atomic phases
 
-One current phase, one target, one way to change. A phase change always runs the current phase's yellow, then 2 s all-red, then the target's green; the cost is a needless yellow on a movement shared by both phases (eastbound through when entering E from A, southbound when entering TC from C). The table has six rows: A, B, C, TC, DWELL, E, each with greens, a crossing (PX_F for A and DWELL, PX_R for C, none otherwise), min, max, and yellow (4 s for A, B, DWELL, E; 3 s for C and TC).
+One current phase, one target, one way to change. A phase change always runs the current phase's yellow, then 2 s all-red, then the target's green; the cost is a needless yellow on a movement shared by both phases (eastbound through when entering E from A and when leaving E for A; southbound when entering TC from C, where the Route 12 crossing is also shown DON'T WALK although only the parallel movement is green), and a full yellow, all-red and green on Route 12 when DWELL resumes to A, whose greens are identical. One line at the top of the GREEN branch of step() removes the last one: `if greens[target] == greens[current]: current = target; return`. It is left out here so that step() has one path. The table has six rows: A, B, C, TC, DWELL, E, each with greens, a crossing (PX_F for A and DWELL, PX_R for C, none otherwise), min, max, and yellow (4 s for A, B, DWELL, E; 3 s for C and TC).
 
 ```
 state: current, stage in {GREEN, YELLOW, ALLRED}, t_stage, green_since, ring.current
@@ -127,12 +127,12 @@ step(target, now):                                    // the only writer of sign
     x = crossing_of(current)
     if stage == GREEN:
         if target == current:
-            if current == A and not (call[B] or call[C]) and pedcall[PX_F] and PX_F.state == DONT_WALK:
-                start_walk(PX_F, now)                 // a resting phase serves a walk at once
+            if current in {A, DWELL} and (current == DWELL or not (call[B] or call[C])) and pedcall[PX_F] and PX_F.state == DONT_WALK:
+                start_walk(PX_F, now)                 // a resting A, or dwell, serves a walk at once
             run_ped_timers(now); return
         if x != none and x.state == WALK: x.state = FDW; x.t = now + fdw[x]      // WALK may be cut
         if x != none and x.state == FDW:
-            if target in {TC, DWELL}: x.state = DONT_WALK                      // rail may cut the clearance
+            if target == TC: x.state = DONT_WALK                               // only the clearance green may cut it
             else if now < x.t: return                                          // nothing else may
             else: x.state = DONT_WALK
         stage = YELLOW; t_stage = now + yellow[current]
@@ -151,15 +151,16 @@ should_end(P, now):                                   // normal termination only
     if g >= max[P]: return true
     return no detector of P has last_seen within 3 s          // gap out
 
-next_called(P):      first Q after P in SEQUENCE with call[Q] or Q == A
+next_called(P):      first Q cyclically after P in SEQUENCE with call[Q] or Q == A
 resume():            first Q in [C, B, A] with call[Q] or Q == A
-place_call(P, now):  if not call[P]: call[P] = true; call_time[P] = now
+place_call(P, now):  if P == A: return                    // a Foundry crossing press is a walk request only; A is always callable
+                     if not call[P]: call[P] = true; call_time[P] = now
 start_walk(x, now):  x.state = WALK; x.t = now + 7 s; pedcall[x] = false
 run_ped_timers(now): for x in X: if x.state == WALK and now >= x.t: x.state = FDW; x.t = now + fdw[x]
                                if x.state == FDW and now >= x.t: x.state = DONT_WALK
 ```
 
-What this design gets right: the three-line precedence; one function that owns every output change and always runs yellow then all-red; pedestrian clearance as a gate on leaving a phase with rail as the only exception; minimum green bypassed by preemption; a failed detector and a waiting pedestrian both expressed as standing calls; the rail layer's two stages; a named resume rule. What it leaves out, and should say so: per-movement transitions (a shared movement gets a needless yellow), stuck-on detector detection (only the fault flag is handled), an emitter hold, and pedestrian intervals continuing through track clearance. On the four incidents it produces the same times as section 6.
+What this design gets right: the three-line precedence; one function that owns every output change and always runs yellow then all-red; pedestrian clearance as a gate on leaving a phase with rail as the only exception; minimum green bypassed by preemption; a failed detector and a waiting pedestrian both expressed as standing calls; the rail layer's two stages; dwell serves the Foundry crossing on demand like a resting A; a named resume rule. What it leaves out, and should say so: per-movement transitions (a shared movement gets a needless yellow on entry and on exit, the Route 12 crossing is cut when entering clearance from C although nothing green conflicts with it, and on exit to a phase with identical greens the whole of Route 12 through goes yellow, all-red, and green), stuck-on detector detection (only the fault flag is handled), an emitter hold, and pedestrian intervals continuing through track clearance. On the four incidents it produces the same times as section 6.
 
 ## 6. M2 reference design: per-movement transitions
 
@@ -191,6 +192,7 @@ update_detectors(now):
         if x.pedcall: place_call(phase_of(x), now)   // a waiting pedestrian is a standing call, same pattern as a failed detector
 
 place_call(P, now):
+    if P == A: return                             // a Foundry crossing press is a walk request only; A is always callable
     if not call[P]: call[P] = true; call_time[P] = now
 
 // P3: priority layer. Order of the lines is the precedence table.
@@ -234,12 +236,12 @@ should_end(P, now):                               // normal termination only; pr
     if g >= max[P]: return true
     return no detector of P has last_seen within 3 s                          // gap out
 
-next_called(P): walk SEQUENCE after P; return first Q with call[Q] or Q == A
+next_called(P): walk SEQUENCE cyclically after P; return first Q with call[Q] or Q == A
 ring_resume(): ring.current = first Q in [C, B, A] with call[Q] or Q == A
 
 // P7: safe transition, per movement (M2 refinement). Never shortens a yellow. Never greens a movement against a WALK/FDW.
 drive_signals(target, now):
-    truncate_ok = target in {TC, DWELL}                                        // the single exception: rail
+    truncate_ok = (target == TC)                                               // the single exception: the clearance green
     for x in X:
         if x.state in {WALK, FDW} and x not in continue[target]:
             if x.state == WALK: x.state = FDW; x.timer = now + fdw[x]
@@ -258,13 +260,13 @@ drive_signals(target, now):
         if all_green(target) and served != target:
             served = target; green_since[target] = now
             for x in start[target] with x.pedcall: start_walk(x, now)
-        if served == A and not (call[B] or call[C]) and PX_F.pedcall and PX_F.state == DONT_WALK:
-            start_walk(PX_F, now)                                              // resting phase serves a walk at once
+        if served in {A, DWELL} and PX_F.pedcall and PX_F.state == DONT_WALK and (served == DWELL or not (call[B] or call[C])):
+            start_walk(PX_F, now)                                              // a resting A, or dwell, serves a walk at once
 
 start_walk(x, now): x.state = WALK; x.timer = now + 7 s; x.pedcall = false
 ```
 
-Design notes on the pseudocode. The order of lines in P3 is the whole precedence policy; changing the policy means reordering lines, not editing branches. P7 is the only place that changes a signal output, so R3 is enforced in exactly one function. A failed detector and a waiting pedestrian are not special branches anywhere downstream: P2 makes both look like a permanently occupied loop, and the ring logic already knows what to do with that. Rail truncation is one boolean in P7. A circuit bounce (clear then rise) is T6 then T2 with no special case: the clear resumes toward C, and if the rise comes within the 6 s transition, southbound never leaves green.
+Design notes on the pseudocode. The order of lines in P3 is the whole precedence policy; changing the policy means reordering lines, not editing branches. P7 is the only place that changes a signal output, so R3 is enforced in exactly one function. A failed detector and a waiting pedestrian are not special branches anywhere downstream: P2 makes both look like a permanently occupied loop, and the ring logic already knows what to do with that. Truncation is one boolean in P7 and applies to the clearance target only. A circuit bounce (clear then rise) is T6 then T2 with no special case: the clear resumes toward C, and if the rise comes within the 6 s transition, southbound never leaves green.
 
 ## 7. Walkthroughs
 
@@ -301,7 +303,7 @@ Present controller: phase A held from t=0 through the train; queue grew to 10; t
 | 40 | stage DWELL; target DWELL | SB YELLOW 3, RED at 43 |
 | 45 | clear | EB_T, WB_T GREEN; truck proceeds east (if turning north it must wait for the train regardless) |
 | 47 | gates horizontal | at most 2 vehicles in the 60 m storage; none on the tracks |
-| about 52 | emitter lost 2 s (truck through): emerg.active false; rail still active, so no resume yet | DWELL holds |
+| about 61 | emitter lost (the packet's 41 s plus the 20 s the truck waited); with the 2 s hold emerg.active is false at 63; rail still active, so no resume yet | DWELL holds |
 | about 154 | circuit clears; ring_resume picks C | via yellow and all-red to C |
 
 Present controller: phase A held from 0 to 41; nine queued, the ninth on the crossing at t=47. Reference: tracks clear at t=47; the truck loses about 20 s. The reverse precedence (emergency over rail) would hold E until t=43, enter TC at t=49, and still be clearing at t=64 when the train arrives; that is the number the candidate should be able to produce when asked why rail wins.
@@ -327,7 +329,10 @@ Per tick: O(|M| + |X| + |D|) = 12 objects, constant work each; memory is the pha
 - A pending pedestrian call is treated as constant occupancy on its phase, so a press that arrives after WALK was skipped brings the phase back without a vehicle; the pedestrian still waits through A's 30 s minimum.
 - A failed detector recovers only by maintenance reset; a transient fault flag therefore costs a truck roll.
 - The 10-minute stuck-on threshold (M2 refinement) is a policy number, not a measured one.
-- In the atomic-phase design (6a), a circuit bounce longer than the 5 s transition gives northbound a green toward a lowered gate for a few seconds; the gate itself stops those vehicles.
+- In the atomic-phase design (6a), a circuit bounce longer than the 6 s transition gives northbound a green toward a lowered gate for a few seconds; the gate itself stops those vehicles.
+- The rail truncation cuts the flashing interval to zero; a floor of 4 s (10 s agreement budget minus 6 s entry) is available and not used.
+- A stuck push button is undetected and holds a 25 s C service every cycle; the stuck-on timer applies to loops only.
+- start_walk consumes the pedestrian call, and a WALK cut to flashing by a preemption does not restore it; that pedestrian must press again. Restoring the call when WALK is cut is one line in the same loop.
 - No coordination with neighboring signals; no time-of-day variation of phase A's minimum or the recall length.
 
 ## 10. Alternative design: fixed-time plans by time of day
@@ -358,4 +363,5 @@ The M1 design (section 6a) separates three things the A2 design fuses: what shou
 - Phase A has no maximum by construction; this is what makes the 14 March incident possible and what makes the failed-detector rule necessary.
 - The 50 s circuit warning, 25 s gate descent, 8 s to horizontal, 8-vehicle storage, and 20 s clearance are chosen so the reference sequence fits with margin (clearance ends at t=26 against gates horizontal at t=33), the un-truncated pedestrian case does not (t=36), and a design that honors A's 30 s minimum under rail does not (t=54 against a train at t=50).
 - The fire truck's 20 to 30 s and the department's accepted 30 s are chosen so that both WALK policies (23 s and 30 s worst case) fit and the choice is defended on cost, not compliance.
+- Truncation applies to the clearance target only (round 2): the dwell target has no time budget, so it waits for pedestrians like any phase. Dwell serves the Foundry crossing on demand, since nothing green conflicts with it.
 - Hidden facts settle precedence, both truncation policies, the truck's movements, the crossing agreement's prohibition, and the minimum-green bypass; recall length, clearance details, dwell movements, and the resume phase are the candidate's. A candidate who assumes the opposite on a settled point and says so is not failed for it unless the design then reproduces an incident.

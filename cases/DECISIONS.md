@@ -27,6 +27,10 @@ Rejected: contact-center routing (too close to the ED priority-queue mechanic), 
 ## Process
 
 5. **Designers**: six agents in parallel, one per case, shared brief (`scratchpad/designer-brief.md`) plus a per-case mechanic assignment that names the required incidents, hidden facts, naive approach, and reference solution shape. Naming these up front is a deliberate constraint so that the six cases are comparable in structure.
-6. **Reviewers**: three per case per round (M2 panelist, freshly-passed M1, cold-reading A2), each with a shared universal checklist plus a persona lens. Reviewers output edit lists only. Two rounds; round two reviewers are the same agents so they can verify their round-one edits landed.
+6. **Reviewers**: three per case per round; round 1 used M2 panelist, freshly-passed M1, and cold-reading A2, after which the candidate directed that reviewers be at or above the level being judged. Rounds 2 and 3 use Manager (M2/M3), Principal, and VP personas, each with a shared universal checklist plus a persona lens. Reviewers output edit lists only. Two rounds; round two reviewers are the same agents so they can verify their round-one edits landed.
 7. **Revisions**: the original designer agent revises its own case (context intact) from the three edit lists, and must state which edits it rejected and why.
 8. **Calibration**: one agent reads all six cases after round two for voice, difficulty, duplication, and hidden-info relevance, and writes `cases/README.md`.
+
+## Persona correction (during the build)
+
+9. **Reviewer levels.** The candidate clarified that "different perspectives" means Manager, Principal, and VP, not an A2 lens, since A2 is the level being promoted from and the panel is composed of people above it. Round 1 had already run with M2, M1, and A2 reviewers on all six cases and four designers were mid-revision on those lists; the mechanical findings from those lists (arithmetic, missing panelist-script numbers, jargon, hooks for hidden facts) were kept because they are level-independent, but every judgment about calibration and what the case should reward is re-reviewed. Rounds 2 and 3 run with M, P, and VP personas (`scratchpad/persona-m.md`, `persona-p.md`, `persona-vp.md`), so the set receives two full review-and-revise rounds at the correct levels before calibration.

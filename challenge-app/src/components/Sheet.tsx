@@ -59,7 +59,7 @@ export function Sheet({ open, onClose, title, children, testid }: Props) {
             onClick={onClose}
           />
           <motion.div
-            className="glass fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md p-5 pb-9"
+            className="glass fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain p-5 pb-9"
             style={{ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}

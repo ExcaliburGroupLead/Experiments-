@@ -416,10 +416,12 @@ try {
         const s = window.test.store.getState()
         let exportBlocked = false
         try { s.exportRecoveryBlob() } catch { exportBlocked = true }
-        return { exportBlocked, erased: s.eraseAll(), imported: s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2,
-          state: { version: 2, instances: {}, goals: [], counters: { tasksCompleted: 0, daysCompleted: 0, challengesFinished: 0 } }, photos: {} }), () => true).ok }
+        let confirmations = 0
+        const imported = s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2,
+          state: { version: 2, instances: {}, goals: [], counters: { tasksCompleted: 0, daysCompleted: 0, challengesFinished: 0 } }, photos: {} }), () => { confirmations++; return true }).ok
+        return { exportBlocked, confirmations, erased: s.eraseAll(), imported }
       })
-      assert.deepEqual(denied, { exportBlocked: true, erased: false, imported: false })
+      assert.deepEqual(denied, { exportBlocked: true, confirmations: 0, erased: false, imported: false })
       const held = await owner.evaluate(async () => (await navigator.locks.query()).held.filter((lock) => lock.name === 'challenge-app:storage-writer:v2').length)
       assert.equal(held, 1)
       await owner.close()
@@ -556,6 +558,49 @@ try {
       })
       assert.equal(result.recovery, legacy); assert.equal(result.source, legacy)
       assert.equal(result.restored.ok, true); assert.equal(result.done, true); assert.equal(result.journal, null)
+    } finally { await ctx.close() }
+  })
+
+  await check('self-review: a one-shot photo read failure cannot delete unrelated photos', async () => {
+    const { ctx, page } = await context()
+    try {
+      const result = await page.evaluate(() => {
+        const { store } = window.test
+        store.getState().startChallenge('hard75')
+        const s = store.getState(), id = Object.keys(s.instances)[0]
+        const state = { version: 2, instances: s.instances, goals: [], counters: s.counters }
+        s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2, state,
+          photos: { [`${id}:${s.today}`]: 'data:image/png;base64,AA==', 'other:2026-01-01': 'data:image/png;base64,BB==' } }), () => true)
+        const before = [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')]
+        const get = Storage.prototype.getItem
+        let failed = false
+        Storage.prototype.getItem = function(key) {
+          if (key === 'challenges.photos.v2' && !failed) { failed = true; throw new DOMException('synthetic read denial', 'SecurityError') }
+          return get.call(this, key)
+        }
+        store.getState().restartInstance(id)
+        return { before, after: [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')], error: store.getState().storageError }
+      })
+      assert.deepEqual(result.before, result.after); assert.match(result.error, /Photos could not be read/)
+    } finally { await ctx.close() }
+  })
+  await check('self-review: recovery export after a failed save is directly restorable when stored data is valid', async () => {
+    const { ctx, page } = await context()
+    try {
+      const result = await page.evaluate(async () => {
+        const { store } = window.test
+        store.getState().startChallenge('hard75')
+        const before = localStorage.getItem('challenges.v2')
+        const set = Storage.prototype.setItem
+        Storage.prototype.setItem = function(key, value) { if (key === 'challenges.v2') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, value) }
+        store.getState().addGoal('Should not save', 'x')
+        const text = await store.getState().exportRecoveryBlob().text()
+        Storage.prototype.setItem = set
+        const restored = store.getState().importBackupText(text, () => true)
+        return { before, after: localStorage.getItem('challenges.v2'), format: JSON.parse(text).format, restored }
+      })
+      assert.equal(result.format, 'challenge-app-backup'); assert.equal(result.restored.ok, true)
+      assert.equal(result.before, result.after)
     } finally { await ctx.close() }
   })
 

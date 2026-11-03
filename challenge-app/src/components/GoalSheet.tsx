@@ -40,16 +40,23 @@ export function GoalSheet({ open, editing, onClose }: Props) {
         aria-label="Goal name"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && save()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            e.preventDefault()
+            save()
+          }
+        }}
         placeholder="e.g. Meditate 10 minutes"
         maxLength={48}
         className="w-full rounded-xl border border-white/12 bg-white/5 px-4 py-3 text-[15px] font-medium outline-none placeholder:text-mute focus:border-white/30"
         data-testid="goal-name-input"
       />
-      <div className="mt-4 grid grid-cols-8 gap-1.5">
+      <div className="mt-4 grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(2.5rem, 1fr))' }}>
         {EMOJIS.map((e) => (
           <button
             key={e}
+            aria-pressed={emoji === e}
+            aria-label={`Choose ${e} icon`}
             onClick={() => setEmoji(e)}
             className={
               'grid aspect-square place-items-center rounded-xl text-xl transition ' +

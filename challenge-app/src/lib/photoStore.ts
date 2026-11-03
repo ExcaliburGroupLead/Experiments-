@@ -7,15 +7,15 @@ const KEY = 'challenges.photos.v2'
 
 type PhotoMap = Record<string /* `${instanceId}:${dateKey}` */, string /* dataURL */>
 
+function readPhotos(): PhotoMap {
+  const value = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+    !Object.values(value).every((photo) => typeof photo === 'string')) throw new Error('Unreadable photos')
+  return value
+}
+
 function load(): PhotoMap {
-  try {
-    const value = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      !Object.values(value).every((photo) => typeof photo === 'string')) return {}
-    return value
-  } catch {
-    return {}
-  }
+  try { return readPhotos() } catch { return {} }
 }
 
 export function photoKey(instanceId: string, dateKey: string): string {
@@ -35,5 +35,6 @@ export function photosFor(instanceId: string): { dateKey: string; dataUrl: strin
 }
 
 export function allPhotos(): PhotoMap {
-  return { ...load() }
+  // Mutation/export callers must distinguish an unreadable map from no photos.
+  return { ...readPhotos() }
 }

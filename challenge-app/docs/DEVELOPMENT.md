@@ -21,7 +21,7 @@ Goal: complete the existing local-only 75 Hard/75 Soft tracker against its docum
 | P1 / M3 core flows | Start Hard and Soft concurrently; counters, goals, photos survive reload | Smoke 2–7 pass |
 | P1 / M3 rules | Strict missed day prompts restart; flexible never resets; weekly recovery limited | Smoke 8–9 and isolated restart pass; deterministic week/DST/final-day tests pass; completion UX decision pending |
 | P1 / M3 migration | Old backup and same-origin migration preserve progress/photos | Smoke 10–11 pass; legacy validation and manual import quota covered; broad migration failure matrix pending |
-| P1 / M4 mobile | Core flows usable at 390px, no overflow; reduced motion works | 320/390px overflow, reduced motion, keyboard rest and modal focus checks pass; device/screen-reader sign-off pending |
+| P1 / M4 mobile | Core flows usable at 390px, no overflow; reduced motion works | Reflow/text-scaling, landscape, keyboard and file-focus checks pass; native zoom/device/screen-reader sign-off pending |
 | P1 / M4 release gates | Backup round-trip, failure recovery, browser QA and owner acceptance | Not release-ready until verified |
 | Deferred | Backend/accounts, visible RPG, redesign, deployment | Requires explicit scope decision |
 
@@ -116,3 +116,27 @@ Current bounded-scope assessment:
 Restart: continue this branch/PR11 using the commands above. `test:reliability` now builds the production bundle for the opaque-origin test and starts local-only servers on 4174/4175; do not run it concurrently with another suite rebuilding dist. The smoke suite uses port 4173. Use a single editing tab; close it before testing takeover in another tab. Do not remove recovery journals or legacy keys manually during verification.
 
 Final bounded-package verification (Chromium 154.0.8037.57, Debian 13): typecheck PASS; production build PASS; lint PASS with four baseline warnings and no errors; reliability **35 PASS / 0 FAIL**; production smoke **20 PASS / 0 FAIL**; whitespace check PASS. Real and simulated evidence are distinguished above. No dependencies changed. The three requested correctness gaps are complete for the documented supported protocol; persistent project goal remains OPEN for the listed acceptance gates.
+
+## Session start — final bounded UI review (2026-11-03)
+
+Base `6917b17`; clean branch and fetch verified. Review zoom/reflow, landscape, visible file-input focus, keyboard goal editing/navigation, repeated/interrupted dialogs and backup flows. Then perform a separate accumulated-diff self-review against `41a6764`, concentrating on writer ownership and import/export. Fix confirmed issues only; finish with exact acceptance/device gates and a reproducible local preview route. No merge/deploy or new product scope.
+
+## Final bounded UI review and separate self-review — 2026-11-03
+
+Confirmed fixes:
+- Goal editing is now a native sibling button, with completion exposed via aria-pressed. Enter-to-save prevents default activation and ignores IME composition; saving no longer inadvertently reopens a dialog through the restored trigger.
+- Dialogs fit the dynamic viewport and scroll internally in short landscape layouts. Repeated open/close, tab containment, Escape/focus return, canceled deletion and draft preservation are covered.
+- Photo/import file inputs have explicit names, visible label focus outlines and actual keyboard file-chooser coverage. General keyboard focus is visible. Navigation exposes its selected page; goal icon choices expose their pressed state.
+- Enlarged text wraps headers, long goals, task rows and backup controls without horizontal page overflow. The emoji grid adapts to available space. No challenge rules or completion timing changed.
+- Import FileReader failures are reported. Selecting another file aborts the previous read; leaving Settings cancels or ignores pending reads, including during route exit animation. Late reads cannot trigger replacement confirmation or overwrite progress.
+
+Separate accumulated-diff self-review (same agent, not an external audit): reviewed changes from `41a6764`, specifically the writer lease lifecycle, pre-save journal/rollback, validation, migration, import/export, photo read/write boundaries, and UI error paths. Found and fixed: (1) mutation/export photo reads must throw rather than substitute an empty map; a one-shot failed photo read now blocks the action and preserves unrelated photos; (2) valid stored snapshots exported after a failed save should be directly restorable backups, while unreadable snapshots retain raw recovery export; (3) read-only import returns before asking for replacement confirmation. Regression tests cover all three. No further known necessary implementation fix was identified in this bounded pass.
+
+UI evidence and limits:
+- Seven production-browser review checks: 320px/640px reflow equivalents of a 1280px viewport at 400%/200%, 844×390 landscape, 200% root text scaling, repeated reachable dialogs, keyboard goal edits/cancel, visible file focus and keyboard choosers, repeat import cancellation and interrupted reads.
+- These are reflow/text-scaling proxies, not native browser-menu zoom. Two bounded attempts to control native zoom via a test-only Chromium extension could not start its service worker; no extension or zoom capability was added to the app. Native 200%/400% menu zoom remains a manual acceptance item.
+- No physical mobile, screen-reader or device-specific privacy/lifecycle validation is claimed. Existing Chromium real-lock and opaque-origin storage-denial tests remain part of the suite.
+
+The prior safe UI-review backlog is now addressed. Remaining work is the small owner/device checklist in [ACCEPTANCE.md](ACCEPTANCE.md), which includes the exact preview/start commands and minimum decisions. Four inherited lint warnings are optional cleanup, not a reason to expand the feature scope. Persistent goal OPEN; PR10 untouched; no merge/deploy.
+
+Final UI/self-review checkpoint validation on Chromium 154.0.8037.57: typecheck PASS; production build PASS; lint PASS (four baseline warnings, zero errors); **7 UI checks PASS / 0 FAIL**, **37 reliability checks PASS / 0 FAIL**, **20 production smoke flows PASS / 0 FAIL**; whitespace check PASS. No dependencies changed. The reviewed implementation scope is exhausted; advance through ACCEPTANCE.md rather than adding speculative features.

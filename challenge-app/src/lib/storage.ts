@@ -116,6 +116,11 @@ export function openStorage(writer: { readonly canWrite: boolean; readonly messa
           return new Blob([JSON.stringify(buildBackup(decode(previous), JSON.parse(previous.photos ?? '{}')), null, 2)], { type: 'application/json' })
         } catch { /* retain every original byte in a raw recovery bundle */ }
       }
+      if (!pending && raw.state !== null) {
+        try {
+          return new Blob([JSON.stringify(buildBackup(decode(raw), JSON.parse(raw.photos ?? '{}')), null, 2)], { type: 'application/json' })
+        } catch { /* unreadable snapshots still require an exact raw export */ }
+      }
       return new Blob([JSON.stringify({ format: 'challenge-app-recovery', ...raw, pending, legacy, legacyArchive }, null, 2)], { type: 'application/json' })
     },
   }

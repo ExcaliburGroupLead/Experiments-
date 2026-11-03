@@ -119,6 +119,13 @@ export const useAppStore = create<AppStore>()(
           rawSet({ storageError: 'Progress changed in another tab. Reload this tab before making changes.' })
         }
       })
+      const readPhotos = () => {
+        try { return allPhotos() } catch {
+          storage.block('Photos could not be read. No progress was changed. Export recovery data in Settings, then reload.')
+          rawSet({ storageError: storage.error, toast: { id: toastSeq++, msg: storage.error! } })
+          return null
+        }
+      }
       const currentState = () => {
         const now = todayKey()
         if (get().today !== now) rawSet({ today: now })
@@ -261,8 +268,10 @@ export const useAppStore = create<AppStore>()(
             current.showToast('Could not read that image. Please try another photo.')
             return
           }
+          const photos = readPhotos()
+          if (!photos) return
           mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: true }),
-            { ...allPhotos(), [photoKey(instanceId, s.today)]: dataUrl })
+            { ...photos, [photoKey(instanceId, s.today)]: dataUrl })
         },
 
         enableSoftMode: (instanceId) => {
@@ -277,7 +286,9 @@ export const useAppStore = create<AppStore>()(
           const s = currentState()
           const inst = s.instances[instanceId]
           if (!inst) return
-          const photos = Object.fromEntries(Object.entries(allPhotos()).filter(([key]) => !key.startsWith(instanceId + ':')))
+          const currentPhotos = readPhotos()
+          if (!currentPhotos) return
+          const photos = Object.fromEntries(Object.entries(currentPhotos).filter(([key]) => !key.startsWith(instanceId + ':')))
           if (!set({
             instances: {
               ...s.instances,
@@ -302,7 +313,9 @@ export const useAppStore = create<AppStore>()(
           if (!s.instances[instanceId]) return
           const next = { ...s.instances }
           delete next[instanceId]
-          const photos = Object.fromEntries(Object.entries(allPhotos()).filter(([key]) => !key.startsWith(instanceId + ':')))
+          const currentPhotos = readPhotos()
+          if (!currentPhotos) return
+          const photos = Object.fromEntries(Object.entries(currentPhotos).filter(([key]) => !key.startsWith(instanceId + ':')))
           set({ instances: next, route: { tab: 'today' } }, photos)
         },
 
@@ -354,6 +367,7 @@ export const useAppStore = create<AppStore>()(
         },
 
         importBackupText: (text, confirmReplace) => {
+          if (!lease.canWrite) return { ok: false, msg: lease.message! }
           const s = currentState()
           let parsed
           try {
@@ -388,7 +402,8 @@ export const useAppStore = create<AppStore>()(
           const instances = { ...s.instances }
           if (existing) delete instances[existing.id]
           instances[conv.instance.id] = conv.instance
-          const photos = allPhotos()
+          const photos = readPhotos()
+          if (!photos) return { ok: false, msg: get().storageError! }
           if (existing) {
             for (const key of Object.keys(photos)) {
               if (key.startsWith(existing.id + ':')) delete photos[key]

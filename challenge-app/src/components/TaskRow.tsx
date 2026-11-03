@@ -70,7 +70,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
   const sat = isTaskSatisfied(def, task, ts)
   const rowTestId = `task-${def.id}-${task.id}`
   const rowClass =
-    'glass-inset flex w-full items-center gap-3 p-3 text-left transition-colors duration-300' +
+    'glass-inset flex w-full flex-wrap items-center gap-3 p-3 text-left transition-colors duration-300' +
     (sat ? ' bg-white/[.055]' : '')
 
   if (task.type === 'counter') {
@@ -84,7 +84,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
         }
         data-testid={rowTestId}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <CheckTile done={sat} />
           <Labels task={task} />
           <span
@@ -107,7 +107,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
           <motion.button
             whileTap={{ scale: 0.88 }}
             onClick={() => bumpCounter(inst.id, task.id, -1)}
-            className="h-11 w-11 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
+            className="h-[44px] w-[44px] shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-minus-${def.id}-${task.id}`}
             aria-label={`Decrease ${task.label} for ${def.name}`}
           >
@@ -116,7 +116,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
           <motion.button
             whileTap={{ scale: 0.88 }}
             onClick={() => bumpCounter(inst.id, task.id, 1)}
-            className="h-11 w-11 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
+            className="h-[44px] w-[44px] shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-plus-${def.id}-${task.id}`}
             aria-label={`Increase ${task.label} for ${def.name}`}
           >
@@ -132,7 +132,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
     return (
       <motion.li variants={itemVariants} className={rowClass} data-testid={rowTestId}>
         <button
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          className="flex min-w-0 flex-1 basis-[10rem] items-center gap-3 text-left"
           onClick={() => toggleTask(inst.id, task.id)}
           aria-pressed={sat}
           data-testid={`${rowTestId}-toggle`}
@@ -142,23 +142,24 @@ export function TaskRow({ def, inst, task, today }: Props) {
         </button>
         <label
           htmlFor={inputId}
-          className="shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold"
+          className="file-control shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold"
         >
           📷 Add
+          <input
+            id={inputId}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            data-testid={`photo-input-${def.id}`}
+            aria-label={`Add progress photo for ${def.name}`}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) void attachPhoto(inst.id, task.id, f)
+              e.target.value = ''
+            }}
+          />
         </label>
-        <input
-          id={inputId}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="sr-only"
-          data-testid={`photo-input-${def.id}`}
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) void attachPhoto(inst.id, task.id, f)
-            e.target.value = ''
-          }}
-        />
       </motion.li>
     )
   }
@@ -174,7 +175,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
         <motion.button
           whileTap={{ scale: 0.985 }}
           onClick={() => toggleTask(inst.id, task.id)}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          className="flex min-w-0 flex-1 basis-[10rem] items-center gap-3 text-left"
           data-testid={rowTestId}
           aria-pressed={sat}
         >

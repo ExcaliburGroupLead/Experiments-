@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "smoke": "node scripts/smoke.mjs",
-    "test:reliability": "node scripts/reliability.mjs"
+    "test:reliability": "node scripts/reliability.mjs",
+    "test:ui": "node scripts/ui-review.mjs"
   },
   "dependencies": {
     "framer-motion": "^13.1.0",

@@ -59,13 +59,13 @@ export function ChallengeSection({ def, inst, today }: Props) {
       {isCelebrating && <Confetti colors={[def.accent.from, def.accent.to, '#ffffff']} />}
 
       <button
-        className="flex w-full items-center gap-3 text-left"
+        className="flex w-full flex-wrap items-center gap-3 text-left"
         onClick={() => navigate({ tab: 'challenge', instanceId: inst.id })}
         data-testid={`open-detail-${def.id}`}
       >
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[10rem]">
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-base font-bold tracking-tight">{def.name}</h2>
+            <h2 className="break-words text-base font-bold tracking-tight">{def.name}</h2>
             {inst.softMode && def.failMode === 'reset' && (
               <span className="rounded-md border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-mute">
                 soft mode

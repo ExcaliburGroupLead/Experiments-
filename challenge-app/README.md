@@ -116,3 +116,10 @@ Legacy migration acquires the same writer lock before changing storage. Failed
 migration preserves the original source and blocks ordinary replacement. If v2
 progress is already durable but archiving/cleanup fails, that progress and the
 legacy source are both kept; no automatic destructive cleanup is retried.
+
+For the tested preview route, remaining owner/device checks, and completion-stage
+decisions, see [acceptance handoff](docs/ACCEPTANCE.md). Run `npm run test:ui`
+for production-browser reflow, text-scaling, landscape, keyboard and file-input
+checks; these do not substitute for native browser-menu zoom or physical-device
+screen-reader acceptance. Run browser suites sequentially because they rebuild
+the production bundle.

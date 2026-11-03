@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { defById } from '../lib/challenges'
 import { prettyDate, todayKey } from '../lib/dates'
@@ -26,13 +27,32 @@ export function SettingsScreen() {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
 
+  const pendingImport = useRef<FileReader | null>(null)
+  useEffect(() => () => {
+    const pending = pendingImport.current
+    pendingImport.current = null
+    pending?.abort()
+  }, [])
   const onImportFile = (file: File) => {
+    const previous = pendingImport.current
+    pendingImport.current = null
+    previous?.abort()
     const reader = new FileReader()
+    pendingImport.current = reader
     reader.onload = () => {
+      if (pendingImport.current !== reader) return
+      pendingImport.current = null
+      if (useAppStore.getState().route.tab !== 'settings') return
       const res = importBackupText(String(reader.result), (msg) => confirm(msg))
       showToast(res.msg)
     }
-    reader.readAsText(file)
+    const fail = () => {
+      if (pendingImport.current !== reader) return
+      pendingImport.current = null
+      showToast('Could not read that backup file. Your progress was not changed.')
+    }
+    reader.onerror = fail
+    try { reader.readAsText(file) } catch { fail() }
   }
 
   const all = Object.values(instances).sort((a, b) => (a.startDate < b.startDate ? 1 : -1))
@@ -51,22 +71,23 @@ export function SettingsScreen() {
           75&nbsp;Hard app backups import here too.
         </p>
         {storageError && <p className="mt-2 text-sm">Recovery export preserves unreadable data, or exports the pre-save backup for an interrupted save. Keep that file before importing a known-good backup. No automatic erase or reset is performed.</p>}
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <button
             onClick={exportBackup}
             disabled={storageAccess === 'opening' || storageAccess === 'readonly'}
-            className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold"
+            className="glass-inset min-w-0 flex-1 basis-36 rounded-xl px-4 py-3 text-sm font-semibold"
             data-testid="export-btn"
           >
             ⬇︎ {storageError ? 'Export recovery data' : 'Export backup'}
           </button>
-          <label className="glass-inset flex-1 cursor-pointer rounded-xl px-4 py-3 text-center text-sm font-semibold">
+          <label className="file-control glass-inset min-w-0 flex-1 basis-36 cursor-pointer rounded-xl px-4 py-3 text-center text-sm font-semibold">
             ⬆︎ Import backup
             <input
               type="file"
               accept="application/json,.json"
               className="sr-only"
               data-testid="import-input"
+              aria-label="Import backup"
               onChange={(e) => {
                 const f = e.target.files?.[0]
                 if (f) onImportFile(f)

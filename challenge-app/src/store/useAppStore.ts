@@ -66,7 +66,7 @@ function migrateV1IfPresent() {
     state.instances[conv.instance.id] = conv.instance
     state.counters.tasksCompleted = conv.tasksCompleted
     state.counters.daysCompleted = conv.daysCompleted
-    replaceAllPhotos({ ...allPhotos(), ...conv.photos })
+    if (!replaceAllPhotos({ ...allPhotos(), ...conv.photos })) return
     // zustand-persist envelope: { state, version }
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 2 }))
     localStorage.setItem(V1_KEY + '.migrated', raw)
@@ -123,6 +123,24 @@ export const useAppStore = create<AppStore>()(
           },
           ...(isDone && !wasDone ? { celebrating: instanceId } : {}),
         })
+      }
+
+      // Preflight the persisted state before replacing photos. setItem is atomic
+      // for one key; if the photo write fails, restore the previous envelope.
+      const restore = (state: AppStateV2, photos: Record<string, string>): boolean => {
+        const previous = localStorage.getItem(STORAGE_KEY)
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 2 }))
+        } catch {
+          return false
+        }
+        if (!replaceAllPhotos(photos)) {
+          if (previous === null) localStorage.removeItem(STORAGE_KEY)
+          else localStorage.setItem(STORAGE_KEY, previous)
+          return false
+        }
+        set({ ...state, route: { tab: 'today' }, celebrating: null })
+        return true
       }
 
       return {
@@ -304,8 +322,12 @@ export const useAppStore = create<AppStore>()(
           }
 
           if (parsed.kind === 'v2') {
-            replaceAllPhotos(parsed.photos)
-            set({ ...parsed.state, route: { tab: 'today' } })
+            if (!confirmReplace('Replace all challenges, goals and photos with this backup?')) {
+              return { ok: false, msg: 'Import canceled' }
+            }
+            if (!restore(parsed.state, parsed.photos)) {
+              return { ok: false, msg: 'Not enough storage to restore backup. Your progress was not replaced.' }
+            }
             return { ok: true, msg: 'Backup restored' }
           }
 
@@ -321,21 +343,29 @@ export const useAppStore = create<AppStore>()(
             if (!confirmReplace('Replace your current 75 Hard progress with the imported backup?')) {
               return { ok: false, msg: 'Import canceled' }
             }
-            removePhotosFor(existing.id)
           }
           const instances = { ...s.instances }
           if (existing) delete instances[existing.id]
           instances[conv.instance.id] = conv.instance
-          replaceAllPhotos({ ...allPhotos(), ...conv.photos })
-          set({
+          const photos = allPhotos()
+          if (existing) {
+            for (const key of Object.keys(photos)) {
+              if (key.startsWith(existing.id + ':')) delete photos[key]
+            }
+          }
+          const restored: AppStateV2 = {
+            version: 2,
             instances,
+            goals: s.goals,
             counters: {
               ...s.counters,
               tasksCompleted: s.counters.tasksCompleted + conv.tasksCompleted,
               daysCompleted: s.counters.daysCompleted + conv.daysCompleted,
             },
-            route: { tab: 'today' },
-          })
+          }
+          if (!restore(restored, { ...photos, ...conv.photos })) {
+            return { ok: false, msg: 'Not enough storage to restore backup. Your progress was not replaced.' }
+          }
           return { ok: true, msg: 'Old 75 Hard backup imported' }
         },
 

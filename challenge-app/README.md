@@ -30,7 +30,7 @@ Other scripts:
 npm run build      # production bundle in dist/ (opens from file:// too, base './')
 npm run preview    # serve the production bundle
 npm run typecheck  # tsc
-npm run smoke      # headless-Chromium E2E suite (12 flows) + screenshots in .smoke/
+npm run smoke      # headless-Chromium E2E suite (20 flows) + screenshots in .smoke/
 ```
 
 ## What's inside
@@ -75,3 +75,18 @@ Data lives in the browser you use (localStorage). To move between laptops:
 Backups from the old `75-hard/` app import too — the format is detected and
 converted into a 75 Hard challenge instance (photos included). If the old app
 ran on the same origin, its data migrates automatically on first load.
+
+## Development handoff
+
+See [development notes](docs/DEVELOPMENT.md) for acceptance criteria, verified
+checks, remaining priorities and the current branch. The smoke runner uses
+`CHROME_BIN` when Chromium is installed outside its original bundled path:
+
+```bash
+CHROME_BIN=/usr/bin/chromium npm run smoke
+```
+
+Imports validate the current backup schema and ask before replacing all data.
+Invalid or unsupported backups are rejected before changing progress. Storage
+failures during restore preserve existing progress and photos; export regularly
+because storage remains local to this browser.

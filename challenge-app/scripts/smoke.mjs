@@ -3,9 +3,10 @@
 // Screenshots land in challenge-app/.smoke/ (gitignored).
 
 import { execSync, spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -22,7 +23,7 @@ execSync('npx vite build', { cwd: ROOT, stdio: 'pipe' })
 // spawn vite's bin directly (no npx wrapper) so preview.kill() actually kills it
 const preview = spawn(
   process.execPath,
-  [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--port', String(PORT), '--strictPort'],
+  [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
   { cwd: ROOT, stdio: 'pipe' },
 )
 preview.on('error', (e) => {
@@ -234,6 +235,150 @@ const run = async () => {
     await $('photo-strip').waitFor()
     await shot('06-imported.png')
     await $('detail-back').click()
+  })
+
+  const saved = await page.evaluate(() => ({
+    state: JSON.parse(localStorage.getItem('challenges.v2')).state,
+    photos: JSON.parse(localStorage.getItem('challenges.photos.v2') ?? '{}'),
+  }))
+  const backup = { format: 'challenge-app-backup', version: 2, ...saved }
+  const importFile = async (data) => {
+    await page.locator('[data-testid="toast"]').waitFor({ state: 'detached' })
+    await $('tab-settings').click()
+    await $('import-input').setInputFiles({ name: 'backup.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(data)) })
+  }
+  const assertUnchanged = async () => {
+    const actual = await page.evaluate(() => ({
+      state: JSON.parse(localStorage.getItem('challenges.v2')).state,
+      photos: JSON.parse(localStorage.getItem('challenges.photos.v2') ?? '{}'),
+    }))
+    assert.deepEqual(actual, saved, 'Existing data changed')
+  }
+
+  await check('13 malformed backups leave all data unchanged', async () => {
+    const variants = [
+      { instances: null }, { instances: [] }, { counters: null },
+      { counters: { ...saved.state.counters, tasksCompleted: -1 } },
+      { goals: [null] },
+      { instances: { broken: { ...Object.values(saved.state.instances)[0], id: 'broken', startDate: '2026-02-30' } } },
+      { instances: { broken: { ...Object.values(saved.state.instances)[0], id: 'broken', days: { '2026-01-01': { diet: null } } } } },
+    ]
+    for (const patch of variants) {
+      await importFile({ ...backup, state: { ...saved.state, ...patch } })
+      await page.locator('[data-testid="toast"]', { hasText: "isn't a recognized backup" }).last().waitFor()
+      await assertUnchanged()
+    }
+    await importFile({ ...backup, photos: { bad: 42 } })
+    await page.locator('[data-testid="toast"]', { hasText: "isn't a recognized backup" }).last().waitFor()
+    await assertUnchanged()
+  })
+
+  await check('14 cancel replacement preserves progress and photos', async () => {
+    page.removeAllListeners('dialog')
+    page.once('dialog', (dialog) => dialog.dismiss())
+    await importFile(backup)
+    await page.locator('[data-testid="toast"]', { hasText: 'Import canceled' }).waitFor()
+    await assertUnchanged()
+    page.on('dialog', (dialog) => dialog.accept())
+  })
+
+  await check('15 full photo storage rejects restore without replacing progress', async () => {
+    await page.evaluate(() => {
+      window.originalSetItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'challenges.photos.v2') throw new DOMException('Full', 'QuotaExceededError')
+        return window.originalSetItem.call(this, key, value)
+      }
+    })
+    try {
+      await importFile({ ...backup, state: { ...saved.state, goals: [] }, photos: {} })
+      await page.locator('[data-testid="toast"]', { hasText: 'Not enough storage' }).waitFor()
+      await assertUnchanged()
+      await importFile({ startDate: dateKeyOffset(-1), days: {} })
+      await page.locator('[data-testid="toast"]', { hasText: 'Not enough storage' }).waitFor()
+      await assertUnchanged()
+    } finally {
+      await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem })
+    }
+  })
+
+  await check('18 full state storage leaves photos and progress unchanged', async () => {
+    await page.evaluate(() => {
+      window.originalSetItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'challenges.v2' && JSON.parse(value).state.counters.tasksCompleted === 123456) {
+          throw new DOMException('Full', 'QuotaExceededError')
+        }
+        return window.originalSetItem.call(this, key, value)
+      }
+    })
+    try {
+      await importFile({ ...backup, state: { ...saved.state,
+        counters: { ...saved.state.counters, tasksCompleted: 123456 } }, photos: {} })
+      await page.locator('[data-testid="toast"]', { hasText: 'Not enough storage' }).last().waitFor()
+      await assertUnchanged()
+    } finally {
+      await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem })
+    }
+  })
+
+  await check('16 v2 round trip preserves data and cannot overwrite store actions', async () => {
+    await importFile({ ...backup, state: { ...saved.state, navigate: null, today: '1900-01-01' } })
+    await page.locator('[data-testid="toast"]', { hasText: 'Backup restored' }).waitFor()
+    await assertUnchanged()
+    await page.reload()
+    await $('section-hard75').waitFor()
+    await $('tab-explore').click()
+    await $('tab-today').click()
+    await assertUnchanged()
+  })
+
+  await check('17 mobile screens fit narrow viewports', async () => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const tab of ['today', 'explore', 'settings']) {
+        await $(`tab-${tab}`).click()
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+        if (overflow) throw new Error(`${tab} overflows at ${width}px`)
+      }
+    }
+  })
+
+  await check('19 export downloads a restorable backup with photos', async () => {
+    await $('tab-settings').click()
+    const downloadPromise = page.waitForEvent('download')
+    await $('export-btn').click()
+    const download = await downloadPromise
+    const exported = JSON.parse(readFileSync(await download.path(), 'utf8'))
+    if (exported.format !== backup.format || exported.version !== 2) throw new Error('Wrong export format')
+    if (JSON.stringify(exported.state) !== JSON.stringify(saved.state) ||
+      JSON.stringify(exported.photos) !== JSON.stringify(saved.photos)) throw new Error('Export lost data')
+    await importFile(exported)
+    await page.locator('[data-testid="toast"]', { hasText: 'Backup restored' }).last().waitFor()
+    await assertUnchanged()
+  })
+
+  await check('20 strict restart clears only the selected run and its photos', async () => {
+    await page.locator('[data-testid="toast"]').waitFor({ state: 'detached' })
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('challenges.v2'))
+      Object.values(raw.state.instances).find((i) => i.defId === 'hard75').softMode = false
+      localStorage.setItem('challenges.v2', JSON.stringify(raw))
+    })
+    await page.reload()
+    await $('restart-btn-hard75').click()
+    await page.reload()
+    const actual = await page.evaluate(() => ({
+      state: JSON.parse(localStorage.getItem('challenges.v2')).state,
+      photos: JSON.parse(localStorage.getItem('challenges.photos.v2') ?? '{}'),
+    }))
+    const hard = Object.values(actual.state.instances).find((i) => i.defId === 'hard75')
+    if (hard.startDate !== dateKeyOffset(0) || Object.keys(hard.days).length) throw new Error('Run was not reset')
+    if (Object.keys(actual.photos).some((key) => key.startsWith(hard.id + ':'))) throw new Error('Old photos remain')
+    const soft = Object.values(saved.state.instances).find((i) => i.defId === 'soft75')
+    if (JSON.stringify(actual.state.instances[soft.id]) !== JSON.stringify(soft) ||
+      JSON.stringify(actual.state.goals) !== JSON.stringify(saved.state.goals)) throw new Error('Unrelated progress changed')
   })
 
   await check('11 same-origin auto-migration from the old app', async () => {

@@ -1,6 +1,6 @@
 # Challenge Tracker acceptance handoff
 
-Status: implementation checkpoint ready for owner/device acceptance; persistent goal OPEN. Review [draft PR11](https://github.com/ExcaliburGroupLead/Experiments-/pull/11). No merge or deployment is authorized by this handoff.
+Status: v1 release candidate for a finished usable product; persistent goal OPEN through browser/device acceptance and authorized launch. Review [draft PR11](https://github.com/ExcaliburGroupLead/Experiments-/pull/11). No merge or deployment is authorized by this handoff.
 
 ## Reproduce the preview
 
@@ -20,7 +20,7 @@ For an existing clone, fetch and switch to `codex/challenge-app-reliability`, th
 
 ## Automated acceptance
 
-Latest checkpoint: 7 UI checks, 37 reliability checks and 20 production smoke flows pass; zero failures. Typecheck/build pass. These results are from Chromium 154.0.8037.57 on Debian 13.
+Latest checkpoint: 9 UI checks, 37 reliability checks and 20 production smoke flows pass; zero failures. Typecheck/build pass. These results are from Chromium 154.0.8037.57 on Debian 13.
 
 Run these sequentially inside `challenge-app/` (the browser suites rebuild dist):
 
@@ -45,9 +45,9 @@ Use synthetic challenges, goals and a test photo; preserve any existing browser 
 - [ ] On those browsers, verify close/reload editing-tab takeover and navigation back/forward/background return. A read-only returned tab must reload before editing. Actual Chromium contention/close takeover passed; physical lifecycle/privacy modes remain unverified.
 - [ ] Owner accepts the current documented behavior: local-only data, one editing tab, strict/flexible rules, and challenge completion after day 75 ends. Requests to change those behaviors are separate product decisions.
 
-## Minimum decisions to advance
+## Remaining gates to launch
 
-1. Is the completion target **test-ready local app** or a **live deployment**? State a deadline only if there is one. For a live stage, choose/authorize the hosting target separately; this PR has not deployed anything.
-2. Name the intended browser/device targets and obtain the four manual checks above. Report any failure with the browser/device, steps and expected result.
+1. Complete checks on current desktop Chrome/Firefox/Safari and mobile Chrome/Safari; physical devices, native zoom and screen readers remain unverified. Browser downloads were denied by this environment (HTTP 403); Firefox/WebKit did not run.
+2. Approve merge/publication and identify the static HTTPS hosting destination. See [release steps and rollback](RELEASE.md). No deployment has occurred.
 
-No known necessary implementation fix remains from the bounded reliability/UI/self-review scope. Do not invent features to keep development active. Keep the goal open for these acceptance gates, and resume code work for a reproduced defect or explicitly approved scope.
+The user has chosen a finished product. Do not reopen the test-ready-versus-live scope question. Resume implementation for any reproduced acceptance defect; no new feature expansion is required for v1.

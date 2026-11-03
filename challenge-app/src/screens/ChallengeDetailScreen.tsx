@@ -24,14 +24,14 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
   if (!inst || !def) return null
 
   const done = completedCount(def, inst, today)
-  const dn = Math.min(dayNum(inst, today), def.durationDays)
+  const dn = Math.max(0, Math.min(dayNum(inst, today), def.durationDays))
   const photos = photosFor(inst.id)
 
   return (
     <div className="grid gap-4" style={accentStyle(def)}>
       <header className="flex items-center gap-3 px-1 pt-2">
         <button
-          onClick={() => navigate({ tab: 'today' })}
+          onClick={() => navigate({ tab: inst.archived ? 'settings' : 'today' })}
           className="glass-inset h-9 w-9 rounded-xl text-lg"
           data-testid="detail-back"
           aria-label="Back"
@@ -94,7 +94,9 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
         </section>
       )}
 
-      <div className="flex gap-2 px-1">
+      {inst.archived ? (
+        <p className="glass p-4 text-sm text-mute">Archived run · history and photos are kept here. Start another challenge from Explore.</p>
+      ) : <div className="flex gap-2 px-1">
         <button
           className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold"
           data-testid="detail-restart"
@@ -115,7 +117,7 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
         >
           Archive
         </button>
-      </div>
+      </div>}
     </div>
   )
 }

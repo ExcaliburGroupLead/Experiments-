@@ -1,125 +1,30 @@
 # Challenge Tracker
 
-A multi-challenge tracking app — pick your battle (75 Hard, 75 Soft, more presets
-coming), run several at once, and add your own daily goals with streaks. Built
-"midnight glass athletic": near-black glassmorphism, electric per-challenge
-accents, bold condensed numerals, and motion everywhere it earns its keep.
+A local-first tracker for 75 Hard, 75 Soft and custom daily goals. Start a preset, check in on Today, and review progress and photos in each run's history. Archive a run to keep its history; restart clears that run after confirmation.
 
-This replaces the old zero-dependency `75-hard/` app. Your old backups still
-work — see Migration below.
+Progress is stored only in this browser and site. There are no accounts or cloud sync. Export backups regularly in Settings, especially before switching devices, browsers or site addresses. Backups include photos and are unencrypted. Keep one editing tab open; close it and reload another tab to transfer editing access.
 
-## Stack
+## Run locally
 
-- Vite + React 19 + TypeScript
-- Tailwind CSS v4 (via `@tailwindcss/vite` — no config file)
-- framer-motion (springs, layout animations, screen transitions; respects
-  `prefers-reduced-motion`)
-- zustand + guarded localStorage writes — no backend, no accounts
-
-## Run it
+Node 24 was used for validation.
 
 ```bash
-cd challenge-app
-npm install
-npm run dev        # http://localhost:5173
+npm ci
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Other scripts:
+Open http://127.0.0.1:4173. Development: `npm run dev`. Serve via localhost or HTTPS; file URLs and offline startup are unsupported. Clearing site data or using private browsing can lose progress.
 
-```bash
-npm run build      # production bundle in dist/ (serve with npm run preview)
-npm run preview    # serve the production bundle
-npm run typecheck  # tsc
-npm run smoke      # headless-Chromium E2E suite (20 flows) + screenshots in .smoke/
-```
+## Release and continuation
 
-## What's inside
+Current version: **1.0.0-rc.1**. The product goal remains open through browser/device acceptance and approved launch; no merge or deployment is implied.
 
-```
-src/
-  lib/          pure logic: date math, challenge catalog, completion rules,
-                photo store, backup import/export
-  store/        one zustand store with guarded saves: instances, goals, counters
-  components/   glass primitives + task rows, day grid, sheets, confetti
-  screens/      Today · Explore · Challenge Detail · Settings
-scripts/smoke.mjs   E2E verification (playwright-core)
-```
+- [Release contract, packaging, launch and rollback](docs/RELEASE.md)
+- [Acceptance checks and browser/device gates](docs/ACCEPTANCE.md)
+- [Development notes, decisions and regression evidence](docs/DEVELOPMENT.md)
+- [Draft PR11](https://github.com/ExcaliburGroupLead/Experiments-/pull/11)
 
-### The catalog is data
+Continue on `codex/challenge-app-reliability`: fetch/pull, read the notes, record each session's goal/current state/plan/blockers, make bounded changes, run relevant checks, then commit and push coherent checkpoints. Verify the remote SHA. Do not merge or deploy without approval. PR10's separate handoff branch must remain untouched.
 
-`src/lib/challenges.ts` defines challenges as plain objects (tasks, duration,
-accent colors, strictness, weekly recovery rules). Adding a new preset —
-30-day variants, whatever's next — is appending one object. Task types:
-`boolean`, `counter` (target/step/unit), `photo`.
-
-### Rules that are enforced
-
-- **75 Hard** is strict: any incomplete past day prompts a restart at Day 1
-  (with an optional "soft mode" escape hatch).
-- **75 Soft** is flexible: one rest day per Mon–Sun week satisfies the workout,
-  misses never reset you.
-- Challenges run **concurrently** and are judged independently.
-- Progress photos are downscaled to small JPEGs and stored locally.
-
-### Future RPG layer
-
-The store silently accrues lifetime counters (`tasksCompleted`,
-`daysCompleted`, `challengesFinished`) so an XP/level system can launch later
-with history already in place. Nothing is shown in the UI yet.
-
-## Migration & backups
-
-Data lives in the browser you use (localStorage). To move between laptops:
-**Settings → Export backup** on one machine, **Import backup** on the other.
-
-Backups from the old `75-hard/` app import too — the format is detected and
-converted into a 75 Hard challenge instance (photos included). If the old app
-ran on the same origin, its data migrates automatically on first load.
-
-## Development handoff
-
-See [development notes](docs/DEVELOPMENT.md) for acceptance criteria, verified
-checks, remaining priorities and the current branch. The smoke runner uses
-`CHROME_BIN` when Chromium is installed outside its original bundled path:
-
-```bash
-CHROME_BIN=/usr/bin/chromium npm run smoke
-```
-
-Imports validate the current backup schema and ask before replacing all data.
-Invalid or unsupported backups are rejected before changing progress. Storage
-failures during restore preserve existing progress and photos; export regularly
-because storage remains local to this browser.
-
-Reliability checks use isolated Chromium contexts and synthetic fixtures:
-
-```bash
-npm run test:reliability
-```
-
-If saving fails, the previous in-memory and stored progress stays intact and an
-error is shown. A stale tab must be reloaded before saving. Navigation and toast
-updates never write progress. If saved data cannot be read, the app preserves it
-and blocks ordinary writes; **Settings → Export recovery data** retains the raw
-bytes. An interrupted multi-key save exports its pre-save backup instead, which
-can be explicitly imported after review. There is no automatic reset or erase.
-
-Recovery journaling needs temporary extra storage for the previous photos.
-A browser-managed exclusive Web Lock permits one editing tab per origin. Other
-tabs stay read-only, including import/erase/export; close the editing tab and reload a
-read-only tab to take over. Missing or denied Web Locks never fall back to unsafe
-writes. Serve the app over HTTPS or localhost (for example `npm run preview`);
-file:// is not a supported editing environment. Arbitrary older app versions or
-other scripts that bypass this lock are outside the single-writer guarantee.
-
-Legacy migration acquires the same writer lock before changing storage. Failed
-migration preserves the original source and blocks ordinary replacement. If v2
-progress is already durable but archiving/cleanup fails, that progress and the
-legacy source are both kept; no automatic destructive cleanup is retried.
-
-For the tested preview route, remaining owner/device checks, and completion-stage
-decisions, see [acceptance handoff](docs/ACCEPTANCE.md). Run `npm run test:ui`
-for production-browser reflow, text-scaling, landscape, keyboard and file-input
-checks; these do not substitute for native browser-menu zoom or physical-device
-screen-reader acceptance. Run browser suites sequentially because they rebuild
-the production bundle.
+React, TypeScript, Vite, Tailwind and Zustand power the static app. Existing preset rules and completion timing are preserved: the last day remains editable until local midnight. Backend/accounts, RPG expansion and custom preset building are outside v1.

@@ -168,6 +168,46 @@ try {
     assert.equal(dialogs, 0)
     assert.deepEqual(await snapshot(page), before)
   })
+  await check('release completion and archived history preserve saved data', async (page) => {
+    await start(page)
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('challenges.v2'))
+      const inst = Object.values(raw.state.instances)[0]
+      const date = new Date(); date.setDate(date.getDate() - 75)
+      const key = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+      inst.startDate = key(date)
+      for (let n = 0; n < 75; n++) {
+        inst.days[key(date)] = { diet: { done: true }, workout1: { done: true }, workout2: { done: true }, water: { count: 128 }, read: { done: true }, photo: { done: true } }
+        date.setDate(date.getDate() + 1)
+      }
+      localStorage.setItem('challenges.v2', JSON.stringify(raw))
+    })
+    await page.reload()
+    await page.getByTestId('finished-card-hard75').filter({ hasText: 'Challenge complete' }).waitFor()
+    assert.match(await page.getByTestId('tasks-left').innerText(), /All done/)
+    assert.equal((await page.getByTestId('today-ring-hard75').innerText()).trim(), '75/75')
+    await page.getByTestId('finished-card-hard75').getByRole('button', { name: 'Archive', exact: true }).click()
+    const archived = await snapshot(page)
+    await page.getByTestId('tab-settings').click()
+    await page.getByRole('button', { name: 'View 75 Hard history' }).click()
+    await page.getByText('Archived run ·', { exact: false }).waitFor()
+    assert.equal(await page.getByTestId('detail-restart').count(), 0)
+    assert.equal(await page.getByTestId('detail-archive').count(), 0)
+    assert.match(await page.getByTestId('detail-ring').innerText(), /75/)
+    await page.getByTestId('detail-back').click()
+    await page.getByRole('heading', { name: 'Your data' }).waitFor()
+    assert.deepEqual(await snapshot(page), archived)
+  })
+  await check('release guidance and same-origin startup requests', async (page) => {
+    const external = []
+    page.on('request', (request) => { if (new URL(request.url()).origin !== origin) external.push(request.url()) })
+    await page.reload()
+    await page.getByTestId('tab-settings').click()
+    await page.getByRole('heading', { name: 'Storage & privacy' }).waitFor()
+    assert.match(await page.locator('body').innerText(), /Backups include photos and are not encrypted/)
+    assert.match(await page.locator('body').innerText(), /v1\.0\.0-rc\.1/)
+    assert.deepEqual(external, [])
+  })
 } finally { await browser.close(); server.kill() }
 console.log(`\n${passed} UI review checks passed; ${failures.length} failures`)
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1 }

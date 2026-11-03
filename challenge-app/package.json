@@ -1,7 +1,7 @@
 {
   "name": "challenge-app",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0-rc.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "typecheck": "tsc -b --noEmit",
     "smoke": "node scripts/smoke.mjs",
     "test:reliability": "node scripts/reliability.mjs",
-    "test:ui": "node scripts/ui-review.mjs"
+    "test:ui": "node scripts/ui-review.mjs",
+    "release": "npm run build && node scripts/release.mjs"
   },
   "dependencies": {
     "framer-motion": "^13.1.0",

@@ -4,7 +4,7 @@ import { activeInstances, useAppStore } from '../store/useAppStore'
 import { defById, GOALS_ACCENT } from '../lib/challenges'
 import type { Goal } from '../lib/types'
 import { prettyDate } from '../lib/dates'
-import { goalStreak, isDayComplete, tasksSatisfiedCount } from '../lib/logic'
+import { goalStreak, isDayComplete, isFinished, tasksSatisfiedCount } from '../lib/logic'
 import { ChallengeSection } from '../components/ChallengeSection'
 import { CheckTile, itemVariants, listVariants } from '../components/TaskRow'
 import { GoalSheet } from '../components/GoalSheet'
@@ -67,7 +67,7 @@ export function TodayScreen() {
   let left = 0
   for (const inst of active) {
     const def = defById(inst.defId)
-    if (!def) continue
+    if (!def || isFinished(def, inst, today) || inst.startDate > today) continue
     const rec = inst.days[today]
     if (!isDayComplete(def, rec)) left += def.tasks.length - tasksSatisfiedCount(def, rec)
   }
@@ -103,7 +103,7 @@ export function TodayScreen() {
             Pick your <span className="accent-text">first challenge</span>
           </p>
           <p className="mx-auto mt-2 max-w-[26ch] text-sm text-mute">
-            75 Hard, 75 Soft, or start small with a daily goal of your own.
+            Choose 75 Hard or 75 Soft, or add a daily goal below. Check in here each day. Export backups from Settings to keep a separate copy.
           </p>
           <button
             className="accent-chip mt-5 rounded-xl px-5 py-3 text-sm font-bold"

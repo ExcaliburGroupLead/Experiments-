@@ -14,7 +14,7 @@ work — see Migration below.
 - Tailwind CSS v4 (via `@tailwindcss/vite` — no config file)
 - framer-motion (springs, layout animations, screen transitions; respects
   `prefers-reduced-motion`)
-- zustand + persist (localStorage) — no backend, no accounts
+- zustand + guarded localStorage writes — no backend, no accounts
 
 ## Run it
 
@@ -39,7 +39,7 @@ npm run smoke      # headless-Chromium E2E suite (20 flows) + screenshots in .sm
 src/
   lib/          pure logic: date math, challenge catalog, completion rules,
                 photo store, backup import/export
-  store/        one zustand store: instances, goals, silent lifetime counters
+  store/        one zustand store with guarded saves: instances, goals, counters
   components/   glass primitives + task rows, day grid, sheets, confetti
   screens/      Today · Explore · Challenge Detail · Settings
 scripts/smoke.mjs   E2E verification (playwright-core)
@@ -90,3 +90,21 @@ Imports validate the current backup schema and ask before replacing all data.
 Invalid or unsupported backups are rejected before changing progress. Storage
 failures during restore preserve existing progress and photos; export regularly
 because storage remains local to this browser.
+
+Reliability checks use isolated Chromium contexts and synthetic fixtures:
+
+```bash
+npm run test:reliability
+```
+
+If saving fails, the previous in-memory and stored progress stays intact and an
+error is shown. A stale tab must be reloaded before saving. Navigation and toast
+updates never write progress. If saved data cannot be read, the app preserves it
+and blocks ordinary writes; **Settings → Export recovery data** retains the raw
+bytes. An interrupted multi-key save exports its pre-save backup instead, which
+can be explicitly imported after review. There is no automatic reset or erase.
+
+Recovery journaling needs temporary extra storage for the previous photos. It
+protects interrupted saves and tested quota failures, but localStorage does not
+provide a cross-tab transaction: truly simultaneous writers remain a release
+gate. Use one editing tab at a time until that gate is resolved.

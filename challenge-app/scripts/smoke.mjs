@@ -293,10 +293,10 @@ const run = async () => {
     })
     try {
       await importFile({ ...backup, state: { ...saved.state, goals: [] }, photos: {} })
-      await page.locator('[data-testid="toast"]', { hasText: 'Not enough storage' }).waitFor()
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).waitFor()
       await assertUnchanged()
       await importFile({ startDate: dateKeyOffset(-1), days: {} })
-      await page.locator('[data-testid="toast"]', { hasText: 'Not enough storage' }).waitFor()
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).waitFor()
       await assertUnchanged()
     } finally {
       await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem })
@@ -316,7 +316,7 @@ const run = async () => {
     try {
       await importFile({ ...backup, state: { ...saved.state,
         counters: { ...saved.state.counters, tasksCompleted: 123456 } }, photos: {} })
-      await page.locator('[data-testid="toast"]', { hasText: 'Not enough storage' }).last().waitFor()
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).last().waitFor()
       await assertUnchanged()
     } finally {
       await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem })

@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "test:reliability": "node scripts/reliability.mjs"
   },
   "dependencies": {
     "framer-motion": "^13.1.0",

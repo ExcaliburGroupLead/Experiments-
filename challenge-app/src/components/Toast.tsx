@@ -22,6 +22,8 @@ export function Toast() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+            role="status"
+            aria-live="polite"
             data-testid="toast"
           >
             {toast.msg}

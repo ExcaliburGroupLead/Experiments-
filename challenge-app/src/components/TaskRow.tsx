@@ -107,18 +107,18 @@ export function TaskRow({ def, inst, task, today }: Props) {
           <motion.button
             whileTap={{ scale: 0.88 }}
             onClick={() => bumpCounter(inst.id, task.id, -1)}
-            className="h-9 w-9 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
+            className="h-11 w-11 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-minus-${def.id}-${task.id}`}
-            aria-label="decrease"
+            aria-label={`Decrease ${task.label} for ${def.name}`}
           >
             −
           </motion.button>
           <motion.button
             whileTap={{ scale: 0.88 }}
             onClick={() => bumpCounter(inst.id, task.id, 1)}
-            className="h-9 w-9 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
+            className="h-11 w-11 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-plus-${def.id}-${task.id}`}
-            aria-label="increase"
+            aria-label={`Increase ${task.label} for ${def.name}`}
           >
             +
           </motion.button>
@@ -134,6 +134,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
         <button
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
           onClick={() => toggleTask(inst.id, task.id)}
+          aria-pressed={sat}
           data-testid={`${rowTestId}-toggle`}
         >
           <CheckTile done={sat} />
@@ -150,7 +151,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
           type="file"
           accept="image/*"
           capture="environment"
-          className="hidden"
+          className="sr-only"
           data-testid={`photo-input-${def.id}`}
           onChange={(e) => {
             const f = e.target.files?.[0]
@@ -169,26 +170,26 @@ export function TaskRow({ def, inst, task, today }: Props) {
 
   return (
     <motion.li variants={itemVariants}>
-      <motion.button
-        whileTap={{ scale: 0.985 }}
-        onClick={() => toggleTask(inst.id, task.id)}
-        className={rowClass}
-        data-testid={rowTestId}
-      >
-        <CheckTile done={sat} />
-        <Labels task={task} />
+      <div className={rowClass}>
+        <motion.button
+          whileTap={{ scale: 0.985 }}
+          onClick={() => toggleTask(inst.id, task.id)}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          data-testid={rowTestId}
+          aria-pressed={sat}
+        >
+          <CheckTile done={sat} />
+          <Labels task={task} />
+        </motion.button>
         {isRecovery && !ts?.done && (
-          <span
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             data-testid={`rest-${def.id}`}
+            aria-pressed={!!ts?.rest}
             aria-disabled={restBlocked && !ts?.rest}
-            onClick={(e) => {
-              e.stopPropagation()
-              toggleRest(inst.id, task.id)
-            }}
+            onClick={() => toggleRest(inst.id, task.id)}
             className={
-              'shrink-0 rounded-xl px-3 py-2 text-xs font-semibold ' +
+              'min-h-11 shrink-0 rounded-xl px-3 py-2 text-xs font-semibold ' +
               (ts?.rest
                 ? 'accent-chip'
                 : restBlocked
@@ -197,9 +198,9 @@ export function TaskRow({ def, inst, task, today }: Props) {
             }
           >
             {ts?.rest ? '😴 Resting' : restBlocked ? 'Rest used' : 'Rest day'}
-          </span>
+          </button>
         )}
-      </motion.button>
+      </div>
     </motion.li>
   )
 }

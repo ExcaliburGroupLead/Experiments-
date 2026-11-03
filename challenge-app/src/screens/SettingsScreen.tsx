@@ -3,6 +3,8 @@ import { defById } from '../lib/challenges'
 import { prettyDate, todayKey } from '../lib/dates'
 
 export function SettingsScreen() {
+  const storageError = useAppStore((s) => s.storageError)
+  const exportRecoveryBlob = useAppStore((s) => s.exportRecoveryBlob)
   const instances = useAppStore((s) => s.instances)
   const importBackupText = useAppStore((s) => s.importBackupText)
   const exportBackupBlob = useAppStore((s) => s.exportBackupBlob)
@@ -12,8 +14,13 @@ export function SettingsScreen() {
 
   const exportBackup = () => {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(exportBackupBlob())
-    a.download = `challenge-backup-${todayKey()}.json`
+    try {
+      a.href = URL.createObjectURL(storageError ? exportRecoveryBlob() : exportBackupBlob())
+    } catch {
+      showToast('Browser storage cannot be read. Your stored data has not been erased.')
+      return
+    }
+    a.download = `challenge-${storageError ? 'recovery' : 'backup'}-${todayKey()}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
@@ -42,20 +49,21 @@ export function SettingsScreen() {
           Progress lives in this browser. Export a backup to move it to another laptop — old
           75&nbsp;Hard app backups import here too.
         </p>
+        {storageError && <p className="mt-2 text-sm">Recovery export preserves unreadable data, or exports the pre-save backup for an interrupted save. Keep that file before importing a known-good backup. No automatic erase or reset is performed.</p>}
         <div className="mt-3 flex gap-2">
           <button
             onClick={exportBackup}
             className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold"
             data-testid="export-btn"
           >
-            ⬇︎ Export backup
+            ⬇︎ {storageError ? 'Export recovery data' : 'Export backup'}
           </button>
           <label className="glass-inset flex-1 cursor-pointer rounded-xl px-4 py-3 text-center text-sm font-semibold">
             ⬆︎ Import backup
             <input
               type="file"
               accept="application/json,.json"
-              className="hidden"
+              className="sr-only"
               data-testid="import-input"
               onChange={(e) => {
                 const f = e.target.files?.[0]
@@ -108,8 +116,7 @@ export function SettingsScreen() {
           data-testid="erase-btn"
           onClick={() => {
             if (confirm('Erase EVERYTHING — challenges, goals, photos?') && confirm('Last chance. Really erase it all?')) {
-              eraseAll()
-              showToast('Fresh slate. Day 1 awaits.')
+              if (eraseAll()) showToast('Fresh slate. Day 1 awaits.')
             }
           }}
         >

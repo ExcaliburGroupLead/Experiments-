@@ -17,11 +17,11 @@ Goal: complete the existing local-only 75 Hard/75 Soft tracker against its docum
 | Priority / milestone | Acceptance | Current evidence / remaining gate |
 | --- | --- | --- |
 | P0 / M1 reproducible baseline | Clean install, typecheck, build, lint and browser smoke pass | Clean install/typecheck/build pass; lint passes with four existing warnings; smoke checkpoint below |
-| P0 / M2 safe restore | Malformed backups cannot corrupt store; replacing progress requires confirmation; storage failure must not report success | Fixed nested validation, replacement confirmation and expected quota failures; crash/concurrency recovery remains |
+| P0 / M2 safe restore | Malformed backups cannot corrupt store; replacing progress requires confirmation; storage failure must not report success | Validation, confirmation, quota rollback, corrupt-data preservation and explicit journal recovery covered; simultaneous writers remain |
 | P1 / M3 core flows | Start Hard and Soft concurrently; counters, goals, photos survive reload | Smoke 2–7 pass |
-| P1 / M3 rules | Strict missed day prompts restart; flexible never resets; weekly recovery limited | Smoke 8–9 pass; restart regression added; deterministic week boundary still pending |
-| P1 / M3 migration | Old backup and same-origin migration preserve progress/photos | Smoke 10–11 pass; manual v1 import quota covered; auto-migration failure coverage pending |
-| P1 / M4 mobile | Core flows usable at 390px, no overflow; reduced motion works | 320/390px overflow checks and reduced-motion smoke pass; visual/accessibility sign-off pending |
+| P1 / M3 rules | Strict missed day prompts restart; flexible never resets; weekly recovery limited | Smoke 8–9 and isolated restart pass; deterministic week/DST/final-day tests pass; completion UX decision pending |
+| P1 / M3 migration | Old backup and same-origin migration preserve progress/photos | Smoke 10–11 pass; legacy validation and manual import quota covered; broad migration failure matrix pending |
+| P1 / M4 mobile | Core flows usable at 390px, no overflow; reduced motion works | 320/390px overflow, reduced motion, keyboard rest and modal focus checks pass; device/screen-reader sign-off pending |
 | P1 / M4 release gates | Backup round-trip, failure recovery, browser QA and owner acceptance | Not release-ready until verified |
 | Deferred | Backend/accounts, visible RPG, redesign, deployment | Requires explicit scope decision |
 
@@ -57,3 +57,34 @@ Remaining scope / next ready work:
 Persistent goal remains OPEN. No merge, deployment, live release or feature expansion performed. Scope/deadline answers remain pending; they do not block the next reliability work above. Align with [PR #10](https://github.com/ExcaliburGroupLead/Experiments-/pull/10) workflow without merging it: fetch, continue this named branch, commit notes with code, push, verify remote SHA and keep review PR open.
 
 Final checkpoint validation: all 20 Chromium smoke flows PASS on 2026-11-03, including export/import round-trip and strict restart isolation. Typecheck/build pass; lint has no errors (four baseline warnings). `git diff --check` passes. This is a tested feature checkpoint, not completion of the full release goal.
+
+## Session start — next reliability package (2026-11-03)
+
+Base checkpoint `b14b2b5`, same feature branch; fetched origin and clean worktree verified. Plan: deterministic date/completion and duplicate-action tests; prevent failed ordinary writes from appearing saved; validate hydration without deleting corrupt data; protect restore/reset/delete against interrupted two-key writes; detect stale-tab writes; review accessible error reporting and controls. Keep strict/flexible rules unchanged. Completion timing (day 75 versus following midnight) is a product question; test and document current behavior rather than silently change it.
+
+## Reliability package checkpoint — 2026-11-03
+
+Changes and completed criteria:
+- Replaced eager persist middleware writes with a guarded store setter: durable state succeeds before memory changes. Route/toast/day UI updates do not write progress. Quota failure keeps the prior state, shows a persistent alert, and keeps unsaved goal text in its dialog.
+- Hydration validates existing v2 state and photos. Corrupt or unsupported storage is preserved byte-for-byte and blocks ordinary edits; recovery export retains raw data. A validated, confirmed backup import is the explicit recovery path.
+- State/photo changes (restore, restart, delete, erase and image attachment) write a pre-save recovery journal. Failed writes roll back; failed rollback retains the journal. Boot never automatically erases or rolls back. Recovery export can produce the prior valid backup. Failed recovery retains the original journal.
+- Stale snapshots and storage events block cross-tab overwrites; photo reads no longer use a stale cache. This is detection, not serialization of truly simultaneous writers.
+- User actions refresh the local day synchronously; uploads are rejected if run/day changed while decoding. Failed image reads no longer falsely mark the task done. Invalid legacy numeric/date/task values are rejected rather than persisted as corrupt v2 data.
+- Duplicate starts, counter clamping and completion reconciliation are covered; nonexistent goals no longer increment counters; archived/finished/future runs cannot receive daily mutations.
+- Rest controls are native sibling buttons (keyboard operable); task completion exposes aria-pressed; counters have contextual names and 44px targets. Dialogs have labels, focus containment, Escape/close, focus return and an inert background. Storage failures are announced inside an open goal dialog and globally outside dialogs. File inputs are keyboard accessible.
+
+Validation ledger (final command results appended below):
+- Reliability runner: 23 isolated checks, including UTC/New York/Berlin/Apia date keys, US/EU DST boundaries, leap day, Mon–Sun rollover, final-day/elapsed completion, duplicates, reload, malformed legacy/v2 input, ordinary quotas, stale tabs with/without storage events, synthetic interrupted saves, rollback/recovery failures, stale-day/photo races, keyboard/focus and unsaved goal drafts.
+- Production smoke: original 20 flows retained, including 320/390px overflow and reduced motion. Synthetic fixtures only; crash tests reconstruct interrupted durable snapshots, not an actual OS power loss.
+- Typecheck/build/lint and git diff check required before push. Four existing lint warnings remain; no dependency changes.
+
+Decisions preserved / release gates still open:
+1. Current completion semantics: day 75 remains editable; `isFinished` and lifetime finish credit occur on day 76, and only 75 completed days earn finish credit. Flexible misses never reset; weekly rest resets on Monday. Whether to celebrate the entire challenge immediately on day 75, and how to present an incomplete strict run after its end, need a product decision. No rule change made.
+2. P1 next ready: serialize truly simultaneous cross-tab writers (e.g. coordinated async writes or IndexedDB transaction design). Snapshot comparison is not atomic; adversarial simultaneous writes are untested and not claimed safe. Journal snapshots require temporary extra quota.
+3. P1 next ready: browser-denied storage, physical mobile Safari/Android and screen-reader testing, visible keyboard focus for file inputs, long-content zoom/landscape review. Chromium keyboard/viewport checks are not full accessibility sign-off.
+4. P2: historical corrupt-data repair tooling, repeat legacy-import lifetime counter policy, four baseline lint warnings. Raw recovery bundles deliberately require manual inspection rather than lossy auto-repair.
+5. Completion target/deadline and release acceptance remain owner decisions. No merge/deploy performed. PR10 untouched; persistent goal OPEN.
+
+Restart on another machine: fetch `codex/challenge-app-reliability`, `git pull --ff-only`, then inside challenge-app run `npm ci`, `npm run typecheck`, `npm run build`, `npm run lint`, `CHROME_BIN=/path/to/chromium npm run smoke`, and `CHROME_BIN=/path/to/chromium npm run test:reliability`. Use an empty browser profile or synthetic fixture contexts. Read the latest checkpoint and release gates before extending scope; commit notes with code, push, verify remote SHA, and update draft PR11.
+
+Final reliability-package validation on 2026-11-03: typecheck PASS; production build PASS; lint PASS with the same four warnings and zero errors; reliability **23 PASS / 0 FAIL**; production smoke **20 PASS / 0 FAIL**; `git diff --check` PASS. Untested gates remain explicitly listed above. The final-day rule was tested, not changed. This checkpoint does not close the persistent development goal.

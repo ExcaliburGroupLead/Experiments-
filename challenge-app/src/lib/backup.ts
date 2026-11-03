@@ -93,7 +93,12 @@ export function parseBackup(text: string): ParsedBackup {
   // v1: same validation the old app used for its own imports
   const v1 = raw as unknown as V1State
   const validStart = v1.startDate === null || validDate(v1.startDate)
-  if (record(v1.days) && validStart && !('version' in raw)) {
+  if (record(v1.days) && validStart && !('version' in raw) &&
+    (v1.softMode === undefined || typeof v1.softMode === 'boolean') &&
+    Object.entries(v1.days).every(([date, day]) => validDate(date) && record(day) &&
+      (['diet', 'workout1', 'workout2', 'read', 'photoDone'] as const).every((key) => day[key] === undefined || typeof day[key] === 'boolean') &&
+      (day.waterOz === undefined || nonnegative(day.waterOz)) &&
+      (day.photo === undefined || day.photo === null || (typeof day.photo === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,/.test(day.photo))))) {
     return { kind: 'v1', v1 }
   }
 

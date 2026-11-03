@@ -12,6 +12,7 @@ interface Props {
 }
 
 export function GoalSheet({ open, editing, onClose }: Props) {
+  const storageError = useAppStore((s) => s.storageError)
   const addGoal = useAppStore((s) => s.addGoal)
   const updateGoal = useAppStore((s) => s.updateGoal)
   const deleteGoal = useAppStore((s) => s.deleteGoal)
@@ -28,15 +29,15 @@ export function GoalSheet({ open, editing, onClose }: Props) {
 
   const save = () => {
     if (!name.trim()) return
-    if (editing) updateGoal(editing.id, { name: name.trim(), emoji })
-    else addGoal(name, emoji)
-    onClose()
+    const saved = editing ? updateGoal(editing.id, { name: name.trim(), emoji }) : addGoal(name, emoji)
+    if (saved) onClose()
   }
 
   return (
     <Sheet open={open} onClose={onClose} title={editing ? 'Edit goal' : 'New goal'} testid="goal-sheet">
+      {storageError && <p role="alert" className="mb-3 text-sm text-bad">{storageError}</p>}
       <input
-        autoFocus
+        aria-label="Goal name"
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && save()}
@@ -73,8 +74,7 @@ export function GoalSheet({ open, editing, onClose }: Props) {
           <button
             onClick={() => {
               if (confirm(`Delete "${editing.name}" and its history?`)) {
-                deleteGoal(editing.id)
-                onClose()
+                if (deleteGoal(editing.id)) onClose()
               }
             }}
             className="rounded-xl border border-bad/40 px-4 py-3 text-sm font-semibold text-bad"

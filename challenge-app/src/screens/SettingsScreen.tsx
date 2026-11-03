@@ -3,6 +3,7 @@ import { defById } from '../lib/challenges'
 import { prettyDate, todayKey } from '../lib/dates'
 
 export function SettingsScreen() {
+  const storageAccess = useAppStore((s) => s.storageAccess)
   const storageError = useAppStore((s) => s.storageError)
   const exportRecoveryBlob = useAppStore((s) => s.exportRecoveryBlob)
   const instances = useAppStore((s) => s.instances)
@@ -53,6 +54,7 @@ export function SettingsScreen() {
         <div className="mt-3 flex gap-2">
           <button
             onClick={exportBackup}
+            disabled={storageAccess === 'opening' || storageAccess === 'readonly'}
             className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold"
             data-testid="export-btn"
           >

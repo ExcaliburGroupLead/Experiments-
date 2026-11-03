@@ -7,18 +7,20 @@ import { completedCount, isDayComplete, isFinished, restUsedInWeek } from '../li
 import { isTaskSatisfied } from '../lib/logic'
 import { buildBackup, convertV1, parseBackup } from '../lib/backup'
 import { allPhotos, photoKey } from '../lib/photoStore'
-import { openStorage, STATE_KEY, PHOTO_KEY, JOURNAL_KEY } from '../lib/storage'
+import { openStorage, STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY } from '../lib/storage'
+import { createWriterLease, type StorageAccess } from '../lib/writerLock'
 import { downscaleToDataUrl } from '../lib/image'
 
 export type Route = { tab: 'today' | 'explore' | 'settings' } | { tab: 'challenge'; instanceId: string }
 
 const STORAGE_KEY = 'challenges.v2'
-const V1_KEY = 'seventyFiveHard.v1'
+const V1_KEY = LEGACY_KEY
 
 interface AppStore extends AppStateV2 {
   // ephemeral (not persisted)
   today: string
   storageError: string | null
+  storageAccess: StorageAccess
   exportRecoveryBlob: () => Blob
   route: Route
   toast: { id: number; msg: string } | null
@@ -52,31 +54,35 @@ interface AppStore extends AppStateV2 {
 }
 
 /* ------------------------------------------------------------------ */
-/* One-time auto-migration from the old single-challenge app, run     */
-/* before the store is created so hydration picks it up first paint.  */
-/* Only possible when both apps shared an origin.                     */
+/* Migration runs only while holding the writer lease. The source remains */
+/* intact until both v2 storage and the legacy archive are durable.       */
 /* ------------------------------------------------------------------ */
-function migrateV1IfPresent() {
+function migrateV1IfPresent(storage: ReturnType<typeof openStorage>): string | null {
+  if (storage.error) return null
   try {
-    if (localStorage.getItem(STORAGE_KEY)) return
+    if (localStorage.getItem(STORAGE_KEY)) return null
     const raw = localStorage.getItem(V1_KEY)
-    if (!raw) return
+    if (!raw) return null
     const parsed = parseBackup(raw)
-    if (parsed.kind !== 'v1' || !parsed.v1.startDate) return
+    if (parsed.kind !== 'v1') throw new Error('Invalid legacy state')
+    if (!parsed.v1.startDate) return null
     const conv = convertV1(parsed.v1)
     const state = emptyState()
     state.instances[conv.instance.id] = conv.instance
     state.counters.tasksCompleted = conv.tasksCompleted
     state.counters.daysCompleted = conv.daysCompleted
-    const storage = openStorage()
-    if (storage.error || !storage.commit(state, { ...allPhotos(), ...conv.photos })) return
-    localStorage.setItem(V1_KEY + '.migrated', raw)
-    localStorage.removeItem(V1_KEY)
+    if (!storage.commit(state, { ...allPhotos(), ...conv.photos })) return null
+    try {
+      localStorage.setItem(V1_KEY + '.migrated', raw)
+      localStorage.removeItem(V1_KEY)
+    } catch {
+      return 'Progress migrated. The original legacy data was retained because its archive could not be finalized.'
+    }
   } catch {
-    // never block boot on migration
+    storage.block('Legacy progress could not be migrated. It has been preserved. Export recovery data in Settings before importing a backup.')
   }
+  return null
 }
-migrateV1IfPresent()
 
 /* ------------------------------------------------------------------ */
 
@@ -84,7 +90,16 @@ let toastSeq = 1
 
 export const useAppStore = create<AppStore>()(
     (rawSet, get) => {
-      const storage = openStorage()
+      const lease = createWriterLease(() => {
+        // The lease may be acquired after another tab has finished writing.
+        // Hydrate again under ownership before allowing any mutation/migration.
+        storage = openStorage(lease)
+        const notice = lease.canWrite ? migrateV1IfPresent(storage) : null
+        rawSet({ ...storage.state, storageAccess: lease.access, storageError: storage.error,
+          ...(notice ? { toast: { id: toastSeq++, msg: notice } } : {}) })
+        if (lease.canWrite && !storage.error) get().reconcile()
+      })
+      let storage = openStorage(lease)
       const persisted = (s: AppStateV2): AppStateV2 => ({
         version: s.version, instances: s.instances, goals: s.goals, counters: s.counters,
       })
@@ -157,7 +172,11 @@ export const useAppStore = create<AppStore>()(
       return {
         ...storage.state,
         storageError: storage.error,
-        exportRecoveryBlob: () => storage.recoveryBlob(),
+        storageAccess: lease.access,
+        exportRecoveryBlob: () => {
+          if (lease.access === 'opening' || lease.access === 'readonly') throw new Error('Close the editing tab and reload before exporting.')
+          return storage.recoveryBlob()
+        },
         today: todayKey(),
         route: { tab: 'today' } as Route,
         toast: null,
@@ -392,6 +411,7 @@ export const useAppStore = create<AppStore>()(
         },
 
         exportBackupBlob: () => {
+          if (!lease.canWrite) throw new Error('This tab does not own storage access.')
           const { version, instances, goals, counters } = get()
           return new Blob(
             [JSON.stringify(buildBackup({ version, instances, goals, counters }, allPhotos()), null, 2)],

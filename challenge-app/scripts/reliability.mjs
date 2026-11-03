@@ -1,6 +1,9 @@
 // Isolated browser contexts and synthetic fixtures; no production/user storage.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { resolve, extname } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const port = 4174
@@ -9,6 +12,24 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host
 let log = ''
 server.stdout.on('data', (chunk) => { log += chunk })
 server.stderr.on('data', (chunk) => { log += chunk })
+// Build a real sandboxed-origin test without weakening the app's Vite server.
+execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build'], { stdio: 'pipe' })
+const dist = resolve('dist')
+const deniedServer = createServer((req, res) => {
+  if (req.url === '/') {
+    res.setHeader('Content-Type', 'text/html')
+    res.end('<iframe title="Storage-denied app" sandbox="allow-scripts" src="/app/index.html" style="width:390px;height:844px"></iframe>')
+    return
+  }
+  const file = resolve(dist, (req.url ?? '').replace(/^\/app\//, '').split('?')[0])
+  if (!file.startsWith(dist + '/')) { res.writeHead(404); res.end(); return }
+  try {
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Content-Type', ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' })[extname(file)] ?? 'application/octet-stream')
+    res.end(readFileSync(file))
+  } catch { res.writeHead(404); res.end() }
+})
+await new Promise((done) => deniedServer.listen(4175, '127.0.0.1', done))
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN ?? '/usr/bin/chromium' })
 let passed = 0
 const failures = []
@@ -22,7 +43,8 @@ async function context(options = {}) {
     if (sessionStorage.getItem('seeded')) return
     for (const [key, value] of Object.entries(fixture)) if (value !== null) localStorage.setItem(key, value)
     sessionStorage.setItem('seeded', 'yes')
-  }, { 'challenges.v2': options.state ?? null, 'challenges.photos.v2': options.photos ?? null, 'challenges.restore.pending': options.journal ?? null })
+  }, { 'challenges.v2': options.state ?? null, 'challenges.photos.v2': options.photos ?? null, 'challenges.restore.pending': options.journal ?? null, 'seventyFiveHard.v1': options.legacy ?? null })
+  if (options.setup) await ctx.addInitScript(options.setup)
   const page = await ctx.newPage()
   page.on('pageerror', (error) => failures.push('pageerror: ' + error.message))
   await page.goto(origin)
@@ -35,6 +57,7 @@ async function modules(page) {
       dates: await import('/src/lib/dates.ts'), logic: await import('/src/lib/logic.ts'),
       catalog: (await import('/src/lib/challenges.ts')).CATALOG }
   })
+  await page.waitForFunction(() => window.test.store.getState().storageAccess !== 'opening')
 }
 async function check(name, run) {
   try { await run(); console.log('PASS', name); passed++ }
@@ -167,7 +190,8 @@ try {
         s.toggleTask(id, 'read')
         return { error: window.test.store.getState().storageError, persisted: JSON.parse(localStorage.getItem('challenges.v2')).state.instances[id].days[s.today] }
       })
-      assert.match(result.error, /another tab/); assert.deepEqual(result.persisted, { diet: { done: true } })
+      assert.match(result.error, /read-only|another tab/); assert.deepEqual(result.persisted, { diet: { done: true } })
+      await page.close()
       await other.reload(); await modules(other)
       assert.equal(await other.evaluate(() => window.test.store.getState().storageError), null)
     } finally { await ctx.close() }
@@ -370,9 +394,175 @@ try {
     } finally { await ctx.close() }
   })
 
+  await check('real Web Locks contention serializes simultaneous tabs and transfers after close', async () => {
+    const ctx = await browser.newContext()
+    try {
+      await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }))
+      const pages = await Promise.all([ctx.newPage(), ctx.newPage()])
+      await Promise.all(pages.map((page) => page.goto(origin)))
+      await Promise.all(pages.map(modules))
+      const access = await Promise.all(pages.map((page) => page.evaluate(() => window.test.store.getState().storageAccess)))
+      assert.deepEqual([...access].sort(), ['readonly', 'writer'])
+      const owner = pages[access.indexOf('writer')], reader = pages[access.indexOf('readonly')]
+      await Promise.all(pages.map((page) => page.evaluate(() => window.test.store.getState().startChallenge('hard75'))))
+      await reader.reload(); await modules(reader)
+      const result = await Promise.all(pages.map((page) => page.evaluate(() => {
+        const s = window.test.store.getState(), id = Object.keys(s.instances)[0]
+        for (let i = 0; i < 16; i++) window.test.store.getState().bumpCounter(id, 'water', 1)
+        return { access: window.test.store.getState().storageAccess, error: window.test.store.getState().storageError }
+      })))
+      assert.equal(result.filter((r) => r.access === 'writer').length, 1)
+      const denied = await reader.evaluate(() => {
+        const s = window.test.store.getState()
+        let exportBlocked = false
+        try { s.exportRecoveryBlob() } catch { exportBlocked = true }
+        return { exportBlocked, erased: s.eraseAll(), imported: s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2,
+          state: { version: 2, instances: {}, goals: [], counters: { tasksCompleted: 0, daysCompleted: 0, challengesFinished: 0 } }, photos: {} }), () => true).ok }
+      })
+      assert.deepEqual(denied, { exportBlocked: true, erased: false, imported: false })
+      const held = await owner.evaluate(async () => (await navigator.locks.query()).held.filter((lock) => lock.name === 'challenge-app:storage-writer:v2').length)
+      assert.equal(held, 1)
+      await owner.close()
+      await reader.reload(); await modules(reader)
+      const after = await reader.evaluate(() => {
+        const s = window.test.store.getState(), id = Object.keys(s.instances)[0]
+        s.toggleTask(id, 'diet')
+        return { access: s.storageAccess, count: Object.keys(s.instances).length, day: window.test.store.getState().instances[id].days[s.today] }
+      })
+      assert.equal(after.access, 'writer'); assert.equal(after.count, 1)
+      assert.deepEqual(after.day, { water: { count: 128 }, diet: { done: true } })
+    } finally { await ctx.close() }
+  })
+  await check('real opaque-origin sandbox denies storage without crashing or accepting writes', async () => {
+    const ctx = await browser.newContext()
+    try {
+      await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }))
+      const page = await ctx.newPage()
+      page.on('pageerror', (error) => failures.push('sandbox pageerror: ' + error.message))
+      await page.goto('http://127.0.0.1:4175/')
+      const app = page.frameLocator('iframe')
+      await app.getByTestId('storage-error').waitFor()
+      const frame = page.frames().find((candidate) => candidate !== page.mainFrame())
+      assert.equal(await frame.evaluate(() => { try { localStorage.getItem('x'); return 'allowed' } catch (error) { return error.name } }), 'SecurityError')
+      assert.match(await app.getByTestId('storage-error').textContent(), /storage is blocked/)
+      await app.getByTestId('tab-explore').click()
+      await app.getByTestId('explore-card-hard75').click()
+      await app.getByTestId('start-hard75').click()
+      assert.equal(await app.getByTestId('section-hard75').count(), 0)
+      await app.getByTestId('tab-settings').click()
+      await app.getByTestId('export-btn').click()
+      await app.getByRole('status').filter({ hasText: 'cannot be read' }).waitFor()
+    } finally { await ctx.close() }
+  })
+  for (const target of ['challenges.restore.pending', 'challenges.photos.v2', 'challenges.v2', 'seventyFiveHard.v1.migrated', 'remove-legacy']) {
+    await check(`simulated migration failure preserves source and retries: ${target}`, async () => {
+      const legacy = JSON.stringify({ startDate: '2026-11-03', softMode: true, days: { '2026-11-03': { diet: true, photoDone: true, photo: 'data:image/png;base64,AA==' } } })
+      const { ctx, page } = await context()
+      // This case needs fault injection before migration, so recreate the page
+      // with an init script and clean synthetic storage in the same context.
+      try {
+        await page.close()
+        const testPage = await ctx.newPage()
+        await testPage.addInitScript(({ target, legacy }) => {
+          if (sessionStorage.getItem('disableFault')) return
+          localStorage.clear()
+          localStorage.setItem('seventyFiveHard.v1', legacy)
+          const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem
+          Storage.prototype.setItem = function(key, value) {
+            if (key === target) throw new DOMException('synthetic quota', 'QuotaExceededError')
+            return set.call(this, key, value)
+          }
+          Storage.prototype.removeItem = function(key) {
+            if (target === 'remove-legacy' && key === 'seventyFiveHard.v1') throw new DOMException('synthetic denial', 'SecurityError')
+            return remove.call(this, key)
+          }
+        }, { target, legacy })
+        await testPage.goto(origin); await modules(testPage)
+        const result = await testPage.evaluate(() => ({ source: localStorage.getItem('seventyFiveHard.v1'), state: localStorage.getItem('challenges.v2'), error: window.test.store.getState().storageError }))
+        assert.equal(result.source, legacy)
+        if (target.startsWith('challenges.')) { assert.equal(result.state, null); assert.match(result.error, /not saved/) }
+        else assert.equal(Object.keys(JSON.parse(result.state).state.instances).length, 1)
+        await testPage.evaluate(() => sessionStorage.setItem('disableFault', 'yes'))
+        await testPage.reload(); await modules(testPage)
+        const after = await testPage.evaluate(() => ({ count: Object.keys(window.test.store.getState().instances).length,
+          archive: localStorage.getItem('seventyFiveHard.v1.migrated'), source: localStorage.getItem('seventyFiveHard.v1'), error: window.test.store.getState().storageError }))
+        assert.equal(after.count, 1); assert.equal(after.error, null)
+        if (target === 'seventyFiveHard.v1.migrated') assert.equal(after.source, legacy)
+        else assert.equal(after.archive, legacy)
+      } finally { await ctx.close() }
+    })
+  }
+
+  for (const mode of ['missing', 'rejected']) {
+    await check(`simulated ${mode} Web Locks stays read-only without migrating or replacing data`, async () => {
+      const legacy = JSON.stringify({ startDate: '2026-11-03', days: {} })
+      const { ctx, page } = await context({ legacy, setup: mode === 'missing'
+        ? () => Object.defineProperty(navigator, 'locks', { value: undefined })
+        : () => Object.defineProperty(navigator, 'locks', { value: { request: () => Promise.reject(new DOMException('denied', 'SecurityError')) } }) })
+      try {
+        const result = await page.evaluate(() => {
+          const s = window.test.store.getState()
+          s.startChallenge('hard75')
+          const erased = s.eraseAll()
+          return { access: s.storageAccess, erased, state: localStorage.getItem('challenges.v2'), source: localStorage.getItem('seventyFiveHard.v1'), message: window.test.store.getState().storageError }
+        })
+        assert.equal(result.access, 'unavailable'); assert.equal(result.erased, false)
+        assert.equal(result.state, null); assert.equal(result.source, legacy); assert.match(result.message, /read-only/)
+      } finally { await ctx.close() }
+    })
+  }
+  await check('malformed legacy migration preserves raw source and blocks ordinary replacement', async () => {
+    const legacy = '{broken legacy source'
+    const { ctx, page } = await context({ legacy })
+    try {
+      const result = await page.evaluate(async () => {
+        const s = window.test.store.getState()
+        s.startChallenge('hard75')
+        return { state: localStorage.getItem('challenges.v2'), source: localStorage.getItem('seventyFiveHard.v1'),
+          message: window.test.store.getState().storageError, recovery: JSON.parse(await s.exportRecoveryBlob().text()) }
+      })
+      assert.equal(result.state, null); assert.equal(result.source, legacy)
+      assert.match(result.message, /could not be migrated/); assert.equal(result.recovery.legacy, legacy)
+    } finally { await ctx.close() }
+  })
+  await check('pagehide revokes writer permission before releasing the lock', async () => {
+    const { ctx, page } = await context()
+    try {
+      const result = await page.evaluate(() => {
+        const { store } = window.test
+        store.getState().startChallenge('hard75')
+        const before = localStorage.getItem('challenges.v2')
+        // Synthetic lifecycle event; real close/takeover is covered separately.
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+        store.getState().eraseAll()
+        return { before, after: localStorage.getItem('challenges.v2'), access: store.getState().storageAccess }
+      })
+      assert.equal(result.before, result.after); assert.equal(result.access, 'readonly')
+    } finally { await ctx.close() }
+  })
+
+  await check('simulated interrupted first migration exports legacy source rather than an empty backup', async () => {
+    const legacy = JSON.stringify({ startDate: '2026-11-03', softMode: true, days: { '2026-11-03': { diet: true } } })
+    const state = empty()
+    state.instances.migrating = { id: 'migrating', defId: 'hard75', startDate: '2026-11-03', softMode: true, archived: false, finishCounted: false, days: {} }
+    const journal = JSON.stringify({ state: null, photos: null })
+    const { ctx, page } = await context({ state: envelope(state), photos: '{}', legacy, journal })
+    try {
+      const result = await page.evaluate(async () => {
+        const s = window.test.store.getState(), recovery = await s.exportRecoveryBlob().text()
+        const restored = s.importBackupText(recovery, () => true)
+        return { recovery, restored, source: localStorage.getItem('seventyFiveHard.v1'), journal: localStorage.getItem('challenges.restore.pending'),
+          done: Object.values(window.test.store.getState().instances)[0].days['2026-11-03']?.diet?.done }
+      })
+      assert.equal(result.recovery, legacy); assert.equal(result.source, legacy)
+      assert.equal(result.restored.ok, true); assert.equal(result.done, true); assert.equal(result.journal, null)
+    } finally { await ctx.close() }
+  })
+
 } finally {
   await browser.close()
   server.kill()
+  deniedServer.close()
 }
 console.log(`\n${passed} reliability checks passed; ${failures.length} failures`)
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1 }

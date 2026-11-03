@@ -17,7 +17,7 @@ Goal: complete the existing local-only 75 Hard/75 Soft tracker against its docum
 | Priority / milestone | Acceptance | Current evidence / remaining gate |
 | --- | --- | --- |
 | P0 / M1 reproducible baseline | Clean install, typecheck, build, lint and browser smoke pass | Clean install/typecheck/build pass; lint passes with four existing warnings; smoke checkpoint below |
-| P0 / M2 safe restore | Malformed backups cannot corrupt store; replacing progress requires confirmation; storage failure must not report success | Validation, confirmation, quota rollback, corrupt-data preservation and explicit journal recovery covered; simultaneous writers remain |
+| P0 / M2 safe restore | Malformed backups cannot corrupt store; replacing progress requires confirmation; storage failure must not report success | Validation, quota rollback, corrupt-data preservation, journal recovery and exclusive writer ownership covered; device sign-off remains |
 | P1 / M3 core flows | Start Hard and Soft concurrently; counters, goals, photos survive reload | Smoke 2–7 pass |
 | P1 / M3 rules | Strict missed day prompts restart; flexible never resets; weekly recovery limited | Smoke 8–9 and isolated restart pass; deterministic week/DST/final-day tests pass; completion UX decision pending |
 | P1 / M3 migration | Old backup and same-origin migration preserve progress/photos | Smoke 10–11 pass; legacy validation and manual import quota covered; broad migration failure matrix pending |
@@ -88,3 +88,31 @@ Decisions preserved / release gates still open:
 Restart on another machine: fetch `codex/challenge-app-reliability`, `git pull --ff-only`, then inside challenge-app run `npm ci`, `npm run typecheck`, `npm run build`, `npm run lint`, `CHROME_BIN=/path/to/chromium npm run smoke`, and `CHROME_BIN=/path/to/chromium npm run test:reliability`. Use an empty browser profile or synthetic fixture contexts. Read the latest checkpoint and release gates before extending scope; commit notes with code, push, verify remote SHA, and update draft PR11.
 
 Final reliability-package validation on 2026-11-03: typecheck PASS; production build PASS; lint PASS with the same four warnings and zero errors; reliability **23 PASS / 0 FAIL**; production smoke **20 PASS / 0 FAIL**; `git diff --check` PASS. Untested gates remain explicitly listed above. The final-day rule was tested, not changed. This checkpoint does not close the persistent development goal.
+
+## Session start — bounded remaining reliability gaps (2026-11-03)
+
+Base `c857425`; same branch, clean status and origin fetch verified. Scope: enforce one writer across simultaneous tabs, exercise browser-denied storage, and make legacy migration failures explicit/recoverable. Preserve completion/challenge rules. Plan a browser-managed exclusive writer lock with read-only secondary tabs (explicit reload to take over), rather than introducing a backend or changing storage format. Keep journal recovery and raw data exports. Test actual Chromium lock contention and a real browser storage-denial context; label injected faults separately. Stop after these bounded fixes and report remaining device/decision gates.
+
+## Bounded concurrency, denial and migration checkpoint — 2026-11-03
+
+Completed correctness gaps:
+- A browser-owned exclusive Web Lock now serializes editing across tabs for this app/origin. The owner retains it for its document lifetime. Secondary tabs are read-only; import and erase cannot bypass ownership, and export is disabled until takeover to avoid copying a moving two-key snapshot. Close the owner and reload a secondary tab to take over. No timeout-based lease or lock stealing is used.
+- Write permission is revoked before pagehide releases ownership; a BFCache-restored document requires reload. Missing or rejected Web Locks produce read-only mode, with no unsafe localStorage fallback. HTTPS/localhost serving is required; file:// is not a supported editing environment. Arbitrary older versions/scripts that bypass this protocol remain outside the guarantee.
+- Hydration is repeated after acquiring ownership. Legacy migration runs only under that same lock. Failed journal/photo/state writes keep the original source; invalid legacy data blocks ordinary replacement and exports its exact raw source. Durable v2 data plus failed archive/cleanup retains both sources rather than deleting or repeatedly re-migrating.
+- Interrupted first-migration recovery exports the original legacy backup, not the empty pre-migration v2 state. Explicit recovery preserves the source and clears the journal only on success.
+- Browser SecurityError is reported without crashing or falsely accepting edits. The read-only page still supports navigation; when storage itself cannot be read, export reports that limitation and leaves data untouched.
+
+Evidence categories:
+- **Actual Chromium behavior:** two tabs load concurrently and compete for the real Web Lock; exactly one owns it. Concurrent edit attempts, blocked secondary import/erase/export, one-lock query, close/reload takeover and retained progress all pass. A sandboxed iframe with a real opaque origin throws browser SecurityError for localStorage; the production bundle renders its error, rejects edits and handles failed export without a page exception.
+- **Explicitly simulated:** quota/denial injection at five legacy migration stages (journal, photos, state, archive, source cleanup); missing/rejected lock API; pagehide lifecycle event; interrupted migration durable snapshots. These preserve source data and support safe retry/recovery. They are not claims of physical disk failure, OS power loss or every browser privacy policy.
+- Documentation reference used for lock semantics: [W3C Web Locks request](https://www.w3.org/TR/web-locks/#api-lockmanager-request). Runtime behavior is also verified in installed Chromium.
+
+Current bounded-scope assessment:
+- No known unresolved correctness defect remains in the three requested gaps under the supported single-writer browser protocol. The previous simultaneous-writer release gate is closed for cooperating app tabs; prior checkpoint notes above are historical.
+- Safe remaining work already in the matrix: desktop zoom/landscape and visible file-input focus review. No additional feature expansion is justified by this package. Four baseline lint warnings are non-blocking cleanup.
+- Physical/device gates: mobile Safari/Android, real screen-reader acceptance, actual BFCache/device lifecycle and browser-specific privacy modes. These were not physically tested in this environment.
+- Decisions still required: target acceptance (test-ready vs live), deadline, day-75 celebration and ended incomplete strict-run presentation. Existing timing/rules remain unchanged. No backend/accounts, merge or deployment. PR10 untouched; persistent goal remains OPEN.
+
+Restart: continue this branch/PR11 using the commands above. `test:reliability` now builds the production bundle for the opaque-origin test and starts local-only servers on 4174/4175; do not run it concurrently with another suite rebuilding dist. The smoke suite uses port 4173. Use a single editing tab; close it before testing takeover in another tab. Do not remove recovery journals or legacy keys manually during verification.
+
+Final bounded-package verification (Chromium 154.0.8037.57, Debian 13): typecheck PASS; production build PASS; lint PASS with four baseline warnings and no errors; reliability **35 PASS / 0 FAIL**; production smoke **20 PASS / 0 FAIL**; whitespace check PASS. Real and simulated evidence are distinguished above. No dependencies changed. The three requested correctness gaps are complete for the documented supported protocol; persistent project goal remains OPEN for the listed acceptance gates.

@@ -27,7 +27,7 @@ npm run dev        # http://localhost:5173
 Other scripts:
 
 ```bash
-npm run build      # production bundle in dist/ (opens from file:// too, base './')
+npm run build      # production bundle in dist/ (serve with npm run preview)
 npm run preview    # serve the production bundle
 npm run typecheck  # tsc
 npm run smoke      # headless-Chromium E2E suite (20 flows) + screenshots in .smoke/
@@ -104,7 +104,15 @@ and blocks ordinary writes; **Settings → Export recovery data** retains the ra
 bytes. An interrupted multi-key save exports its pre-save backup instead, which
 can be explicitly imported after review. There is no automatic reset or erase.
 
-Recovery journaling needs temporary extra storage for the previous photos. It
-protects interrupted saves and tested quota failures, but localStorage does not
-provide a cross-tab transaction: truly simultaneous writers remain a release
-gate. Use one editing tab at a time until that gate is resolved.
+Recovery journaling needs temporary extra storage for the previous photos.
+A browser-managed exclusive Web Lock permits one editing tab per origin. Other
+tabs stay read-only, including import/erase/export; close the editing tab and reload a
+read-only tab to take over. Missing or denied Web Locks never fall back to unsafe
+writes. Serve the app over HTTPS or localhost (for example `npm run preview`);
+file:// is not a supported editing environment. Arbitrary older app versions or
+other scripts that bypass this lock are outside the single-writer guarantee.
+
+Legacy migration acquires the same writer lock before changing storage. Failed
+migration preserves the original source and blocks ordinary replacement. If v2
+progress is already durable but archiving/cleanup fails, that progress and the
+legacy source are both kept; no automatic destructive cleanup is retried.

@@ -5,6 +5,7 @@ import { buildBackup, parseBackup } from './backup'
 export const STATE_KEY = 'challenges.v2'
 export const PHOTO_KEY = 'challenges.photos.v2'
 export const JOURNAL_KEY = 'challenges.restore.pending'
+export const LEGACY_KEY = 'seventyFiveHard.v1'
 type RawSnapshot = { state: string | null; photos: string | null }
 
 function read(): RawSnapshot {
@@ -23,7 +24,7 @@ function put(key: string, value: string | null) {
 }
 
 /** One tab's last known snapshot. Never silently replace unreadable or newer data. */
-export function openStorage() {
+export function openStorage(writer: { readonly canWrite: boolean; readonly message: string | null }) {
   let expected: RawSnapshot = { state: null, photos: null }
   let state = emptyState()
   let error: string | null = null
@@ -33,13 +34,16 @@ export function openStorage() {
     if (localStorage.getItem(JOURNAL_KEY)) {
       error = 'An interrupted save needs recovery. Export recovery data in Settings before importing a backup.'
     }
-  } catch {
-    error = 'Saved data could not be read. It has been preserved. Export recovery data in Settings before importing a backup.'
+  } catch (cause) {
+    error = cause instanceof DOMException && cause.name === 'SecurityError'
+      ? 'Browser storage is blocked. No stored data has been changed. Enable storage for this site, then reload.'
+      : 'Saved data could not be read. It has been preserved. Export recovery data in Settings before importing a backup.'
   }
 
   return {
-    state,
-    get error() { return error },
+    get state() { return state },
+    get error() { return error ?? writer.message },
+    block(message: string) { error = message },
     changed(): boolean {
       try {
         const current = read()
@@ -47,7 +51,7 @@ export function openStorage() {
       } catch { return true }
     },
     commit(next: AppStateV2, photos?: Record<string, string>, replace = false): boolean {
-      if (error && !replace) return false
+      if (!writer.canWrite || (error && !replace)) return false
       let before: RawSnapshot
       let journaled = false
       try {
@@ -82,6 +86,7 @@ export function openStorage() {
           throw cause
         }
         expected = after
+        state = next
         error = null
         return true
       } catch {
@@ -92,13 +97,26 @@ export function openStorage() {
     recoveryBlob(): Blob {
       const raw = read()
       const pending = localStorage.getItem(JOURNAL_KEY)
+      const legacy = localStorage.getItem(LEGACY_KEY)
+      const legacyArchive = localStorage.getItem(LEGACY_KEY + '.migrated')
+      // A failed first migration can be retried through the normal import UI.
+      if (raw.state === null && legacy) {
+        try {
+          if (parseBackup(legacy).kind === 'v1') return new Blob([legacy], { type: 'application/json' })
+        } catch { /* preserve malformed legacy bytes in the raw bundle below */ }
+      }
       if (pending) {
         try {
           const previous = JSON.parse(pending) as RawSnapshot
+          // An interrupted first migration has no prior v2 state. Its source
+          // is the legacy backup, not an empty challenge-app backup.
+          if (previous.state === null && legacy && parseBackup(legacy).kind === 'v1') {
+            return new Blob([legacy], { type: 'application/json' })
+          }
           return new Blob([JSON.stringify(buildBackup(decode(previous), JSON.parse(previous.photos ?? '{}')), null, 2)], { type: 'application/json' })
         } catch { /* retain every original byte in a raw recovery bundle */ }
       }
-      return new Blob([JSON.stringify({ format: 'challenge-app-recovery', ...raw, pending }, null, 2)], { type: 'application/json' })
+      return new Blob([JSON.stringify({ format: 'challenge-app-recovery', ...raw, pending, legacy, legacyArchive }, null, 2)], { type: 'application/json' })
     },
   }
 }

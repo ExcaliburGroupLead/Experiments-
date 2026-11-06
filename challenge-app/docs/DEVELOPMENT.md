@@ -1,6 +1,16 @@
 # Challenge Tracker development goal
 
-Goal: complete the existing local-only 75 Hard/75 Soft tracker against its documented acceptance criteria. Keep this goal open across sessions; update this file and push coherent tested checkpoints. Completion target (test-ready versus live) and deadline await owner decisions. No deployment or merge is authorized.
+Goal: deliver a finished, usable local-only 75 Hard/75 Soft tracker against the finite v1 contract in RELEASE.md and the acceptance checklist in ACCEPTANCE.md. The owner's November 3 finished-product instruction supersedes the earlier test-ready-versus-live question. Keep this goal open across sessions through the remaining acceptance and authorized launch gates. No deployment or merge is authorized.
+
+## Every-update cross-device handoff (2026-11-06)
+
+Record, commit and push every project development update to `codex/challenge-app-reliability`: code, documentation, plans, decisions, status, validation results, blockers and next steps. Update this file with each update; notes-only changes also require a commit and push. Do not wait for a milestone, test completion or session end. Keep each commit scoped, mark pending/failed/untested work truthfully, and verify the remote SHA after every push before reporting availability on another device. Keep draft PR #11 current with status and next steps against `claude/app-development-plan-yQCyy`; PR #10 remains untouched. This requirement supersedes older periodic/coherent-checkpoint wording.
+
+Keep the repository private. Exclude secrets, credentials and real-user progress/photos/backups. Do not force-push, merge, deploy, change visibility, create credentials or bypass security/privacy/confirmation requirements. A branch push or PR update is not launch approval. If a push is blocked, preserve the local work, report the exact blocker and do not claim remote availability.
+
+Current status: v1.0.0-rc.1 is implemented and packaged at the existing release-candidate checkpoint. The latest recorded automated evidence is 9 UI, 37 reliability and 20 production smoke passes on Chromium 154 / Debian 13, plus typecheck/build/lint; four inherited lint warnings remain. These are historical results, not checks rerun for this documentation-only update. Physical-device, screen-reader, native zoom and Safari/Firefox acceptance remain unverified.
+
+Next steps: fetch/pull this branch, read RELEASE.md and ACCEPTANCE.md, reproduce the local preview and complete actual browser/device acceptance, fixing reproduced defects within the finite scope. Confirm the hosting destination and obtain launch authorization before any merge/deployment. Do not reopen the superseded test-ready/live question or add speculative features. The dated checkpoints below preserve earlier decisions and test evidence; this section and the final release-candidate checkpoint define the current handoff.
 
 ## Session start — 2026-11-03
 
@@ -29,7 +39,7 @@ Goal: complete the existing local-only 75 Hard/75 Soft tracker against its docum
 
 - Chromium executable required for existing Playwright smoke; npm registry required for clean install.
 - Preserve local-only design and existing product rules. Use synthetic data only.
-- User decisions pending: test-ready vs live completion, deadline, release/acceptance owner confirmation (QuestPro identity resolved).
+- Finished usable v1 is the confirmed target. Remaining owner decisions are release/acceptance sign-off, hosting destination and launch authorization; no deadline is confirmed here (QuestPro identity resolved).
 - Release gates: all automated checks pass; safe restore failure tests pass; mobile review; outstanding data-loss risks resolved; owner accepts release scope. Merge/deploy needs separate approval.
 
 ## Handoff

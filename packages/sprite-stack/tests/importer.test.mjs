@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { validateAsset, loadAsset } from '../src/importer.js';
+const valid = () => ({ version:1,width:1,height:1,pivot:[0.5,0.5],footprint:[1,1],spacing:1,orientation:'+y',slices:[{format:'rgba',data:[20,30,40,128]}] });
+test('valid RGBA preserves ordered slices and partial alpha',()=>{const data=valid();data.slices.push({format:'rgba',data:[0,0,0,0]}); assert.equal(validateAsset(data),data);assert.equal(data.slices[0].data[3],128);});
+for (const [label, modify, match] of [
+  ['unknown version', d=>d.version=2,/version/], ['invalid width', d=>d.width=0,/width/], ['invalid height', d=>d.height=1.5,/height/],
+  ['oversize',d=>d.width=513,/width/],['bad pivot',d=>d.pivot=[NaN,0],/pivot/],['bad footprint',d=>d.footprint=[0,1],/footprint/],
+  ['bad spacing',d=>d.spacing=Infinity,/spacing/],['orientation',d=>d.orientation='-x',/orientation/],['missing slices',d=>delete d.slices,/slices/],
+  ['empty slices',d=>d.slices=[],/slices/],['bad slice',d=>d.slices=[null],/slice 0/],['bad format',d=>d.slices[0].format='jpeg',/format/],
+  ['wrong dimensions',d=>d.slices[0].data=[0,0,0],/length/],['overflow channel',d=>d.slices[0].data[0]=256,/0–255/],
+  ['fractional channel',d=>d.slices[0].data[0]=1.5,/0–255/],['missing PNG',d=>d.slices=[{format:'png',src:''}],/src/],
+  ['mixed format',d=>d.slices[0].src='x.png',/combine/],['decoded budget',d=>{d.width=512;d.height=512;d.slices=Array(17).fill({});},/budget/],
+]) test(`rejects ${label}`,()=>{const data=valid();modify(data);assert.throws(()=>validateAsset(data),match);});
+test('original generated asset fixtures validate',async()=>{
+ for(const name of ['vehicle','tower','baseline']) {const data=JSON.parse(await readFile(new URL(`../assets/${name}.json`,import.meta.url),'utf8'));validateAsset(data);if(name==='baseline'){assert.equal(data.slices.length,24);assert.equal(data.width,40);assert.equal(data.height,64);}}
+});
+test('browser loader validation, cleanup, PNG error paths and URL safety',async()=>{
+ const original={document:globalThis.document,ImageData:globalThis.ImageData,fetch:globalThis.fetch,createImageBitmap:globalThis.createImageBitmap};
+ const canvases=[];
+ globalThis.document={createElement:()=>{const c={width:0,height:0,getContext:()=>({putImageData:image=>{c.pixels=image.data;}})};canvases.push(c);return c;}};
+ globalThis.ImageData=class{constructor(data,width,height){Object.assign(this,{data,width,height});}};
+ const options={baseURL:'https://game.example/assets/manifest.json'};
+ try {
+   const asset=await loadAsset(valid(),options); assert.equal(asset.slices[0].pixels[3],128);asset.dispose();asset.dispose();assert.equal(asset.slices.length,0);assert.equal(canvases[0].width,0);
+   await assert.rejects(loadAsset('https://evil.example/a.json',options),/same-origin/);
+   await assert.rejects(loadAsset('javascript:alert(1)',options),/same-origin/);
+   const controller=new AbortController();controller.abort();await assert.rejects(loadAsset(valid(),{...options,signal:controller.signal}),/abort/i);
+   globalThis.fetch=async()=>new Response('missing',{status:404});await assert.rejects(loadAsset('./missing.json',options),/HTTP 404/);
+   globalThis.fetch=async()=>new Response('not JSON');await assert.rejects(loadAsset('./bad.json',options),/failed to read JSON/);
+   const png=valid();png.slices=[{format:'png',src:'slice.png'}];
+   globalThis.fetch=async()=>new Response('not PNG');await assert.rejects(loadAsset(png,options),/not a PNG/);
+   const bytes=new Uint8Array(24);bytes.set([137,80,78,71,13,10,26,10]);const header=new DataView(bytes.buffer);header.setUint32(16,2);header.setUint32(20,1);
+   globalThis.fetch=async()=>new Response(bytes);await assert.rejects(loadAsset(png,options),/dimensions/);
+   header.setUint32(16,1);globalThis.createImageBitmap=async()=>{throw new Error('decode error');};await assert.rejects(loadAsset(png,options),/corrupt/);
+   let closed=0;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){closed++;}});
+   const loaded=await loadAsset(png,options);loaded.dispose();assert.equal(closed,1);
+   // Earlier decoded resources are released when a later slice fails.
+   png.slices.push({format:'png',src:'bad.png'});let n=0;globalThis.fetch=async()=>new Response(n++===0?bytes:'broken');await assert.rejects(loadAsset(png,options),/not a PNG/);assert.equal(closed,2);
+ } finally {for(const [key,value]of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
+});
+test('PNG packaging preserves input ordering and rejects dimension mismatches',async()=>{
+ const { mkdtemp, writeFile, rm }=await import('node:fs/promises');
+ const { tmpdir }=await import('node:os');const { join }=await import('node:path');
+ const { execFileSync }=await import('node:child_process');const { fileURLToPath }=await import('node:url');
+ const directory=await mkdtemp(join(tmpdir(),'sprite-png-'));
+ try {
+   // Header fixture suffices for packager, whose contract delegates actual decode to importer.
+   const buffer=Buffer.alloc(24);Buffer.from([137,80,78,71,13,10,26,10]).copy(buffer);buffer.writeUInt32BE(1,16);buffer.writeUInt32BE(1,20);
+   const input=join(directory,'source.png');await writeFile(input,buffer);
+   const script=fileURLToPath(new URL('../scripts/pack-png-slices.mjs',import.meta.url));
+   const out=join(directory,'output');execFileSync(process.execPath,[script,out,'1','1','1',input,input]);
+   const descriptor=JSON.parse(await readFile(join(out,'asset.json'),'utf8'));validateAsset(descriptor);assert.equal(descriptor.slices[1].src,'slice-001.png');
+   assert.deepEqual(await readFile(join(out,'slice-000.png')),buffer);
+   assert.throws(()=>execFileSync(process.execPath,[script,join(directory,'bad'),'2','1','1',input],{stdio:'pipe'}),/mismatched PNG dimensions/);
+ }finally{await rm(directory,{recursive:true,force:true});}
+});

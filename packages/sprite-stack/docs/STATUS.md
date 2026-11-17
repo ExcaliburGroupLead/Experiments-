@@ -1,7 +1,9 @@
-# Sprite stacking renderer status
+# Delivery status
 
-Feature branch: `codex/sprite-stack-renderer`. Base: `claude/app-development-plan-yQCyy` at `41a6764047732d382dde9559bf6ee9eb85869b77` (repository's actual default; no main branch).
+Feature branch `codex/sprite-stack-renderer`, draft PR #13; base actual repository default `claude/app-development-plan-yQCyy`. No merge authorized.
 
-Handoff read first. Repository inspected: Experiments is a mixed workspace, with no tactical engine at the default branch. The game lives separately in `ExcaliburGroupLead/fe7-tactical-prototype` (Phaser). This renderer is a standalone optional package, not a mechanics rewrite.
+Implemented: reusable renderer/math, bounded RGBA/PNG importer, deterministic original vehicle/tower plus baseline fixtures, ordered PNG packager, browser demo, automated tests, browser benchmark/QA script and integration documentation. Assets generate automatically before dev/test, keeping large RGBA arrays out of version control.
 
-In progress: cached affine slice renderer, bounded importer and original asset fixtures in parallel; demo, automated verification, baseline/performance measurements and integration documentation. No completion or performance claim until measured. No merge authorized.
+Verified: 33 Node tests pass. Scope remains optional rendering only; game mechanics untouched.
+
+Pending acceptance: actual Chromium visual review, browser smoke and performance measurements. Both shell Chromium and authorized elevated attempt fail socket creation in this environment. Cloud browser could not reach the local server (connection refused). The browser QA script and exact limits are documented; no timing or visual-completion claims. Continue in a browser-capable environment before calling this finished.

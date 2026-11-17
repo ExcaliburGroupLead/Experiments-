@@ -2,7 +2,9 @@ import {SpriteStackRenderer} from '../src/renderer.js';
 import {loadAsset} from '../src/importer.js';
 const $=id=>document.getElementById(id),canvas=$('scene');
 const renderer=new SpriteStackRenderer(canvas,{grid:true,bridgeSlices:true,background:'#182620'});
-const assets=await Promise.all(['vehicle','tower','baseline'].map(n=>loadAsset(`../assets/${n}.json`)));
+const assets=[];
+try { for (const n of ['vehicle','tower','baseline']) assets.push(await loadAsset(`../assets/${n}.json`)); }
+catch(error){assets.forEach(a=>a.dispose());renderer.dispose();$('status').textContent=`Asset loading failed: ${error.message}. Run npm run assets, then reload.`;throw error;}
 const originalSpacing=assets.map(a=>a.spacing);
 assets.forEach((a,i)=>$('asset').add(new Option(a.name||`Asset ${i+1}`,i)));
 let frame=0,last=performance.now(),disposed=false;
@@ -15,9 +17,10 @@ camera.azimuth=+$('rotation').value;camera.elevation=+$('elevation').value;camer
 assets.forEach((a,i)=>a.spacing=originalSpacing[i]*+$('spacing').value);
 renderer.options.pixelated=$('pixel').checked;renderer.options.shadows=$('shadow').checked;
 const instances=$('mode').value==='inspect'?[{asset:assets[+$('asset').value],scale:1.6}]:formation;
+renderer.options.bridgeSlices=$('mode').value!=='inspect'||+$('asset').value<3;
 renderer.render(instances,camera);$('count').textContent=`${instances.length} INSTANCES`;
 frame=requestAnimationFrame(render);}
 $('import').onchange=async()=>{try{const file=$('import').files[0];if(!file)return;if(file.size>32*1024*1024)throw Error('File exceeds 32 MiB limit');const data=JSON.parse(await file.text());if(data.slices.some(s=>s.format==='png'))throw Error('Use a served manifest URL for PNG images; file imports support embedded RGBA.');const a=await loadAsset(data);assets.push(a);originalSpacing.push(a.spacing);$('asset').add(new Option(a.name||file.name,assets.length-1));$('asset').value=assets.length-1;$('mode').value='inspect';$('status').textContent=`Imported ${a.name||file.name}`}catch(e){$('status').textContent=`Import error: ${e.message}`}};
 $('status').textContent='Ready · original assets loaded';
-window.spriteLab={renderer,assets,camera,instancesFor,stop(){cancelAnimationFrame(frame)},start(){last=performance.now();frame=requestAnimationFrame(render)},dispose(){disposed=true;cancelAnimationFrame(frame);renderer.dispose();assets.forEach(a=>a.dispose())}};
-window.addEventListener('pagehide',()=>window.spriteLab.dispose(),{once:true});frame=requestAnimationFrame(render);
+window.spriteLab={renderer,assets,camera,instancesFor,stop(){cancelAnimationFrame(frame)},start(){if(disposed)throw Error('Demo disposed');cancelAnimationFrame(frame);last=performance.now();frame=requestAnimationFrame(render)},dispose(){disposed=true;cancelAnimationFrame(frame);renderer.dispose();assets.forEach(a=>a.dispose())}};
+window.addEventListener('pagehide',event=>{if(event.persisted)window.spriteLab.stop();else window.spriteLab.dispose()});window.addEventListener('pageshow',event=>{if(event.persisted)window.spriteLab.start()});frame=requestAnimationFrame(render);

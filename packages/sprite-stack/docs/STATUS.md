@@ -7,3 +7,5 @@ Implemented: reusable renderer/math, bounded RGBA/PNG importer, deterministic or
 Verified: 33 Node tests pass. Scope remains optional rendering only; game mechanics untouched.
 
 Pending acceptance: actual Chromium visual review, browser smoke and performance measurements. Both shell Chromium and authorized elevated attempt fail socket creation in this environment. Cloud browser could not reach the local server (connection refused). The browser QA script and exact limits are documented; no timing or visual-completion claims. Continue in a browser-capable environment before calling this finished.
+
+CI fallback: run44044128277 failed before any steps; job logs unavailable (BlobNotFound), so no browser tests ran. Exact runner/account cause is unverified. Browser GitHub is not signed in. Local static review corrected root asset paths, CSS MIME, fractional auto-rotation, imported-alpha bridging, lifecycle and frame assertions. Do not mark acceptance complete until a browser-capable runner succeeds.

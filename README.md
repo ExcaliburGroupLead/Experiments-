@@ -14,6 +14,7 @@ code.
 | **Lawn Prospecting Pipeline** | `lawn-prospecting/` (default branch) | Python pipeline that turns parcel data into print-ready personalized door hangers: scored yards → fresh photos → AI "after" renders → priced packages, plus a phone-friendly operator dashboard |
 | **Copa Mundial 2026 Simulator** | branch `claude/bold-ramanujan-1oupv3` (PR #1) | 2026 FIFA World Cup simulator in one self-contained `index.html` — enter group scores, the knockout bracket builds itself through the MetLife final |
 | **TCGrader Clone** | branch `claude/tcgrader-dashboard-clone-ggsdn6` → `apps/tcgrader/` (PR #2) | Next.js card-grading dashboard clone with an AI scanner (Anthropic SDK), auth, real card data, and an admin view |
+| **Game Dev Knowledge Base** | `gamedev/` | Reusable engine-agnostic game dev notes (visual effects first: water, etc.), meant to be shared across game experiments |
 
 Experiments on the default branch are ready to use from a fresh clone. For the
 ones still on a branch, `git checkout <branch>` first. The World Cup simulator

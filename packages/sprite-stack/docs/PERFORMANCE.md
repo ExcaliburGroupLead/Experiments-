@@ -7,3 +7,7 @@ The original handoff prototype is preserved in `baseline/index.html`. It draws e
 Target60FPS at100 modest assets is aspirational, not measured or guaranteed. Headless cloud measurements cannot establish physical mobile GPU performance. Mobile viewport smoke coverage is layout only. Run on target hardware before production adoption.
 
 Current execution blocker: installed Chromium exits before browser creation with `socket() failed: Operation not permitted` in both standard and authorized elevated execution. Thus browser screenshots, real PNG smoke, visual review, sustained rotation and performance acceptance remain unverified. No fabricated timing table is included. Unit tests execute successfully. Benchmark script is ready for an environment that permits Chromium and local sockets.
+
+## Benchmark metadata provenance
+
+The harness records runtime-detected host OS/release/architecture, CPU model/count and memory. It records its own headless Chromium launch and that it does not configure CPU throttling; external throttling, contention, physical/virtual hosting and GPU acceleration remain unknown. It never infers cloud/Linux/software GPU from a previous run. Optional `BENCHMARK_ENVIRONMENT`, `BENCHMARK_DEVICE` and `BENCHMARK_THROTTLING` strings are labeled unverified operator-supplied notes and cannot override detected facts. A mobile-size viewport is not physical-mobile acceptance. Metadata regression tests run without a browser.

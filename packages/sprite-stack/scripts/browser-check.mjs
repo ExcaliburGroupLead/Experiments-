@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import {writeFile,mkdir} from 'node:fs/promises';
-import os from 'node:os';
+import {collectBenchmarkEnvironment} from './benchmark-environment.mjs';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -19,5 +19,5 @@ const results=await page.evaluate(async()=>{const lab=window.spriteLab;lab.stop(
 await page.goto('http://127.0.0.1:4173/baseline/index.html');await page.waitForTimeout(500);
 const baseline=await page.evaluate(async()=>{const times=[];let previous=performance.now();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const now=performance.now();times.push(now-previous);previous=now}return {instances:1,observedFps:1000/(times.reduce((a,b)=>a+b)/times.length),canvas:'800x480',note:'Original fillRect baseline, default controls, one vehicle; not same resolution or asset mix as optimized scenes.'}});
 assert.deepEqual(errors,[]);
-await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),platform:os.platform(),arch:os.arch(),cpu:os.cpus()[0]?.model,logicalCpus:os.cpus().length,memoryGB:Math.round(os.totalmem()/2**30),environment:'Headless Chromium software/cloud Linux; not a physical device or mobile GPU. No CPU throttling.',canvas:'1000x680',settings:{elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,bridgeSlices:true,grid:true,warmupFrames:30,sampledFrames:120},results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow','camera controls','inspection baseline asset','invalid import error','real PNG decode','dispose','zero page errors']},null,2));
+await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings:{elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,bridgeSlices:true,grid:true,warmupFrames:30,sampledFrames:120},results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow','camera controls','inspection baseline asset','invalid import error','real PNG decode','dispose','zero page errors']},null,2));
 await browser.close();console.log(JSON.stringify({checks:'passed',errors,results,baseline},null,2));

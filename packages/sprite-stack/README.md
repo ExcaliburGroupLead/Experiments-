@@ -27,6 +27,16 @@ npm run test:browser
 
 The harness uses Playwright-managed Chromium by default. To use an existing system or custom Chromium instead, skip the Playwright browser install and set `CHROMIUM_PATH` to that executable when running `npm run test:browser` (for example, `CHROMIUM_PATH=/path/to/chromium npm run test:browser` on macOS/Linux). On Linux, use `npx playwright install --with-deps chromium` if system dependencies are missing. The script creates screenshots and raw benchmark JSON under `docs/evidence/`. Browser testing requires an environment allowed to launch Chromium and open local sockets. See [status](docs/STATUS.md) for actual completion state; unexecuted checks are not claimed as passing.
 
+## Manual visual acceptance (not yet run)
+
+The automated run checks behavior and captures a few frames; it does not judge the art. Use the served demo above and record pass, fail, or not run for each case.
+
+1. In **Single asset inspection**, select the rover, tower and handoff vehicle in turn. With slice spacing at 1 and Crisp pixels on, sweep rotation at 10°, 35°, and 80° elevation. At zoom 0.5 and 6, look for unexpected slice seams, silhouette breakup, point-of-contact/pivot drift and inconsistent edges. Allow for framing or clipping when zoomed in; record it separately from a rendering defect. Turn Auto-rotate on near 359° and verify it passes through 0° without a stall or visible jump.
+2. In **Tactical formation**, rotate through viewpoints where sprites overlap. Check that the foreground/background order stays plausible and each instance and its shadow remain grounded while the view turns. Toggle shadows and Crisp pixels to distinguish a renderer artifact from a display setting. Open `/baseline/index.html` separately for the original prototype comparison, not as evidence that the new demo passes.
+3. At a 390px touch viewport (emulated or physical; record which), change rotation, elevation and zoom by touch and toggle shadows. Verify controls remain reachable and the canvas stays usable without horizontal page overflow.
+4. Use **Import stack JSON** to select a valid generated embedded RGBA fixture, then display the imported entry in inspection mode. Check the rendered shape and transparent edges, not just the success message. Try malformed JSON and verify a readable error without losing the existing scene. Check the browser console for unexpected errors throughout.
+5. Capture representative desktop, overlap, imported and mobile views under `docs/evidence/` or attach them to the PR. Label them with commit SHA, browser/device or emulation, asset/scene, angle, elevation and zoom. Record reproductions for any defects. Do not mark visual acceptance complete based only on harness success or synthetic timing tests.
+
 ## Minimal integration
 
 ```js

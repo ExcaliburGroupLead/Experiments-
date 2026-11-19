@@ -7,17 +7,70 @@ const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
 await page.goto('http://127.0.0.1:4173');await page.waitForFunction(()=>window.spriteLab);await page.waitForTimeout(300);
 await mkdir('docs/evidence',{recursive:true});await page.screenshot({path:'docs/evidence/desktop.png'});
 for(const elevation of [10,35,80])for(const rotation of [0,45,90,180,270,359]){await page.evaluate(async({elevation,rotation})=>{document.getElementById('elevation').value=elevation;document.getElementById('rotation').value=rotation;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)},{elevation,rotation});assert.deepEqual(await page.evaluate(()=>[spriteLab.camera.elevation,spriteLab.camera.azimuth]),[elevation,rotation]);}
-await page.check('#spin');const before=await page.inputValue('#rotation');await page.waitForTimeout(2000);assert.notEqual(await page.inputValue('#rotation'),before);await page.uncheck('#spin');
-await page.selectOption('#mode','inspect');await page.selectOption('#asset','2');await page.waitForTimeout(100);await page.screenshot({path:'docs/evidence/inspection.png'});
-await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'docs/evidence/mobile.png',fullPage:true});
+await page.locator('#rotation').evaluate(slider => { slider.value = '359'; });
+await page.check('#spin');
+await page.waitForFunction(() => spriteLab.camera.azimuth < 90);
+const sustained = await page.evaluate(async () => {
+  let prior = spriteLab.camera.azimuth, advancingFrames = 0, degrees = 0;
+  for (let i = 0; i < 180; i++) {
+    await new Promise(requestAnimationFrame);
+    const angle = spriteLab.camera.azimuth;
+    const delta = (angle - prior + 360) % 360;
+    if (delta > 0 && delta <= 1.501) advancingFrames++;
+    degrees += delta;
+    prior = angle;
+  }
+  return {advancingFrames,degrees};
+});
+assert(sustained.advancingFrames >= 175 && sustained.degrees > 10, JSON.stringify(sustained));
+await page.uncheck('#spin');
+await page.selectOption('#mode','inspect');await page.selectOption('#asset','2');
+await page.waitForFunction(() => document.querySelector('#count').textContent === '1 INSTANCES');
+await page.screenshot({path:'docs/evidence/inspection.png'});
+const mobile = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+mobile.on('pageerror',e=>errors.push(e.message));
+await mobile.goto('http://127.0.0.1:4173');
+await mobile.waitForFunction(() => window.spriteLab && document.querySelector('#count').textContent === '9 INSTANCES');
+assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+await mobile.locator('#shadow').tap();
+await mobile.waitForFunction(() => !document.querySelector('#shadow').checked && spriteLab.renderer.options.shadows === false);
+await mobile.screenshot({path:'docs/evidence/mobile.png',fullPage:true});
+await mobile.close();
 await page.setInputFiles('#import',{name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Import error'));
 const png=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=c.height=2;c.getContext('2d').fillRect(0,0,2,2);return c.toDataURL().split(',')[1]});
 await page.route('**/fixture.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
 assert.equal(await page.evaluate(async()=>{const {loadAsset}=await import('/src/importer.js');const a=await loadAsset({version:1,width:2,height:2,pivot:[1,1],footprint:[2,2],spacing:1,orientation:'+y',slices:[{format:'png',src:'/fixture.png'}]});const n=a.slices.length;a.dispose();return n}),1);
-await page.setViewportSize({width:1440,height:1000});
-const results=await page.evaluate(async()=>{const lab=window.spriteLab;lab.stop();const results=[];for(const count of [1,10,50,100]){const items=lab.instancesFor(count),camera={azimuth:35,elevation:35,zoom:count>10?.65:2,origin:[500,390]};for(let j=0;j<30;j++)lab.renderer.render(items,camera);const samples=[],intervals=[];let previous=performance.now();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const t=performance.now();intervals.push(t-previous);previous=t;camera.azimuth=(35+i*.5)%360;lab.renderer.render(items,camera);samples.push(performance.now()-t)}samples.sort((a,b)=>a-b);results.push({instances:count,zoom:camera.zoom,cpuRenderMedianMs:samples[60],cpuRenderP95Ms:samples[114],observedFps:1000/(intervals.reduce((a,b)=>a+b)/intervals.length),drawCalls:lab.renderer.stats.drawCalls,slices:lab.renderer.stats.slices})}lab.dispose();return results});
+await page.check('#spin');
+const stopped = await page.evaluate(async () => {
+  spriteLab.stop();
+  const angle = spriteLab.camera.azimuth;
+  for(let i=0;i<5;i++) await new Promise(requestAnimationFrame);
+  return angle === spriteLab.camera.azimuth;
+});
+assert(stopped, 'stop cancels the animation callback');
+await page.evaluate(() => spriteLab.start());
+const resumedFrom = await page.evaluate(() => spriteLab.camera.azimuth);
+await page.waitForFunction(angle => spriteLab.camera.azimuth !== angle, resumedFrom);
+await page.uncheck('#spin');
+const results=await page.evaluate(async()=>{const lab=window.spriteLab;lab.stop();const results=[];for(const count of [1,10,50,100]){const items=lab.instancesFor(count),camera={azimuth:35,elevation:35,zoom:count>10?.65:2,origin:[500,390]};for(let j=0;j<30;j++)lab.renderer.render(items,camera);const samples=[],intervals=[];let previous=performance.now();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const t=performance.now();intervals.push(t-previous);previous=t;camera.azimuth=(35+i*.5)%360;lab.renderer.render(items,camera);samples.push(performance.now()-t)}samples.sort((a,b)=>a-b);results.push({instances:count,zoom:camera.zoom,cpuRenderMedianMs:samples[60],cpuRenderP95Ms:samples[114],observedFps:1000/(intervals.reduce((a,b)=>a+b)/intervals.length),drawCalls:lab.renderer.stats.drawCalls,slices:lab.renderer.stats.slices})}return results});
+await page.evaluate(() => spriteLab.start());
+await page.check('#spin');
+const cleanup = await page.evaluate(async () => {
+  const lab = spriteLab;
+  lab.dispose();
+  lab.dispose();
+  const angle = lab.camera.azimuth;
+  for(let i=0;i<5;i++) await new Promise(requestAnimationFrame);
+  let rejectedRestart=false;
+  try {lab.start()} catch (error) {rejectedRestart=error.message==='Demo disposed'}
+  return {noMoreAnimation:angle===lab.camera.azimuth,rejectedRestart,released:
+    lab.renderer.disposed && lab.renderer.ctx===null && lab.renderer.canvas===null &&
+    lab.renderer.commands.length===0 && lab.renderer.pool.length===0 &&
+    lab.assets.every(asset=>asset.slices.length===0)};
+});
+assert.deepEqual(cleanup,{noMoreAnimation:true,rejectedRestart:true,released:true});
 await page.goto('http://127.0.0.1:4173/baseline/index.html');await page.waitForTimeout(500);
 const baseline=await page.evaluate(async()=>{const times=[];let previous=performance.now();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const now=performance.now();times.push(now-previous);previous=now}return {instances:1,observedFps:1000/(times.reduce((a,b)=>a+b)/times.length),canvas:'800x480',note:'Original fillRect baseline, default controls, one vehicle; not same resolution or asset mix as optimized scenes.'}});
 assert.deepEqual(errors,[]);
-await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings:{elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,bridgeSlices:true,grid:true,warmupFrames:30,sampledFrames:120},results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow','camera controls','inspection baseline asset','invalid import error','real PNG decode','dispose','zero page errors']},null,2));
+await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings:{elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,bridgeSlices:true,grid:true,warmupFrames:30,sampledFrames:120},results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow and touch shadow toggle','camera controls','rotation wraps and sustains motion over 180 frames','stop and restart animation','inspection baseline asset','invalid import error','real PNG decode','idempotent dispose releases render resources and cancels animation','zero page errors']},null,2));
 await browser.close();console.log(JSON.stringify({checks:'passed',errors,results,baseline},null,2));

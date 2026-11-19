@@ -1,5 +1,6 @@
 import {SpriteStackRenderer} from '../src/renderer.js';
 import {loadAsset} from '../src/importer.js';
+import {advanceRotation} from './rotation.js';
 const $=id=>document.getElementById(id),canvas=$('scene');
 const renderer=new SpriteStackRenderer(canvas,{grid:true,bridgeSlices:true,background:'#182620'});
 const assets=[];
@@ -11,7 +12,7 @@ let frame=0,last=performance.now(),disposed=false;
 const camera={azimuth:35,elevation:35,zoom:2.5,origin:[500,390]};
 function instancesFor(count=9){return Array.from({length:count},(_,i)=>({id:`unit-${i}`,asset:assets[i%2],x:(i%Math.ceil(Math.sqrt(count))-(Math.ceil(Math.sqrt(count))-1)/2)*82,y:(Math.floor(i/Math.ceil(Math.sqrt(count)))-(Math.ceil(count/Math.ceil(Math.sqrt(count)))-1)/2)*82,z:0,rotation:i*41,scale:1}));}
 let formation=instancesFor();
-function render(now){if(disposed)return;const dt=Math.min(.05,(now-last)/1000);last=now;if($('spin').checked)$('rotation').value=(+$('rotation').value+dt*30)%360;
+function render(now){if(disposed)return;const dt=Math.min(.05,(now-last)/1000);last=now;if($('spin').checked)$('rotation').value=advanceRotation(+$('rotation').value,dt);
 for(const key of ['rotation','elevation','zoom','spacing'])$(key+'-value').textContent=$(key).value+(key==='rotation'||key==='elevation'?'°':'');
 camera.azimuth=+$('rotation').value;camera.elevation=+$('elevation').value;camera.zoom=+$('zoom').value;
 assets.forEach((a,i)=>a.spacing=originalSpacing[i]*+$('spacing').value);

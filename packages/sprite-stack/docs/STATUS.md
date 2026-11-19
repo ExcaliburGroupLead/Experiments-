@@ -9,3 +9,9 @@ Verified: 33 Node tests pass. Scope remains optional rendering only; game mechan
 Pending acceptance: actual Chromium visual review, browser smoke and performance measurements. Both shell Chromium and authorized elevated attempt fail socket creation in this environment. Cloud browser could not reach the local server (connection refused). The browser QA script and exact limits are documented; no timing or visual-completion claims. Continue in a browser-capable environment before calling this finished.
 
 CI fallback: run44044128277 failed before any steps; job logs unavailable (BlobNotFound), so no browser tests ran. Exact runner/account cause is unverified. Browser GitHub is not signed in. Local static review corrected root asset paths, CSS MIME, fractional auto-rotation, imported-alpha bridging, lifecycle and frame assertions. Do not mark acceptance complete until a browser-capable runner succeeds.
+
+## Rotation and browser acceptance follow-up
+
+The rotation control now admits fractional angles up to the 360° boundary, so 0.5° steps no longer stall at 359°. All 37 local Node tests pass, including a deterministic wrap regression. Browser harness syntax and local HTTP routes/MIME types pass.
+
+The expanded harness checks rotation wrap, sustained animation for 180 frames, stop/restart, teardown and touch interaction at mobile width. Chromium still exits before browser startup with a socket permission error. These browser assertions, manual visual QA, original baseline and multi-object benchmarks have not run. Run `npm run dev` and, in a second terminal in this package, `CHROMIUM_PATH=/path/to/chromium npm run test:browser`. Then review screenshots and benchmark JSON in `docs/evidence/`.

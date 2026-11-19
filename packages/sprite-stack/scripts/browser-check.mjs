@@ -53,7 +53,28 @@ await page.evaluate(() => spriteLab.start());
 const resumedFrom = await page.evaluate(() => spriteLab.camera.azimuth);
 await page.waitForFunction(angle => spriteLab.camera.azimuth !== angle, resumedFrom);
 await page.uncheck('#spin');
-const results=await page.evaluate(async()=>{const lab=window.spriteLab;lab.stop();const results=[];for(const count of [1,10,50,100]){const items=lab.instancesFor(count),camera={azimuth:35,elevation:35,zoom:count>10?.65:2,origin:[500,390]};for(let j=0;j<30;j++)lab.renderer.render(items,camera);const samples=[],intervals=[];let previous=performance.now();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const t=performance.now();intervals.push(t-previous);previous=t;camera.azimuth=(35+i*.5)%360;lab.renderer.render(items,camera);samples.push(performance.now()-t)}samples.sort((a,b)=>a-b);results.push({instances:count,zoom:camera.zoom,cpuRenderMedianMs:samples[60],cpuRenderP95Ms:samples[114],observedFps:1000/(intervals.reduce((a,b)=>a+b)/intervals.length),drawCalls:lab.renderer.stats.drawCalls,slices:lab.renderer.stats.slices})}return results});
+const settings = {elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,
+  bridgeSlices:true,grid:true,warmupFrames:30,sampledFrames:120};
+const results = await page.evaluate(async settings => {
+  const {measureFrames} = await import('/scripts/benchmark-timing.mjs');
+  const lab = window.spriteLab;
+  lab.stop();
+  const results = [];
+  for (const count of [1,10,50,100]) {
+    const items = lab.instancesFor(count);
+    const camera = {azimuth:35,elevation:settings.elevation,zoom:count>10?.65:2,origin:[500,390]};
+    const timing = await measureFrames({
+      warmupFrames: settings.warmupFrames, sampledFrames: settings.sampledFrames,
+      draw(frame) {
+        camera.azimuth = (35 + frame * 0.5) % 360;
+        lab.renderer.render(items,camera);
+      },
+    });
+    results.push({instances:count,zoom:camera.zoom,...timing,
+      drawCalls:lab.renderer.stats.drawCalls,slices:lab.renderer.stats.slices});
+  }
+  return results;
+}, settings);
 await page.evaluate(() => spriteLab.start());
 await page.check('#spin');
 const cleanup = await page.evaluate(async () => {
@@ -70,8 +91,14 @@ const cleanup = await page.evaluate(async () => {
     lab.assets.every(asset=>asset.slices.length===0)};
 });
 assert.deepEqual(cleanup,{noMoreAnimation:true,rejectedRestart:true,released:true});
-await page.goto('http://127.0.0.1:4173/baseline/index.html');await page.waitForTimeout(500);
-const baseline=await page.evaluate(async()=>{const times=[];let previous=performance.now();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const now=performance.now();times.push(now-previous);previous=now}return {instances:1,observedFps:1000/(times.reduce((a,b)=>a+b)/times.length),canvas:'800x480',note:'Original fillRect baseline, default controls, one vehicle; not same resolution or asset mix as optimized scenes.'}});
+await page.goto('http://127.0.0.1:4173/baseline/index.html');
+const baseline = await page.evaluate(async ({warmupFrames,sampledFrames}) => {
+  const {measureFrames} = await import('/scripts/benchmark-timing.mjs');
+  // The unchanged baseline owns its own rAF draw loop. Observe cadence only.
+  const timing = await measureFrames({warmupFrames,sampledFrames});
+  return {instances:1,...timing,canvas:'800x480',warmupFrames,sampledFrames,
+    note:'Original fillRect baseline, default controls, one vehicle; callback cadence only, not the same resolution, controls or asset mix as optimized scenes.'};
+}, settings);
 assert.deepEqual(errors,[]);
-await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings:{elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,bridgeSlices:true,grid:true,warmupFrames:30,sampledFrames:120},results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow and touch shadow toggle','camera controls','rotation wraps and sustains motion over 180 frames','stop and restart animation','inspection baseline asset','invalid import error','real PNG decode','idempotent dispose releases render resources and cancels animation','zero page errors']},null,2));
+await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings,results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow and touch shadow toggle','camera controls','rotation wraps and sustains motion over 180 frames','stop and restart animation','inspection baseline asset','invalid import error','real PNG decode','idempotent dispose releases render resources and cancels animation','zero page errors']},null,2));
 await browser.close();console.log(JSON.stringify({checks:'passed',errors,results,baseline},null,2));

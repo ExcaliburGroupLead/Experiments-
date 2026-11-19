@@ -15,3 +15,7 @@ CI fallback: run44044128277 failed before any steps; job logs unavailable (BlobN
 The rotation control now admits fractional angles up to the 360° boundary, so 0.5° steps no longer stall at 359°. All 37 local Node tests pass, including a deterministic wrap regression. Browser harness syntax and local HTTP routes/MIME types pass.
 
 The expanded harness checks rotation wrap, sustained animation for 180 frames, stop/restart, teardown and touch interaction at mobile width. Chromium still exits before browser startup with a socket permission error. These browser assertions, manual visual QA, original baseline and multi-object benchmarks have not run. Run `npm install`, `npx playwright install chromium`, and `npm run dev`; then run `npm run test:browser` in a second terminal in this package. `CHROMIUM_PATH` is only needed to select a custom executable. Then review screenshots and benchmark JSON in `docs/evidence/`.
+
+## Benchmark accounting follow-up
+
+All 39 Node tests pass. The deterministic timestamp tests validate callback-paced warmup, full sample intervals (including the last draw), separate submission time, and the baseline's passive cadence-only reporting. No measured FPS or timing values yet: test data is synthetic, and baseline, scaled benchmarks and manual browser QA still require a functioning browser.

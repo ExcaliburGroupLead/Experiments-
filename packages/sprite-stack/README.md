@@ -19,13 +19,13 @@ The demo offers tactical formation and single-asset views, original rover/tower 
 
 ```sh
 npm install
-# install Chromium using your normal OS package manager, or:
 npx playwright install chromium
-npm run dev # separate terminal
-CHROMIUM_PATH=/path/to/chromium npm run test:browser
+npm run dev # leave this running
+# In a second terminal, from this directory:
+npm run test:browser
 ```
 
-Browser executable defaults to `/usr/bin/chromium`. The script creates screenshots and raw benchmark JSON under `docs/evidence/`. Browser testing requires an environment allowed to launch Chromium and open local sockets. See [status](docs/STATUS.md) for actual completion state; unexecuted checks are not claimed as passing.
+The harness uses Playwright-managed Chromium by default. To use an existing system or custom Chromium instead, skip the Playwright browser install and set `CHROMIUM_PATH` to that executable when running `npm run test:browser` (for example, `CHROMIUM_PATH=/path/to/chromium npm run test:browser` on macOS/Linux). On Linux, use `npx playwright install --with-deps chromium` if system dependencies are missing. The script creates screenshots and raw benchmark JSON under `docs/evidence/`. Browser testing requires an environment allowed to launch Chromium and open local sockets. See [status](docs/STATUS.md) for actual completion state; unexecuted checks are not claimed as passing.
 
 ## Minimal integration
 

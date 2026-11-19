@@ -23,8 +23,7 @@ jobs:
       - name: Browser smoke and measured benchmark
         run: |
           node scripts/serve.mjs &
-          export CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from 'playwright'; console.log(chromium.executablePath())")"
-          node scripts/browser-check.mjs
+          npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

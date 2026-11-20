@@ -51,3 +51,17 @@ Use synthetic challenges, goals and a test photo; preserve any existing browser 
 2. Approve merge/publication and identify the static HTTPS hosting destination. See [release steps and rollback](RELEASE.md). No deployment has occurred.
 
 The user has chosen a finished product. Do not reopen the test-ready-versus-live scope question. Resume implementation for any reproduced acceptance defect; no new feature expansion is required for v1.
+
+## Local hosting-migration rehearsal — 2026-11-20
+
+Run from `challenge-app/` after `npm ci`:
+
+```bash
+CHROME_BIN=/usr/bin/chromium npm run test:hosting-migration
+```
+
+Reserve loopback ports 4177 and 4178. The script builds production once and serves that same `dist/` at both origins (also compares HTML/asset bytes). It creates one fresh UTC Chromium context with no existing data, starts a synthetic run, completes a task and named goal, uploads a generated magenta image labeled SYNTHETIC TEST, and exports through Settings. While A remains open, B must start empty and hold its own exclusive editor lock. B imports the downloaded file through Settings with confirmation, reloads, and compares full saved state (including dates/counters/task/goal history), all photo bytes, the 75-cell history and a decoded photo against A. A is verified unchanged before and after its own reload; both origins still hold editor locks. Browser context/downloads and local servers are closed afterward.
+
+Result: all four rehearsal checkpoints PASS, zero failures, Chromium 154.0.8037.57 / Debian 13. Build, typecheck and lint pass (four inherited warnings); whitespace check passes. No app source or lockfile changes. Existing 9 UI / 37 reliability / 20 smoke results above are historical and were not rerun for this focused test-only change.
+
+Limits: same-machine loopback origins distinguished by port, same production bundle, UTC, one current-day synthetic run/photo. This does not test public hosting, HTTPS provider configuration, domain changes, other devices/browsers, Safari/Firefox, private mode, full 75-day/photo-volume migration or old/new bundle compatibility. Remaining launch gates are unchanged; nothing was merged/deployed or published publicly.

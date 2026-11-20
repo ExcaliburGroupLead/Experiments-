@@ -12,7 +12,8 @@
     "smoke": "node scripts/smoke.mjs",
     "test:reliability": "node scripts/reliability.mjs",
     "test:ui": "node scripts/ui-review.mjs",
-    "release": "npm run build && node scripts/release.mjs"
+    "release": "npm run build && node scripts/release.mjs",
+    "test:hosting-migration": "node scripts/hosting-migration.mjs"
   },
   "dependencies": {
     "framer-motion": "^13.1.0",

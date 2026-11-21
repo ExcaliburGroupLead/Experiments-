@@ -176,11 +176,11 @@ try {
       await importUI(page,oversized);console.log('AFTER',await cdp.send('Storage.getUsageAndQuota',{origin}), 'photoLength',Object.values((await snapshot(page)).photos)[0]?.length);assert.match(await page.getByTestId('storage-error').innerText(),/not saved/);assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
       await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After quota rejection');await page.getByTestId('goal-save').click();await page.getByRole('dialog').waitFor({state:'detached'});assert.equal((await snapshot(page)).state.goals.length,1)
       await page.getByTestId('tab-explore').click();await page.getByTestId('explore-card-hard75').click();await page.getByTestId('start-hard75').click()
-      const now=new Date();await page.clock.install({time:now})
+      const now=new Date();await page.clock.setFixedTime(now)
       const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d'),im=x.createImageData(240,240);let seed=421;for(let i=0;i<im.data.length;i+=4){for(let j=0;j<3;j++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;im.data[i+j]=seed>>>24}im.data[i+3]=255}x.putImageData(im,0,0);return c.toDataURL().split(',')[1]})
       let rejected=false
       for(let day=0;day<8;day++){
-        await page.clock.setSystemTime(new Date(now.getTime()+day*86400000));const prior=await snapshot(page)
+        await page.clock.setFixedTime(new Date(now.getTime()+day*86400000));const prior=await snapshot(page)
         await page.getByTestId('photo-input-hard75').setInputFiles({name:'synthetic-quota.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
         await page.waitForFunction(()=>!window.test.store.getState().storageSaving)
         const failed=await page.evaluate(()=>window.test.store.getState().storageError)

@@ -22,11 +22,11 @@ try {
   for (let n=0; n<100; n++) { try { if((await fetch(origin)).ok)break }catch{} await new Promise(r=>setTimeout(r,100)) }
   const ctx = await browser.newContext({ timezoneId:'UTC', reducedMotion:'reduce' })
   const page = await ctx.newPage(); page.on('dialog', d=>d.accept())
-  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
+  await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'))
   await page.goto(origin); await page.getByTestId('go-explore').click(); await page.getByTestId('explore-card-hard75').click(); await page.getByTestId('start-hard75').click()
   const originals = []
   for(let n=0;n<75;n++) {
-    const date = new Date(Date.UTC(2026,0,1+n,12)); await page.clock.setSystemTime(date)
+    const date = new Date(Date.UTC(2026,0,1+n,12)); await page.clock.setFixedTime(date)
     await page.getByTestId('tab-today').click()
     const png = await page.evaluate(seed=>{
       const c=document.createElement('canvas');c.width=c.height=240; const x=c.getContext('2d'), im=x.createImageData(240,240)

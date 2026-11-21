@@ -23,11 +23,11 @@ try {
   for (let n=0; n<100; n++) { try { if((await fetch(origin)).ok)break }catch{} await new Promise(r=>setTimeout(r,100)) }
   const ctx = await browser.newContext({ timezoneId:'UTC', reducedMotion:'reduce' })
   const page = await ctx.newPage(); page.on('dialog', d=>d.accept())
-  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
+  await page.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'))
   await page.goto(origin); await settled(page); await page.getByTestId('go-explore').click(); await page.getByTestId('explore-card-hard75').click(); await page.getByTestId('start-hard75').click()
   const originals = []
   for(let n=0;n<75;n++) {
-    const date = new Date(Date.UTC(2026,0,1+n,12)); await page.clock.setSystemTime(date)
+    const date = new Date(Date.UTC(2026,0,1+n,12)); await page.clock.setFixedTime(date)
     await page.getByTestId('tab-today').click()
     const png = await page.evaluate(seed=>{
       const c=document.createElement('canvas');c.width=c.height=240; const x=c.getContext('2d'), im=x.createImageData(240,240)
@@ -48,7 +48,7 @@ try {
   inst.archived=true;inst.days={};saved.photos={}
   for(let n=0;n<75;n++){const date=new Date(Date.UTC(2026,0,1+n)).toISOString().slice(0,10);inst.days[date]={photo:{done:true}};saved.photos[`${inst.id}:${date}`]=entries[n%entries.length]}
   assert.equal(report.failureDay,undefined); assert.equal(entries.length,75); report.archiveBytes=JSON.stringify(saved.photos).length
-  const fresh=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}), p=await fresh.newPage();await p.clock.install({time:new Date('2026-06-01T12:00:00Z')});p.on('dialog',d=>d.accept());await p.goto(origin);await settled(p);await restore(p,saved)
+  const fresh=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}), p=await fresh.newPage();await p.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'));p.on('dialog',d=>d.accept());await p.goto(origin);await settled(p);await restore(p,saved)
   const restored=await backup(p);assert.deepEqual(restored.state,saved.state);assert.deepEqual(restored.photos,saved.photos);report.checks.push('75-day archive restores into empty origin')
   await settings(p);await p.getByRole('button',{name:'Delete',exact:true}).click();await p.getByTestId('empty-hero').waitFor()
   report.deleteError=await p.getByTestId('storage-error').textContent({timeout:100}).catch(()=>null); assert.equal(report.deleteError,null); assert.equal(Object.keys((await snapshot(p)).photos).length,0); report.checks.push('75-photo Settings delete succeeds')
@@ -58,7 +58,7 @@ try {
   // Second round, 75 distinct real uploads. Existing archived map stays intact.
   const secondStart=await p.evaluate(()=>new Date().toISOString().slice(0,10))
   for(let n=0;n<75;n++) {
-    const date=new Date(secondStart+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+n);await p.clock.setSystemTime(date)
+    const date=new Date(secondStart+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+n);await p.clock.setFixedTime(date)
     await p.getByTestId('photo-input-hard75').setInputFiles({name:`second-${n}.png`,mimeType:'image/png',buffer:Buffer.from(originals[n],'base64')})
     for(let wait=0;wait<100;wait++){if(Object.keys((await snapshot(p)).photos).length===76+n)break;await p.waitForTimeout(50)}
     assert.equal(Object.keys((await snapshot(p)).photos).length,76+n)

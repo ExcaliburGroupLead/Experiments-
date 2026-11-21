@@ -78,6 +78,8 @@ export async function loadAsset(source, { baseURL = globalThis.location?.href, s
         slices.push(image);
       }
     }
+    // The final browser decode can finish after cancellation.
+    signal?.throwIfAborted();
   } catch (error) { slices.forEach(releaseSlice); throw error; }
   let disposed = false;
   return { version: 1, name: data.name ?? 'Untitled stack', width: data.width, height: data.height,

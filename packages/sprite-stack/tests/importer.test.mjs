@@ -56,3 +56,42 @@ test('PNG packaging preserves input ordering and rejects dimension mismatches',a
    assert.throws(()=>execFileSync(process.execPath,[script,join(directory,'bad'),'2','1','1',input],{stdio:'pipe'}),/mismatched PNG dimensions/);
  }finally{await rm(directory,{recursive:true,force:true});}
 });
+
+test('aborting during the final PNG decode closes every decoded bitmap', async () => {
+ const original = { fetch: globalThis.fetch, createImageBitmap: globalThis.createImageBitmap };
+ const bytes = new Uint8Array(24);
+ bytes.set([137,80,78,71,13,10,26,10]);
+ new DataView(bytes.buffer).setUint32(16,1);
+ new DataView(bytes.buffer).setUint32(20,1);
+ const controller = new AbortController();
+ const reason = new Error('scene closed during decode');
+ const closes = [0,0];
+ let decoded = 0;
+ let finish, started;
+ const finalDecode = new Promise(resolve => { finish = resolve; });
+ const finalStarted = new Promise(resolve => { started = resolve; });
+ const png = valid();
+ png.slices = ['bottom.png','top.png'].map(src => ({ format:'png', src }));
+ try {
+   globalThis.fetch = async () => new Response(bytes);
+   globalThis.createImageBitmap = async () => {
+     const index = decoded++;
+     if (index === 1) {
+       started();
+       await finalDecode;
+     }
+     return { width:1, height:1, close(){ closes[index]++; } };
+   };
+   const load = loadAsset(png, { signal:controller.signal });
+   const rejected = assert.rejects(load, error => error === reason);
+   await Promise.race([finalStarted, rejected.then(() => assert.fail('load ended before the final decode'))]);
+   controller.abort(reason);
+   finish();
+   await rejected;
+   assert.deepEqual(closes,[1,1]);
+ } finally {
+   globalThis.fetch = original.fetch;
+   if (original.createImageBitmap === undefined) delete globalThis.createImageBitmap;
+   else globalThis.createImageBitmap = original.createImageBitmap;
+ }
+});

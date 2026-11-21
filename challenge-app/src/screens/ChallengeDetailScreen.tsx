@@ -32,13 +32,13 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
       <header className="flex items-center gap-3 px-1 pt-2">
         <button
           onClick={() => navigate({ tab: inst.archived ? 'settings' : 'today' })}
-          className="glass-inset h-9 w-9 rounded-xl text-lg"
+          className="glass-inset h-9 w-9 shrink-0 rounded-xl text-lg"
           data-testid="detail-back"
           aria-label="Back"
         >
           ‹
         </button>
-        <div>
+        <div className="min-w-0 flex-1 break-words">
           <h1 className="display text-2xl uppercase leading-none">{def.name}</h1>
           <p className="mt-0.5 text-xs text-mute">Started {prettyDate(inst.startDate)}</p>
         </div>
@@ -96,9 +96,9 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
 
       {inst.archived ? (
         <p className="glass p-4 text-sm text-mute">Archived run · history and photos are kept here. Start another challenge from Explore.</p>
-      ) : <div className="flex gap-2 px-1">
+      ) : <div className="flex flex-wrap gap-2 px-1">
         <button
-          className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold"
+          className="glass-inset min-w-0 flex-1 basis-32 rounded-xl px-4 py-3 text-sm font-semibold"
           data-testid="detail-restart"
           onClick={() => {
             if (confirm('Restart at Day 1? Today becomes the new Day 1 and this log is cleared.'))
@@ -108,7 +108,7 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
           Restart
         </button>
         <button
-          className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-mute"
+          className="glass-inset min-w-0 flex-1 basis-32 rounded-xl px-4 py-3 text-sm font-semibold text-mute"
           data-testid="detail-archive"
           onClick={() => {
             if (confirm(`Archive ${def.name}? It leaves Today but its history is kept.`))

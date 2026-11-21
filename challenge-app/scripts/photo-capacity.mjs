@@ -3,11 +3,12 @@ import { chromium } from 'playwright-core'
 import { execFileSync, spawn } from 'node:child_process'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { snapshot, settled } from './browser-storage.mjs'
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' })
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4179', '--strictPort'], { stdio: 'pipe' })
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN ?? '/usr/bin/chromium' })
 const origin = 'http://127.0.0.1:4179'
-const report = { browser: browser.version(), mode: 'baseline', uploads: [], checks: [] }
+const report = { browser: browser.version(), mode: 'IndexedDB', uploads: [], checks: [] }
 async function settings(page) { await page.getByTestId('tab-settings').click(); await page.getByTestId('export-btn').waitFor() }
 async function backup(page) {
   await settings(page); const pending = page.waitForEvent('download'); await page.getByTestId('export-btn').click()
@@ -23,7 +24,7 @@ try {
   const ctx = await browser.newContext({ timezoneId:'UTC', reducedMotion:'reduce' })
   const page = await ctx.newPage(); page.on('dialog', d=>d.accept())
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
-  await page.goto(origin); await page.getByTestId('go-explore').click(); await page.getByTestId('explore-card-hard75').click(); await page.getByTestId('start-hard75').click()
+  await page.goto(origin); await settled(page); await page.getByTestId('go-explore').click(); await page.getByTestId('explore-card-hard75').click(); await page.getByTestId('start-hard75').click()
   const originals = []
   for(let n=0;n<75;n++) {
     const date = new Date(Date.UTC(2026,0,1+n,12)); await page.clock.setSystemTime(date)
@@ -35,8 +36,8 @@ try {
     }, n)
     originals.push(png)
     await page.getByTestId('photo-input-hard75').setInputFiles({name:`synthetic-${n}.png`,mimeType:'image/png',buffer:Buffer.from(png,'base64')})
-    await page.waitForFunction(({day,count})=>!!document.querySelector('[data-testid="storage-error"]')||Object.keys(JSON.parse(localStorage.getItem('challenges.photos.v2')??'{}')).length===count,{day:date.toISOString().slice(0,10),count:n+1})
-    const raw=await page.evaluate(()=>({state:JSON.parse(localStorage.getItem('challenges.v2')).state,photos:JSON.parse(localStorage.getItem('challenges.photos.v2')??'{}'),error:document.querySelector('[data-testid="storage-error"]')?.textContent}))
+    for(let wait=0;wait<100;wait++) { const saved=await snapshot(page); if(Object.keys(saved.photos).length===n+1 || await page.getByTestId('storage-error').count()) break; await page.waitForTimeout(50) }
+    const raw={...await snapshot(page),error:await page.getByTestId('storage-error').textContent({timeout:100}).catch(()=>null)}
     report.uploads.push({day:n+1,photoCount:Object.keys(raw.photos).length,encodedBytes:JSON.stringify(raw.photos).length,error:raw.error??null})
     if(raw.error){report.failureDay=n+1;const exported=await backup(page);assert.deepEqual(exported.state,raw.state);assert.deepEqual(exported.photos,raw.photos);report.checks.push('failure preserves export');await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After capacity failure');await page.getByTestId('goal-save').click();report.goalAfterFailure=await page.getByRole('dialog').count();await page.keyboard.press('Escape');await page.reload();assert.deepEqual((await backup(page)).photos,raw.photos);report.checks.push('reload fidelity');break}
   }
@@ -44,13 +45,28 @@ try {
   const saved=await backup(page), inst=Object.values(saved.state.instances)[0], entries=Object.values(saved.photos)
   inst.archived=true;inst.days={};saved.photos={}
   for(let n=0;n<75;n++){const date=new Date(Date.UTC(2026,0,1+n)).toISOString().slice(0,10);inst.days[date]={photo:{done:true}};saved.photos[`${inst.id}:${date}`]=entries[n%entries.length]}
-  report.archiveBytes=JSON.stringify(saved.photos).length
-  const fresh=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}), p=await fresh.newPage();p.on('dialog',d=>d.accept());await p.goto(origin);await restore(p,saved)
+  assert.equal(report.failureDay,undefined); assert.equal(entries.length,75); report.archiveBytes=JSON.stringify(saved.photos).length
+  const fresh=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}), p=await fresh.newPage();p.on('dialog',d=>d.accept());await p.goto(origin);await settled(p);await restore(p,saved)
   const restored=await backup(p);assert.deepEqual(restored.state,saved.state);assert.deepEqual(restored.photos,saved.photos);report.checks.push('75-day archive restores into empty origin')
-  await settings(p);await p.getByRole('button',{name:'Delete',exact:true}).click();await p.waitForTimeout(300)
-  report.deleteError=await p.getByTestId('storage-error').textContent().catch(()=>null)
+  await settings(p);await p.getByRole('button',{name:'Delete',exact:true}).click();await p.getByTestId('empty-hero').waitFor()
+  report.deleteError=await p.getByTestId('storage-error').textContent({timeout:100}).catch(()=>null); assert.equal(report.deleteError,null); assert.equal(Object.keys((await snapshot(p)).photos).length,0); report.checks.push('75-photo Settings delete succeeds')
   if(report.deleteError){assert.deepEqual((await backup(p)).photos,saved.photos);report.checks.push('failed delete preserves/exportable');await p.reload();assert.deepEqual((await backup(p)).photos,saved.photos)}
+  await restore(p,saved)
+  await p.getByTestId('tab-explore').click();await p.getByTestId('explore-card-hard75').click();await p.getByTestId('start-hard75').click()
+  // Second round, 75 distinct real uploads. Existing archived map stays intact.
+  const secondStart=await p.evaluate(()=>new Date().toISOString().slice(0,10))
+  await p.clock.install({time:new Date(secondStart+'T12:00:00Z')})
+  for(let n=0;n<75;n++) {
+    const date=new Date(secondStart+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+n);await p.clock.setSystemTime(date)
+    await p.getByTestId('photo-input-hard75').setInputFiles({name:`second-${n}.png`,mimeType:'image/png',buffer:Buffer.from(originals[n],'base64')})
+    for(let wait=0;wait<100;wait++){if(Object.keys((await snapshot(p)).photos).length===76+n)break;await p.waitForTimeout(50)}
+    assert.equal(Object.keys((await snapshot(p)).photos).length,76+n)
+  }
+  const both=await backup(p);report.twoRoundBytes=JSON.stringify(both.photos).length
+  for(const [key,value] of Object.entries(saved.photos))assert.equal(both.photos[key],value)
+  await p.reload();await settled(p);assert.deepEqual(await snapshot(p),{state:both.state,photos:both.photos})
+  await restore(p,both);assert.deepEqual(await snapshot(p),{state:both.state,photos:both.photos});report.checks.push('150 real compressed photos: retained archive + second round, reload and replacement restore')
   await fresh.close();await ctx.close()
 } finally {
-  mkdirSync('.smoke',{recursive:true});writeFileSync('.smoke/photo-capacity-baseline.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser.close();server.kill()
+  mkdirSync('.smoke',{recursive:true});writeFileSync('.smoke/photo-capacity-idb.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser.close();server.kill()
 }

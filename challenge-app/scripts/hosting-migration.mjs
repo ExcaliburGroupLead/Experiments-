@@ -1,3 +1,4 @@
+import { snapshot } from './browser-storage.mjs'
 // Synthetic-only production rehearsal. Same build, two origins, one fresh context.
 // Run from challenge-app/: CHROME_BIN=/usr/bin/chromium npm run test:hosting-migration
 import assert from 'node:assert/strict'
@@ -16,12 +17,6 @@ async function ready(origin, server) {
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
   throw new Error(`Preview timeout: ${origin}`)
-}
-async function snapshot(page) {
-  return page.evaluate(() => ({
-    state: JSON.parse(localStorage.getItem('challenges.v2'))?.state ?? null,
-    photos: JSON.parse(localStorage.getItem('challenges.photos.v2') ?? '{}'),
-  }))
 }
 async function ownsLease(page) {
   await page.waitForFunction(async () => (await navigator.locks.query()).held.some((lock) => lock.name === 'challenge-app:storage-writer:v2' && lock.mode === 'exclusive'))
@@ -71,7 +66,7 @@ try {
     return canvas.toDataURL('image/png').split(',')[1]
   })
   await a.getByTestId('photo-input-hard75').setInputFiles({ name: 'SYNTHETIC-origin-migration.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
-  await a.waitForFunction(() => Object.keys(JSON.parse(localStorage.getItem('challenges.photos.v2') ?? '{}')).length === 1)
+  for(let n=0;n<100;n++){if(Object.keys((await snapshot(a)).photos).length===1)break;await a.waitForTimeout(50)}
   const before = await snapshot(a)
   const run = Object.values(before.state.instances)[0]
   const today = await a.evaluate(() => new Date().toISOString().slice(0, 10))

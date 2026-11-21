@@ -1,3 +1,4 @@
+import { snapshot, fixture } from './browser-storage.mjs'
 // Production-browser keyboard/layout checks. Reflow and text scaling are
 // explicit proxies, not native browser-menu zoom or physical-device testing.
 import assert from 'node:assert/strict'
@@ -24,9 +25,6 @@ async function start(page, id = 'hard75') {
   await page.getByTestId(`explore-card-${id}`).click()
   await page.getByTestId(`start-${id}`).click()
   await page.getByTestId(`section-${id}`).waitFor()
-}
-async function snapshot(page) {
-  return page.evaluate(() => [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')])
 }
 async function fit(page, label) {
   const result = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }))
@@ -119,8 +117,7 @@ try {
     await (await photoChooser).setFiles([])
     await page.getByTestId('tab-settings').click()
     const saved = await snapshot(page)
-    const backup = await page.evaluate(() => ({ format: 'challenge-app-backup', version: 2,
-      state: JSON.parse(localStorage.getItem('challenges.v2')).state, photos: JSON.parse(localStorage.getItem('challenges.photos.v2') ?? '{}') }))
+    const backup = { format: 'challenge-app-backup', version: 2, ...saved }
     for (let attempt = 0; attempt < 2; attempt++) {
       const importer = page.getByTestId('import-input')
       await importer.focus()
@@ -141,9 +138,8 @@ try {
     const before = await snapshot(page)
     let dialogs = 0
     page.on('dialog', (dialog) => { dialogs++; void dialog.dismiss() })
-    await page.evaluate(() => {
+    await page.evaluate((current) => {
       window.readers = []
-      const current = JSON.parse(localStorage.getItem('challenges.v2')).state
       const backup = { format: 'challenge-app-backup', version: 2, state: { ...current,
         goals: [{ id: 'late-goal', name: 'Must not import', emoji: 'x', createdDate: '2026-11-03', archived: false, days: {} }] }, photos: {} }
       window.FileReader = class {
@@ -151,7 +147,7 @@ try {
         readAsText() { window.readers.push(this) }
         abort() { this.aborted = true }
       }
-    })
+    }, before.state)
     const file = { name: 'test.json', mimeType: 'application/json', buffer: Buffer.from('{}') }
     await page.getByTestId('import-input').setInputFiles(file)
     await page.evaluate(() => window.readers[0].onerror())
@@ -170,8 +166,8 @@ try {
   })
   await check('release completion and archived history preserve saved data', async (page) => {
     await start(page)
-    await page.evaluate(() => {
-      const raw = JSON.parse(localStorage.getItem('challenges.v2'))
+    const raw = await snapshot(page)
+    const changed = await page.evaluate((raw) => {
       const inst = Object.values(raw.state.instances)[0]
       const date = new Date(); date.setDate(date.getDate() - 75)
       const key = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
@@ -180,8 +176,9 @@ try {
         inst.days[key(date)] = { diet: { done: true }, workout1: { done: true }, workout2: { done: true }, water: { count: 128 }, read: { done: true }, photo: { done: true } }
         date.setDate(date.getDate() + 1)
       }
-      localStorage.setItem('challenges.v2', JSON.stringify(raw))
-    })
+      return raw
+    }, raw)
+    await fixture(page, changed)
     await page.reload()
     await page.getByTestId('finished-card-hard75').filter({ hasText: 'Challenge complete' }).waitFor()
     assert.match(await page.getByTestId('tasks-left').innerText(), /All done/)

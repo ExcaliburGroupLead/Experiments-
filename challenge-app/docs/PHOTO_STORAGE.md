@@ -55,3 +55,7 @@ Safari/Firefox, physical mobile devices, private-mode lifecycle, actual camera s
 ## Rollback restriction
 
 Do **not** roll back an upgraded origin to a pre-rc.2 bundle and continue editing there. Those builds cannot read IndexedDB, and their localStorage guard is intentional. Preserve an export and restore the current compatible bundle at the same origin. If an older app must be evaluated, import a separate exported copy into a fresh test origin/profile; its old capacity limits still apply. No downgrade migration or deletion of the current database is authorized by this document.
+
+## Final validation
+
+Current rc.2 checks: 27 reliability, 9 UI, 20 smoke, 4 two-origin checkpoints, and all 5 full-capacity checkpoints passed. The capacity run also verified Settings erasure of 150 photos followed by an empty export after reload, and automatic upgrade/export/reload/deletion of the full 75-photo legacy archive. Typechecking/build and lint pass (four inherited warnings). See DEVELOPMENT.md for intermediate failures, corrections and final verification scope.

@@ -3,7 +3,7 @@ import { snapshot, fixture } from './browser-storage.mjs'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { resolve, extname } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -38,7 +38,9 @@ const empty = () => ({ version: 2, instances: {}, goals: [], counters: { tasksCo
 const envelope = (state) => JSON.stringify({ state, version: 2 })
 
 async function context(options = {}) {
-  const ctx = await browser.newContext({ timezoneId: options.timezone ?? 'UTC', viewport: { width: 390, height: 844 } })
+  const profile = options.persistent ? mkdtempSync('/tmp/challenge-quota-') : null
+  const ctx = profile ? await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROME_BIN ?? '/usr/bin/chromium',timezoneId:'UTC'}) : await browser.newContext({ timezoneId: options.timezone ?? 'UTC', viewport: { width: 390, height: 844 } })
+  if(profile) ctx.on('close',()=>rmSync(profile,{recursive:true,force:true}))
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }))
   await ctx.addInitScript((fixture) => {
     if (sessionStorage.getItem('seeded')) return
@@ -61,6 +63,7 @@ async function modules(page) {
   await page.waitForFunction(() => window.test.store.getState().storageAccess !== 'opening')
 }
 async function check(name, run) {
+  if(process.env.TEST_FILTER && !name.includes(process.env.TEST_FILTER)) return
   try { await run(); console.log('PASS', name); passed++ }
   catch (error) { failures.push(`${name}: ${error.stack}`); console.log('FAIL', name, error.stack) }
 }
@@ -116,9 +119,9 @@ try {
     return JSON.parse(readFileSync(await (await download).path(),'utf8'))
   }
   async function importUI(page,data) {
-    await page.getByTestId('tab-settings').click();page.once('dialog',d=>d.accept())
+    await page.waitForFunction(()=>document.querySelectorAll('[data-testid="toast"]').length===0);await page.getByTestId('tab-settings').click();page.once('dialog',d=>d.accept())
     await page.getByTestId('import-input').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'challenge-app-backup',version:2,...data}))})
-    await page.getByTestId('toast').filter({hasText:/restored|not saved/}).waitFor()
+    await page.getByTestId('toast').filter({hasText:/restored|not saved/}).last().waitFor()
   }
   for(const kind of ['valid v2','valid v1']) await check(`upgrade ${kind} preserves photos and backup compatibility`,async()=>{
     const source=sample();const legacy=JSON.stringify({startDate:'2026-01-01',softMode:false,days:{'2026-01-01':{photoDone:true,photo:tiny,diet:true,waterOz:8}}})
@@ -165,7 +168,7 @@ try {
     }finally{await ctx.close()}
   })
   await check('real browser quota enforcement rejects oversized import without losing existing data',async()=>{
-    const {ctx,page}=await context();const cdp=await ctx.newCDPSession(page);try{
+    const {ctx,page}=await context({persistent:true});const cdp=await ctx.newCDPSession(page);try{
       await importUI(page,sample());const before=await snapshot(page)
       const usage=await cdp.send('Storage.getUsageAndQuota',{origin});await cdp.send('Storage.overrideQuotaForOrigin',{origin,quotaSize:usage.usage+100000})
       console.log('QUOTA',await cdp.send('Storage.getUsageAndQuota',{origin})); const oversized=sample();oversized.photos['test:2026-01-01']='data:image/jpeg;base64,'+Buffer.from(Array.from({length:2000000},(_,i)=>{let x=(Math.imul(i+1,2654435761)^(i*7919))>>>0;return (x^(x>>>13))&255})).toString('base64')
@@ -178,7 +181,7 @@ try {
     const {ctx,page}=await context();try{
       await importUI(page,sample());const before=await snapshot(page)
       await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){const r=put.call(this,value,key);if(key==='photos')r.addEventListener('success',()=>{window.txPending=true;const keep=()=>{const q=this.get('meta');q.onsuccess=keep};keep()});return r}})
-      await page.getByTestId('tab-settings').click();page.once('dialog',d=>d.accept());await page.getByTestId('import-input').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'challenge-app-backup',version:2,state:empty(),photos:{}}))});await page.waitForFunction(()=>window.txPending);await page.close()
+      await page.waitForFunction(()=>document.querySelectorAll('[data-testid="toast"]').length===0);await page.getByTestId('tab-settings').click();page.once('dialog',d=>d.accept());await page.getByTestId('import-input').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'challenge-app-backup',version:2,state:empty(),photos:{}}))});await page.waitForFunction(()=>window.txPending);await page.close()
       const next=await ctx.newPage();await next.goto(origin);await modules(next);assert.deepEqual(await snapshot(next),before);assert.deepEqual((await exportUI(next)).photos,before.photos)
     }finally{await ctx.close()}
   })

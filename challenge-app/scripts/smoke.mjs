@@ -130,6 +130,7 @@ const run = async () => {
       await $(`task-hard75-${t}`).click()
     }
     for (let i = 0; i < 16; i++) await $('counter-plus-hard75-water').click()
+    await page.waitForFunction(() => document.querySelector('[data-testid="counter-amount-hard75-water"]')?.textContent.includes('128 / 128'))
     const amount = await $('counter-amount-hard75-water').textContent()
     if (!amount.includes('128 / 128')) throw new Error('water: ' + amount)
     await $('photo-input-hard75').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: TINY_PNG })
@@ -242,7 +243,7 @@ const run = async () => {
   const saved = await snapshot(page)
   const backup = { format: 'challenge-app-backup', version: 2, ...saved }
   const importFile = async (data) => {
-    await page.locator('[data-testid="toast"]').waitFor({ state: 'detached' })
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="toast"]').length === 0)
     await $('tab-settings').click()
     await $('import-input').setInputFiles({ name: 'backup.json', mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(data)) })
@@ -289,10 +290,10 @@ const run = async () => {
     })
     try {
       await importFile({ ...backup, state: { ...saved.state, goals: [] }, photos: {} })
-      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).waitFor()
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).last().waitFor()
       await assertUnchanged()
       await importFile({ startDate: dateKeyOffset(-1), days: {} })
-      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).waitFor()
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).last().waitFor()
       await assertUnchanged()
     } finally {
       await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalSetItem })
@@ -356,7 +357,7 @@ const run = async () => {
   })
 
   await check('20 strict restart clears only the selected run and its photos', async () => {
-    await page.locator('[data-testid="toast"]').waitFor({ state: 'detached' })
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="toast"]').length === 0)
     const changed = await page.evaluate((raw) => {
       Object.values(raw.state.instances).find((i) => i.defId === 'hard75').softMode = false
       return raw

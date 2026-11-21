@@ -9,7 +9,7 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'previe
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN ?? '/usr/bin/chromium' })
 const origin = 'http://127.0.0.1:4179'
 const report = { browser: browser.version(), mode: 'IndexedDB', uploads: [], checks: [] }
-async function settings(page) { await page.getByTestId('tab-settings').click(); await page.getByTestId('export-btn').waitFor() }
+async function settings(page) { await settled(page); await page.getByTestId('tab-settings').click(); try { await page.getByTestId('export-btn').waitFor() } catch(error) { console.log('SETTINGS FAILURE',await page.locator('body').innerText());await page.screenshot({path:'.smoke/photo-capacity-failure.png'});throw error } }
 async function backup(page) {
   await settings(page); const pending = page.waitForEvent('download'); await page.getByTestId('export-btn').click()
   const file = await pending; return JSON.parse(readFileSync(await file.path(), 'utf8'))
@@ -38,15 +38,17 @@ try {
     await page.getByTestId('photo-input-hard75').setInputFiles({name:`synthetic-${n}.png`,mimeType:'image/png',buffer:Buffer.from(png,'base64')})
     for(let wait=0;wait<100;wait++) { const saved=await snapshot(page); if(Object.keys(saved.photos).length===n+1 || await page.getByTestId('storage-error').count()) break; await page.waitForTimeout(50) }
     const raw={...await snapshot(page),error:await page.getByTestId('storage-error').textContent({timeout:100}).catch(()=>null)}
+    if((n+1)%25===0)console.log('First round uploaded',n+1)
     report.uploads.push({day:n+1,photoCount:Object.keys(raw.photos).length,encodedBytes:JSON.stringify(raw.photos).length,error:raw.error??null})
     if(raw.error){report.failureDay=n+1;const exported=await backup(page);assert.deepEqual(exported.state,raw.state);assert.deepEqual(exported.photos,raw.photos);report.checks.push('failure preserves export');await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After capacity failure');await page.getByTestId('goal-save').click();report.goalAfterFailure=await page.getByRole('dialog').count();await page.keyboard.press('Escape');await page.reload();assert.deepEqual((await backup(page)).photos,raw.photos);report.checks.push('reload fidelity');break}
   }
   // Grow a valid 75-day archive from real compressed uploads; repeat fixtures only.
+  await page.getByTestId('tab-today').click();await page.getByTestId('open-detail-hard75').click();await page.getByTestId('detail-archive').click();await page.getByTestId('empty-hero').waitFor()
   const saved=await backup(page), inst=Object.values(saved.state.instances)[0], entries=Object.values(saved.photos)
   inst.archived=true;inst.days={};saved.photos={}
   for(let n=0;n<75;n++){const date=new Date(Date.UTC(2026,0,1+n)).toISOString().slice(0,10);inst.days[date]={photo:{done:true}};saved.photos[`${inst.id}:${date}`]=entries[n%entries.length]}
   assert.equal(report.failureDay,undefined); assert.equal(entries.length,75); report.archiveBytes=JSON.stringify(saved.photos).length
-  const fresh=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}), p=await fresh.newPage();p.on('dialog',d=>d.accept());await p.goto(origin);await settled(p);await restore(p,saved)
+  const fresh=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}), p=await fresh.newPage();await p.clock.install({time:new Date('2026-06-01T12:00:00Z')});p.on('dialog',d=>d.accept());await p.goto(origin);await settled(p);await restore(p,saved)
   const restored=await backup(p);assert.deepEqual(restored.state,saved.state);assert.deepEqual(restored.photos,saved.photos);report.checks.push('75-day archive restores into empty origin')
   await settings(p);await p.getByRole('button',{name:'Delete',exact:true}).click();await p.getByTestId('empty-hero').waitFor()
   report.deleteError=await p.getByTestId('storage-error').textContent({timeout:100}).catch(()=>null); assert.equal(report.deleteError,null); assert.equal(Object.keys((await snapshot(p)).photos).length,0); report.checks.push('75-photo Settings delete succeeds')
@@ -55,12 +57,12 @@ try {
   await p.getByTestId('tab-explore').click();await p.getByTestId('explore-card-hard75').click();await p.getByTestId('start-hard75').click()
   // Second round, 75 distinct real uploads. Existing archived map stays intact.
   const secondStart=await p.evaluate(()=>new Date().toISOString().slice(0,10))
-  await p.clock.install({time:new Date(secondStart+'T12:00:00Z')})
   for(let n=0;n<75;n++) {
     const date=new Date(secondStart+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+n);await p.clock.setSystemTime(date)
     await p.getByTestId('photo-input-hard75').setInputFiles({name:`second-${n}.png`,mimeType:'image/png',buffer:Buffer.from(originals[n],'base64')})
     for(let wait=0;wait<100;wait++){if(Object.keys((await snapshot(p)).photos).length===76+n)break;await p.waitForTimeout(50)}
     assert.equal(Object.keys((await snapshot(p)).photos).length,76+n)
+    if((n+1)%25===0)console.log('Second round uploaded',n+1)
   }
   const both=await backup(p);report.twoRoundBytes=JSON.stringify(both.photos).length
   for(const [key,value] of Object.entries(saved.photos))assert.equal(both.photos[key],value)

@@ -25,5 +25,6 @@ export async function fixture(page, value) {
   }, value)
 }
 export async function settled(page) {
+  await page.getByRole('navigation', { name: 'Main navigation' }).waitFor()
   await page.getByTestId('storage-error').waitFor({ state: 'detached' })
 }

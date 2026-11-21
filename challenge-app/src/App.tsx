@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 import { useAppStore } from './store/useAppStore'
 import { msToNextMidnight } from './lib/dates'
 import { TodayScreen } from './screens/TodayScreen'
@@ -12,7 +12,6 @@ import { Toast } from './components/Toast'
 const screenVariants = {
   initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -8 },
 }
 
 export default function App() {
@@ -54,13 +53,11 @@ export default function App() {
           <p>{storageError}</p>
           <button className="mt-2 underline" onClick={() => useAppStore.getState().navigate({ tab: 'settings' })}>Open Settings</button>
         </div>}
-        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={key}
             variants={screenVariants}
             initial="initial"
             animate="animate"
-            exit="exit"
             transition={{ duration: 0.22, ease: 'easeOut' }}
           >
             {route.tab === 'today' && <TodayScreen />}
@@ -68,7 +65,6 @@ export default function App() {
             {route.tab === 'settings' && <SettingsScreen />}
             {route.tab === 'challenge' && <ChallengeDetailScreen instanceId={route.instanceId} />}
           </motion.div>
-        </AnimatePresence>
       </main>
       <TabBar />
       <Toast />

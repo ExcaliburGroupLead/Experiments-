@@ -66,7 +66,17 @@ try {
   for(const [key,value] of Object.entries(saved.photos))assert.equal(both.photos[key],value)
   await p.reload();await settled(p);assert.deepEqual(await snapshot(p),{state:both.state,photos:both.photos})
   await restore(p,both);assert.deepEqual(await snapshot(p),{state:both.state,photos:both.photos});report.checks.push('150 real compressed photos: retained archive + second round, reload and replacement restore')
-  await fresh.close();await ctx.close()
+  await settings(p);await p.getByTestId('erase-btn').click();await p.getByTestId('empty-hero').waitFor();await p.reload();await settled(p)
+  const erased=await backup(p);assert.deepEqual(erased.photos,{});assert.deepEqual(erased.state.instances,{})
+  report.checks.push('erase 150-photo state survives reload with empty backup')
+  const upgrade=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'})
+  await upgrade.addInitScript(data=>{if(sessionStorage.getItem('seeded'))return;localStorage.setItem('challenges.v2',JSON.stringify({state:data.state,version:2}));localStorage.setItem('challenges.photos.v2',JSON.stringify(data.photos));sessionStorage.setItem('seeded','yes')},saved)
+  const u=await upgrade.newPage();u.on('dialog',d=>d.accept());await u.goto(origin);await settled(u);assert.deepEqual(await snapshot(u),{state:saved.state,photos:saved.photos})
+  assert.equal(await u.evaluate(()=>localStorage.getItem('challenges.photos.v2')),null)
+  await u.reload();await settled(u);const upgraded=await backup(u);assert.deepEqual({state:upgraded.state,photos:upgraded.photos},{state:saved.state,photos:saved.photos})
+  await settings(u);await u.getByRole('button',{name:'Delete',exact:true}).click();await u.getByTestId('empty-hero').waitFor();assert.deepEqual((await snapshot(u)).photos,{})
+  report.checks.push('large legacy 75-photo archive upgrades, exports/reloads exactly, then deletes')
+  await upgrade.close();await fresh.close();await ctx.close()
 } finally {
   mkdirSync('.smoke',{recursive:true});writeFileSync('.smoke/photo-capacity-idb.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser.close();server.kill()
 }

@@ -17,6 +17,7 @@ export type Route = { tab: 'today' | 'explore' | 'settings' } | { tab: 'challeng
 interface AppStore extends AppStateV2 {
   // ephemeral (not persisted)
   today: string
+  storageSaving: boolean
   storageError: string | null
   storageAccess: StorageAccess
   exportRecoveryBlob: () => Promise<Blob>
@@ -141,6 +142,7 @@ export const useAppStore = create<AppStore>()(
       const actions: AppStore = {
         ...emptyState(),
         storageError: "Opening local storage. Please wait before making changes.",
+        storageSaving: false,
         storageAccess: 'opening',
         exportRecoveryBlob: async () => {
           if (lease.access === 'opening' || lease.access === 'readonly') throw new Error('Close the editing tab and reload before exporting.')
@@ -422,11 +424,16 @@ export const useAppStore = create<AppStore>()(
         },
       }
       let tail: Promise<unknown> = Promise.resolve()
+      let pending = 0
       const durable = ['startChallenge', 'toggleTask', 'bumpCounter', 'toggleRest', 'attachPhoto', 'enableSoftMode', 'restartInstance', 'archiveInstance', 'deleteInstance', 'addGoal', 'updateGoal', 'deleteGoal', 'toggleGoal', 'importBackupText', 'eraseAll', 'reconcile', 'exportBackupBlob', 'exportRecoveryBlob'] as const
       for (const name of durable) {
         const action = actions[name] as (...args: unknown[]) => unknown
         const queued = (...args: unknown[]) => {
-          const result = tail.then(() => action(...args))
+          const writing = !name.startsWith('export')
+          if (writing) { pending++; rawSet({ storageSaving: true }) }
+          const result = tail.then(() => action(...args)).finally(() => {
+            if (writing && --pending === 0) rawSet({ storageSaving: false })
+          })
           tail = result.catch(() => undefined)
           return result
         }

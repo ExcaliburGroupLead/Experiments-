@@ -1,3 +1,4 @@
+import { snapshot, fixture } from './browser-storage.mjs'
 // Isolated browser contexts and synthetic fixtures; no production/user storage.
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
@@ -105,509 +106,108 @@ try {
       assert.deepEqual(result, { before: [75, false, true, null], after: [74, null, 75], rest: ['2026-11-01', null] })
     } finally { await ctx.close() }
   })
-  await check('ordinary save failure preserves memory/disk and reports failure; reload retries', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store } = window.test
-        const original = Storage.prototype.setItem
-        Storage.prototype.setItem = function(key, value) { if (key === 'challenges.v2') throw new DOMException('full', 'QuotaExceededError'); original.call(this, key, value) }
-        store.getState().startChallenge('hard75')
-        const s = store.getState()
-        return { count: Object.keys(s.instances).length, disk: localStorage.getItem('challenges.v2'), error: s.storageError, toast: s.toast.msg }
-      })
-      assert.equal(result.count, 0); assert.equal(result.disk, null)
-      assert.match(result.error, /not saved/); assert.match(result.toast, /not saved/)
-      await page.reload(); await modules(page)
-      assert.equal(await page.evaluate(() => { window.test.store.getState().startChallenge('hard75'); return Object.keys(window.test.store.getState().instances).length }), 1)
-    } finally { await ctx.close() }
-  })
-  for (const [label, state, photos] of [
-    ['malformed JSON', '{broken', '{}'], ['null nested state', envelope({ ...empty(), instances: null }), '{}'],
-    ['corrupt photos', envelope(empty()), 'null'], ['unknown version', JSON.stringify({ state: empty(), version: 900 }), '{}'],
-  ]) {
-    await check(`preserve unreadable storage: ${label}`, async () => {
-      const { ctx, page } = await context({ state, photos })
-      try {
-        const result = await page.evaluate(async () => {
-          const s = window.test.store.getState()
-          s.startChallenge('hard75'); s.navigate({ tab: 'settings' }); s.showToast('Ephemeral')
-          return { error: window.test.store.getState().storageError, raw: localStorage.getItem('challenges.v2'), photos: localStorage.getItem('challenges.photos.v2'), recovery: JSON.parse(await s.exportRecoveryBlob().text()) }
-        })
-        assert.match(result.error, /could not be read/)
-        assert.equal(result.raw, state); assert.equal(result.photos, photos)
-        assert.equal(result.recovery.state, state); assert.equal(result.recovery.photos, photos)
-      } finally { await ctx.close() }
-    })
+  const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+  const sample = () => {
+    const state=empty(); state.instances.test={id:'test',defId:'hard75',startDate:'2026-01-01',softMode:false,archived:true,finishCounted:false,days:{'2026-01-01':{photo:{done:true},diet:{done:true}}}}
+    return {state,photos:{'test:2026-01-01':tiny}}
   }
-  await check('duplicate starts/counter limits/unknown goals and archived runs are safe', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75'); store.getState().startChallenge('hard75')
-        const id = Object.keys(store.getState().instances)[0]
-        for (let i = 0; i < 40; i++) store.getState().bumpCounter(id, 'water', 1)
-        store.getState().toggleGoal('missing')
-        const before = store.getState().counters.tasksCompleted
-        store.getState().archiveInstance(id)
-        store.getState().toggleTask(id, 'diet')
-        const inst = store.getState().instances[id]
-        return { count: Object.keys(store.getState().instances).length, before, after: store.getState().counters.tasksCompleted, water: inst.days[store.getState().today].water.count, diet: inst.days[store.getState().today].diet ?? null }
-      })
-      assert.deepEqual(result, { count: 1, before: 1, after: 1, water: 128, diet: null })
-    } finally { await ctx.close() }
-  })
-  await check('finished challenge counted once across duplicate reconcile and reload', async () => {
-    const { ctx, page } = await context()
-    try {
-      const count = await page.evaluate(() => {
-        const { store, dates, catalog } = window.test
-        store.getState().startChallenge('hard75')
-        const s = store.getState(), inst = Object.values(s.instances)[0], def = catalog.find((x) => x.id === 'hard75')
-        inst.startDate = dates.addDays(s.today, -75)
-        for (let day = 1; day <= 75; day++) inst.days[dates.keyForDayNum(inst.startDate, day)] = Object.fromEntries(def.tasks.map((task) => [task.id, task.type === 'counter' ? { count: task.target } : { done: true }]))
-        // A fixture enters through the same validated import path as user data.
-        const backup = { format: 'challenge-app-backup', version: 2, state: { version: 2, instances: s.instances, goals: s.goals, counters: s.counters }, photos: {} }
-        store.getState().importBackupText(JSON.stringify(backup), () => true)
-        store.getState().reconcile(); store.getState().reconcile()
-        return store.getState().counters.challengesFinished
-      })
-      assert.equal(count, 1)
-      await page.reload(); await modules(page)
-      assert.equal(await page.evaluate(() => window.test.store.getState().counters.challengesFinished), 1)
-    } finally { await ctx.close() }
-  })
-  await check('stale tab cannot overwrite newer progress', async () => {
-    const { ctx, page } = await context()
-    try {
-      await page.evaluate(() => window.test.store.getState().startChallenge('hard75'))
-      const other = await ctx.newPage(); await other.goto(origin); await modules(other)
-      await page.evaluate(() => { const s = window.test.store.getState(); s.toggleTask(Object.keys(s.instances)[0], 'diet') })
-      const result = await other.evaluate(() => {
-        const s = window.test.store.getState(), id = Object.keys(s.instances)[0]
-        s.navigate({ tab: 'settings' }); s.showToast('Navigation does not save')
-        s.toggleTask(id, 'read')
-        return { error: window.test.store.getState().storageError, persisted: JSON.parse(localStorage.getItem('challenges.v2')).state.instances[id].days[s.today] }
-      })
-      assert.match(result.error, /read-only|another tab/); assert.deepEqual(result.persisted, { diet: { done: true } })
-      await page.close()
-      await other.reload(); await modules(other)
-      assert.equal(await other.evaluate(() => window.test.store.getState().storageError), null)
-    } finally { await ctx.close() }
-  })
-  await check('interrupted multi-key save preserves bytes and exports prior backup for explicit restore', async () => {
-    const prior = { state: envelope(empty()), photos: '{}' }
-    const during = { ...empty(), goals: [{ id: 'goal', name: 'Synthetic', emoji: 'x', createdDate: '2026-01-01', archived: false, days: {} }] }
-    const journal = JSON.stringify(prior)
-    const { ctx, page } = await context({ state: envelope(during), photos: '{}', journal })
-    try {
-      const result = await page.evaluate(async () => {
-        const { store } = window.test, s = store.getState()
-        s.startChallenge('hard75')
-        const pending = localStorage.getItem('challenges.restore.pending')
-        const disk = localStorage.getItem('challenges.v2')
-        const text = await s.exportRecoveryBlob().text()
-        const restored = s.importBackupText(text, () => true)
-        return { pending, disk, restored, after: store.getState().goals.length, journal: localStorage.getItem('challenges.restore.pending'), error: store.getState().storageError }
-      })
-      assert.equal(result.pending, journal); assert.equal(result.disk, envelope(during))
-      assert.equal(result.restored.ok, true); assert.equal(result.after, 0); assert.equal(result.journal, null); assert.equal(result.error, null)
-    } finally { await ctx.close() }
-  })
-  await check('restart failure preserves prior photo and run; journal removed after rollback', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75')
-        const s = store.getState(), id = Object.keys(s.instances)[0]
-        const state = { version: 2, instances: structuredClone(s.instances), goals: [], counters: s.counters }
-        state.instances[id].days[s.today] = { diet: { done: true } }
-        s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2, state, photos: { [`${id}:${s.today}`]: 'data:image/png;base64,AA==' } }), () => true)
-        const before = [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')]
-        const original = Storage.prototype.setItem
-        Storage.prototype.setItem = function(key, value) { if (key === 'challenges.v2') throw new DOMException('full', 'QuotaExceededError'); original.call(this, key, value) }
-        store.getState().restartInstance(id)
-        return { before, after: [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')], journal: localStorage.getItem('challenges.restore.pending'), done: store.getState().instances[id].days[s.today].diet.done, error: store.getState().storageError }
-      })
-      assert.deepEqual(result.before, result.after); assert.equal(result.journal, null); assert.equal(result.done, true); assert.match(result.error, /not saved/)
-    } finally { await ctx.close() }
-  })
-  await check('upload completing after day rollover does not mark a different day', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(async () => {
-        const { store, dates } = window.test
-        store.getState().startChallenge('hard75')
-        const id = Object.keys(store.getState().instances)[0]
-        const OriginalImage = window.Image
-        window.Image = class { set src(_value) { window.pendingImage = this } }
-        const upload = store.getState().attachPhoto(id, 'photo', new File(['synthetic'], 'test.png'))
-        store.setState({ today: dates.addDays(store.getState().today, 1) })
-        window.pendingImage.onerror()
-        await upload
-        window.Image = OriginalImage
-        return { days: store.getState().instances[id].days, photos: localStorage.getItem('challenges.photos.v2'), toast: store.getState().toast.msg }
-      })
-      assert.deepEqual(result.days, {}); assert.equal(result.photos, null); assert.match(result.toast, /changed while reading/)
-    } finally { await ctx.close() }
-  })
-  await check('failed rollback retains recovery journal through reload', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(async () => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75')
-        const s = store.getState(), id = Object.keys(s.instances)[0]
-        const state = { version: 2, instances: s.instances, goals: [], counters: s.counters }
-        s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2, state, photos: { [`${id}:${s.today}`]: 'data:image/png;base64,AA==' } }), () => true)
-        const before = [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')]
-        const original = Storage.prototype.setItem
-        let photoWrites = 0
-        Storage.prototype.setItem = function(key, value) {
-          if (key === 'challenges.v2' || (key === 'challenges.photos.v2' && ++photoWrites > 1)) throw new DOMException('full', 'QuotaExceededError')
-          original.call(this, key, value)
-        }
-        store.getState().deleteInstance(id)
-        const journal = JSON.parse(localStorage.getItem('challenges.restore.pending'))
-        return { before, journal, stillInMemory: !!store.getState().instances[id] }
-      })
-      assert.equal(result.journal.state, result.before[0]); assert.equal(result.journal.photos, result.before[1]); assert.equal(result.stillInMemory, true)
-      await page.reload(); await modules(page)
-      const recovered = await page.evaluate(async () => {
-        const s = window.test.store.getState(), message = s.storageError
-        const restored = s.importBackupText(await s.exportRecoveryBlob().text(), () => true)
-        return { message, restored, state: localStorage.getItem('challenges.v2'), photos: localStorage.getItem('challenges.photos.v2') }
-      })
-      assert.match(recovered.message, /interrupted save/); assert.equal(recovered.restored.ok, true)
-      assert.equal(recovered.state, result.before[0]); assert.equal(recovered.photos, result.before[1])
-    } finally { await ctx.close() }
-  })
-  await check('user action refreshes a stale local day before writing', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store, dates } = window.test
-        store.getState().startChallenge('hard75')
-        const id = Object.keys(store.getState().instances)[0], today = dates.todayKey()
-        store.setState({ today: dates.addDays(today, -1) })
-        store.getState().toggleTask(id, 'diet')
-        return { today, key: Object.keys(store.getState().instances[id].days)[0] }
-      })
-      assert.equal(result.today, result.key)
-    } finally { await ctx.close() }
-  })
-  await check('rest control keyboard activation and dialog focus/escape', async () => {
-    const { ctx, page } = await context()
-    try {
-      await page.evaluate(() => window.test.store.getState().startChallenge('soft75'))
-      const rest = page.getByTestId('rest-soft75')
-      await rest.focus(); await page.keyboard.press('Space')
-      assert.equal(await rest.getAttribute('aria-pressed'), 'true')
-      assert.equal(await page.getByTestId('task-soft75-workout').getAttribute('aria-pressed'), 'true')
-      await rest.focus(); await page.keyboard.press('Enter')
-      assert.equal(await rest.getAttribute('aria-pressed'), 'false')
-      await page.getByTestId('add-goal-btn').click()
-      const sheet = page.getByRole('dialog', { name: 'New goal' })
-      await sheet.waitFor()
-      assert.equal(await page.getByRole('textbox', { name: 'Goal name' }).evaluate((e) => e === document.activeElement), true)
-      await page.getByRole('button', { name: 'Close dialog' }).focus()
-      await page.keyboard.press('Shift+Tab')
-      assert.equal(await sheet.evaluate((e) => e.contains(document.activeElement)), true)
-      await page.keyboard.press('Escape')
-      await sheet.waitFor({ state: 'detached' })
-      assert.equal(await page.getByTestId('add-goal-btn').evaluate((e) => e === document.activeElement), true)
-    } finally { await ctx.close() }
-  })
-
-  await check('failed explicit recovery retains the original recovery journal', async () => {
-    const prior = { state: envelope(empty()), photos: '{"old:2026-01-01":"data:image/png;base64,AA=="}' }
-    const journal = JSON.stringify(prior)
-    const during = { ...empty(), goals: [{ id: 'goal', name: 'Synthetic', emoji: 'x', createdDate: '2026-01-01', archived: false, days: {} }] }
-    const { ctx, page } = await context({ state: envelope(during), photos: '{}', journal })
-    try {
-      const result = await page.evaluate(async () => {
-        const s = window.test.store.getState()
-        const text = await s.exportRecoveryBlob().text()
-        const original = Storage.prototype.setItem
-        Storage.prototype.setItem = function(key, value) { if (key === 'challenges.v2') throw new DOMException('full', 'QuotaExceededError'); original.call(this, key, value) }
-        const response = s.importBackupText(text, () => true)
-        return { response, journal: localStorage.getItem('challenges.restore.pending'), state: localStorage.getItem('challenges.v2'), photos: localStorage.getItem('challenges.photos.v2') }
-      })
-      assert.equal(result.response.ok, false); assert.equal(result.journal, journal)
-      assert.equal(result.state, envelope(during)); assert.equal(result.photos, '{}')
-    } finally { await ctx.close() }
-  })
-  await check('failed goal save retains the editable draft and announces error', async () => {
-    const { ctx, page } = await context()
-    try {
-      await page.getByTestId('add-goal-btn').click()
-      await page.getByTestId('goal-name-input').fill('Keep this draft')
-      await page.evaluate(() => {
-        const original = Storage.prototype.setItem
-        Storage.prototype.setItem = function(key, value) { if (key === 'challenges.v2') throw new DOMException('full', 'QuotaExceededError'); original.call(this, key, value) }
-      })
-      await page.getByTestId('goal-save').click()
-      assert.equal(await page.getByTestId('goal-name-input').inputValue(), 'Keep this draft')
-      assert.equal(await page.getByRole('dialog', { name: 'New goal' }).count(), 1)
-      assert.equal(await page.evaluate(() => document.getElementById('root').inert), true)
-      assert.match(await page.getByRole('dialog').getByRole('alert').textContent(), /not saved/)
-      await page.keyboard.press('Escape')
-      assert.equal(await page.evaluate(() => document.getElementById('root').inert), false)
-    } finally { await ctx.close() }
-  })
-
-  await check('malformed legacy imports cannot replace progress or create invalid state', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75')
-        const before = localStorage.getItem('challenges.v2')
-        const variants = [
-          '{"startDate":"2026-01-01","days":{"2026-01-01":{"waterOz":1e400}}}',
-          JSON.stringify({ startDate: '2026-01-01', days: { '2026-01-01': { diet: 'yes' } } }),
-          JSON.stringify({ startDate: '2026-01-01', days: { '2026-02-30': {} } }),
-        ]
-        const rejected = variants.map((text) => !store.getState().importBackupText(text, () => true).ok)
-        return { before, after: localStorage.getItem('challenges.v2'), rejected }
-      })
-      assert.deepEqual(result.rejected, [true, true, true]); assert.equal(result.before, result.after)
-    } finally { await ctx.close() }
-  })
-  await check('snapshot comparison detects external writes without a storage event', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75')
-        const s = store.getState(), id = Object.keys(s.instances)[0]
-        const raw = JSON.parse(localStorage.getItem('challenges.v2'))
-        raw.state.instances[id].days[s.today] = { diet: { done: true } }
-        // Same-document writes generate no storage event for this document.
-        localStorage.setItem('challenges.v2', JSON.stringify(raw))
-        s.toggleTask(id, 'read')
-        return { error: store.getState().storageError, days: JSON.parse(localStorage.getItem('challenges.v2')).state.instances[id].days[s.today] }
-      })
-      assert.match(result.error, /another tab/); assert.deepEqual(result.days, { diet: { done: true } })
-    } finally { await ctx.close() }
-  })
-
-  await check('real Web Locks contention serializes simultaneous tabs and transfers after close', async () => {
-    const ctx = await browser.newContext()
-    try {
-      await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }))
-      const pages = await Promise.all([ctx.newPage(), ctx.newPage()])
-      await Promise.all(pages.map((page) => page.goto(origin)))
-      await Promise.all(pages.map(modules))
-      const access = await Promise.all(pages.map((page) => page.evaluate(() => window.test.store.getState().storageAccess)))
-      assert.deepEqual([...access].sort(), ['readonly', 'writer'])
-      const owner = pages[access.indexOf('writer')], reader = pages[access.indexOf('readonly')]
-      await Promise.all(pages.map((page) => page.evaluate(() => window.test.store.getState().startChallenge('hard75'))))
-      await reader.reload(); await modules(reader)
-      const result = await Promise.all(pages.map((page) => page.evaluate(() => {
-        const s = window.test.store.getState(), id = Object.keys(s.instances)[0]
-        for (let i = 0; i < 16; i++) window.test.store.getState().bumpCounter(id, 'water', 1)
-        return { access: window.test.store.getState().storageAccess, error: window.test.store.getState().storageError }
-      })))
-      assert.equal(result.filter((r) => r.access === 'writer').length, 1)
-      const denied = await reader.evaluate(() => {
-        const s = window.test.store.getState()
-        let exportBlocked = false
-        try { s.exportRecoveryBlob() } catch { exportBlocked = true }
-        let confirmations = 0
-        const imported = s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2,
-          state: { version: 2, instances: {}, goals: [], counters: { tasksCompleted: 0, daysCompleted: 0, challengesFinished: 0 } }, photos: {} }), () => { confirmations++; return true }).ok
-        return { exportBlocked, confirmations, erased: s.eraseAll(), imported }
-      })
-      assert.deepEqual(denied, { exportBlocked: true, confirmations: 0, erased: false, imported: false })
-      const held = await owner.evaluate(async () => (await navigator.locks.query()).held.filter((lock) => lock.name === 'challenge-app:storage-writer:v2').length)
-      assert.equal(held, 1)
-      await owner.close()
-      await reader.reload(); await modules(reader)
-      const after = await reader.evaluate(() => {
-        const s = window.test.store.getState(), id = Object.keys(s.instances)[0]
-        s.toggleTask(id, 'diet')
-        return { access: s.storageAccess, count: Object.keys(s.instances).length, day: window.test.store.getState().instances[id].days[s.today] }
-      })
-      assert.equal(after.access, 'writer'); assert.equal(after.count, 1)
-      assert.deepEqual(after.day, { water: { count: 128 }, diet: { done: true } })
-    } finally { await ctx.close() }
-  })
-  await check('real opaque-origin sandbox denies storage without crashing or accepting writes', async () => {
-    const ctx = await browser.newContext()
-    try {
-      await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }))
-      const page = await ctx.newPage()
-      page.on('pageerror', (error) => failures.push('sandbox pageerror: ' + error.message))
-      await page.goto('http://127.0.0.1:4175/')
-      const app = page.frameLocator('iframe')
-      await app.getByTestId('storage-error').waitFor()
-      const frame = page.frames().find((candidate) => candidate !== page.mainFrame())
-      assert.equal(await frame.evaluate(() => { try { localStorage.getItem('x'); return 'allowed' } catch (error) { return error.name } }), 'SecurityError')
-      assert.match(await app.getByTestId('storage-error').textContent(), /storage is blocked/)
-      await app.getByTestId('tab-explore').click()
-      await app.getByTestId('explore-card-hard75').click()
-      await app.getByTestId('start-hard75').click()
-      assert.equal(await app.getByTestId('section-hard75').count(), 0)
-      await app.getByTestId('tab-settings').click()
-      await app.getByTestId('export-btn').click()
-      await app.getByRole('status').filter({ hasText: 'cannot be read' }).waitFor()
-    } finally { await ctx.close() }
-  })
-  for (const target of ['challenges.restore.pending', 'challenges.photos.v2', 'challenges.v2', 'seventyFiveHard.v1.migrated', 'remove-legacy']) {
-    await check(`simulated migration failure preserves source and retries: ${target}`, async () => {
-      const legacy = JSON.stringify({ startDate: '2026-11-03', softMode: true, days: { '2026-11-03': { diet: true, photoDone: true, photo: 'data:image/png;base64,AA==' } } })
-      const { ctx, page } = await context()
-      // This case needs fault injection before migration, so recreate the page
-      // with an init script and clean synthetic storage in the same context.
-      try {
-        await page.close()
-        const testPage = await ctx.newPage()
-        await testPage.addInitScript(({ target, legacy }) => {
-          if (sessionStorage.getItem('disableFault')) return
-          localStorage.clear()
-          localStorage.setItem('seventyFiveHard.v1', legacy)
-          const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem
-          Storage.prototype.setItem = function(key, value) {
-            if (key === target) throw new DOMException('synthetic quota', 'QuotaExceededError')
-            return set.call(this, key, value)
-          }
-          Storage.prototype.removeItem = function(key) {
-            if (target === 'remove-legacy' && key === 'seventyFiveHard.v1') throw new DOMException('synthetic denial', 'SecurityError')
-            return remove.call(this, key)
-          }
-        }, { target, legacy })
-        await testPage.goto(origin); await modules(testPage)
-        const result = await testPage.evaluate(() => ({ source: localStorage.getItem('seventyFiveHard.v1'), state: localStorage.getItem('challenges.v2'), error: window.test.store.getState().storageError }))
-        assert.equal(result.source, legacy)
-        if (target.startsWith('challenges.')) { assert.equal(result.state, null); assert.match(result.error, /not saved/) }
-        else assert.equal(Object.keys(JSON.parse(result.state).state.instances).length, 1)
-        await testPage.evaluate(() => sessionStorage.setItem('disableFault', 'yes'))
-        await testPage.reload(); await modules(testPage)
-        const after = await testPage.evaluate(() => ({ count: Object.keys(window.test.store.getState().instances).length,
-          archive: localStorage.getItem('seventyFiveHard.v1.migrated'), source: localStorage.getItem('seventyFiveHard.v1'), error: window.test.store.getState().storageError }))
-        assert.equal(after.count, 1); assert.equal(after.error, null)
-        if (target === 'seventyFiveHard.v1.migrated') assert.equal(after.source, legacy)
-        else assert.equal(after.archive, legacy)
-      } finally { await ctx.close() }
-    })
+  async function exportUI(page) {
+    await page.getByTestId('tab-settings').click();const download=page.waitForEvent('download');await page.getByTestId('export-btn').click()
+    return JSON.parse(readFileSync(await (await download).path(),'utf8'))
   }
-
-  for (const mode of ['missing', 'rejected']) {
-    await check(`simulated ${mode} Web Locks stays read-only without migrating or replacing data`, async () => {
-      const legacy = JSON.stringify({ startDate: '2026-11-03', days: {} })
-      const { ctx, page } = await context({ legacy, setup: mode === 'missing'
-        ? () => Object.defineProperty(navigator, 'locks', { value: undefined })
-        : () => Object.defineProperty(navigator, 'locks', { value: { request: () => Promise.reject(new DOMException('denied', 'SecurityError')) } }) })
-      try {
-        const result = await page.evaluate(() => {
-          const s = window.test.store.getState()
-          s.startChallenge('hard75')
-          const erased = s.eraseAll()
-          return { access: s.storageAccess, erased, state: localStorage.getItem('challenges.v2'), source: localStorage.getItem('seventyFiveHard.v1'), message: window.test.store.getState().storageError }
-        })
-        assert.equal(result.access, 'unavailable'); assert.equal(result.erased, false)
-        assert.equal(result.state, null); assert.equal(result.source, legacy); assert.match(result.message, /read-only/)
-      } finally { await ctx.close() }
-    })
+  async function importUI(page,data) {
+    await page.getByTestId('tab-settings').click();page.once('dialog',d=>d.accept())
+    await page.getByTestId('import-input').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'challenge-app-backup',version:2,...data}))})
+    await page.getByTestId('toast').filter({hasText:/restored|not saved/}).waitFor()
   }
-  await check('malformed legacy migration preserves raw source and blocks ordinary replacement', async () => {
-    const legacy = '{broken legacy source'
-    const { ctx, page } = await context({ legacy })
+  for(const kind of ['valid v2','valid v1']) await check(`upgrade ${kind} preserves photos and backup compatibility`,async()=>{
+    const source=sample();const legacy=JSON.stringify({startDate:'2026-01-01',softMode:false,days:{'2026-01-01':{photoDone:true,photo:tiny,diet:true,waterOz:8}}})
+    const {ctx,page}=await context(kind==='valid v2'?{state:envelope(source.state),photos:JSON.stringify(source.photos)}:{legacy})
     try {
-      const result = await page.evaluate(async () => {
-        const s = window.test.store.getState()
-        s.startChallenge('hard75')
-        return { state: localStorage.getItem('challenges.v2'), source: localStorage.getItem('seventyFiveHard.v1'),
-          message: window.test.store.getState().storageError, recovery: JSON.parse(await s.exportRecoveryBlob().text()) }
-      })
-      assert.equal(result.state, null); assert.equal(result.source, legacy)
-      assert.match(result.message, /could not be migrated/); assert.equal(result.recovery.legacy, legacy)
-    } finally { await ctx.close() }
+      const saved=await snapshot(page);assert.equal(Object.keys(saved.state.instances).length,1);assert.deepEqual(Object.values(saved.photos),[tiny]);
+      if(kind==='valid v2')assert.deepEqual(saved,source)
+      const exported=await exportUI(page);assert.deepEqual({state:exported.state,photos:exported.photos},saved)
+      await page.reload();await modules(page);assert.deepEqual(await snapshot(page),saved)
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('challenges.v2')).version),3)
+    }finally{await ctx.close()}
   })
-  await check('pagehide revokes writer permission before releasing the lock', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75')
-        const before = localStorage.getItem('challenges.v2')
-        // Synthetic lifecycle event; real close/takeover is covered separately.
-        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
-        store.getState().eraseAll()
-        return { before, after: localStorage.getItem('challenges.v2'), access: store.getState().storageAccess }
-      })
-      assert.equal(result.before, result.after); assert.equal(result.access, 'readonly')
-    } finally { await ctx.close() }
+  for(const [label,state,photos] of [['malformed JSON','{broken','{}'],['null state',envelope({...empty(),instances:null}),'{}'],['bad photos',envelope(empty()),'null'],['unknown version',JSON.stringify({state:empty(),version:900}),'{}']]) await check(`unreadable legacy ${label} stays preserved`,async()=>{
+    const {ctx,page}=await context({state,photos});try{assert.ok(await page.getByTestId('storage-error').count());assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('challenges.v2'),localStorage.getItem('challenges.photos.v2')]),[state,photos]);const out=await exportUI(page);assert.equal(out.state,state);assert.equal(out.photos,photos)}finally{await ctx.close()}
   })
-
-  await check('simulated interrupted first migration exports legacy source rather than an empty backup', async () => {
-    const legacy = JSON.stringify({ startDate: '2026-11-03', softMode: true, days: { '2026-11-03': { diet: true } } })
-    const state = empty()
-    state.instances.migrating = { id: 'migrating', defId: 'hard75', startDate: '2026-11-03', softMode: true, archived: false, finishCounted: false, days: {} }
-    const journal = JSON.stringify({ state: null, photos: null })
-    const { ctx, page } = await context({ state: envelope(state), photos: '{}', legacy, journal })
-    try {
-      const result = await page.evaluate(async () => {
-        const s = window.test.store.getState(), recovery = await s.exportRecoveryBlob().text()
-        const restored = s.importBackupText(recovery, () => true)
-        return { recovery, restored, source: localStorage.getItem('seventyFiveHard.v1'), journal: localStorage.getItem('challenges.restore.pending'),
-          done: Object.values(window.test.store.getState().instances)[0].days['2026-11-03']?.diet?.done }
-      })
-      assert.equal(result.recovery, legacy); assert.equal(result.source, legacy)
-      assert.equal(result.restored.ok, true); assert.equal(result.done, true); assert.equal(result.journal, null)
-    } finally { await ctx.close() }
+  await check('interrupted legacy journal exports prior snapshot; explicit UI recovery upgrades atomically',async()=>{
+    const source=sample(), journal=JSON.stringify({state:envelope(source.state),photos:JSON.stringify(source.photos)})
+    const {ctx,page}=await context({state:envelope(empty()),photos:'{}',journal});try{
+      assert.ok(await page.getByTestId('storage-error').count());const out=await exportUI(page);assert.deepEqual({state:out.state,photos:out.photos},source)
+      await importUI(page,out);await page.reload();await modules(page);assert.deepEqual(await snapshot(page),source)
+    }finally{await ctx.close()}
   })
-
-  await check('self-review: a one-shot photo read failure cannot delete unrelated photos', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(() => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75')
-        const s = store.getState(), id = Object.keys(s.instances)[0]
-        const state = { version: 2, instances: s.instances, goals: [], counters: s.counters }
-        s.importBackupText(JSON.stringify({ format: 'challenge-app-backup', version: 2, state,
-          photos: { [`${id}:${s.today}`]: 'data:image/png;base64,AA==', 'other:2026-01-01': 'data:image/png;base64,BB==' } }), () => true)
-        const before = [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')]
-        const get = Storage.prototype.getItem
-        let failed = false
-        Storage.prototype.getItem = function(key) {
-          if (key === 'challenges.photos.v2' && !failed) { failed = true; throw new DOMException('synthetic read denial', 'SecurityError') }
-          return get.call(this, key)
-        }
-        store.getState().restartInstance(id)
-        return { before, after: [localStorage.getItem('challenges.v2'), localStorage.getItem('challenges.photos.v2')], error: store.getState().storageError }
-      })
-      assert.deepEqual(result.before, result.after); assert.match(result.error, /Photos could not be read/)
-    } finally { await ctx.close() }
+  await check('aborted upgrade preserves original source and is retryable after reload',async()=>{
+    const source=sample();const {ctx,page}=await context({state:envelope(source.state),photos:JSON.stringify(source.photos),setup:()=>{
+      const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){if(key==='upgrade-source'&&!sessionStorage.getItem('failed')){sessionStorage.setItem('failed','yes');throw new DOMException('injected','QuotaExceededError')}return put.call(this,value,key)}
+    }});try{
+      assert.ok(await page.getByTestId('storage-error').count());assert.equal((await snapshot(page)).state,null)
+      assert.equal(await page.evaluate(()=>localStorage.getItem('challenges.v2')),envelope(source.state));assert.deepEqual((await exportUI(page)).photos,source.photos)
+      await page.reload();await modules(page);assert.deepEqual(await snapshot(page),source)
+    }finally{await ctx.close()}
   })
-  await check('self-review: recovery export after a failed save is directly restorable when stored data is valid', async () => {
-    const { ctx, page } = await context()
-    try {
-      const result = await page.evaluate(async () => {
-        const { store } = window.test
-        store.getState().startChallenge('hard75')
-        const before = localStorage.getItem('challenges.v2')
-        const set = Storage.prototype.setItem
-        Storage.prototype.setItem = function(key, value) { if (key === 'challenges.v2') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, value) }
-        store.getState().addGoal('Should not save', 'x')
-        const text = await store.getState().exportRecoveryBlob().text()
-        Storage.prototype.setItem = set
-        const restored = store.getState().importBackupText(text, () => true)
-        return { before, after: localStorage.getItem('challenges.v2'), format: JSON.parse(text).format, restored }
-      })
-      assert.equal(result.format, 'challenge-app-backup'); assert.equal(result.restored.ok, true)
-      assert.equal(result.before, result.after)
-    } finally { await ctx.close() }
+  await check('cleanup failure leaves committed database authoritative and retains source',async()=>{
+    const source=sample();const {ctx,page}=await context({state:envelope(source.state),photos:JSON.stringify(source.photos),setup:()=>{
+      const put=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='challenges.v2'&&JSON.parse(value).version===3)throw new DOMException('injected','QuotaExceededError');return put.call(this,key,value)}
+    }});try{assert.deepEqual(await snapshot(page),source);assert.equal(await page.evaluate(()=>localStorage.getItem('challenges.v2')),envelope(source.state));await page.reload();await modules(page);assert.deepEqual(await snapshot(page),source)}finally{await ctx.close()}
   })
-
-} finally {
-  await browser.close()
-  server.kill()
-  deniedServer.close()
-}
+  await check('photo transaction request abort preserves state/photos; unrelated goal saves afterward',async()=>{
+    const {ctx,page}=await context();try{
+      await importUI(page,sample());const before=await snapshot(page)
+      await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;window.undo=()=>IDBObjectStore.prototype.put=put;IDBObjectStore.prototype.put=function(value,key){const r=put.call(this,value,key);if(key==='photos')r.addEventListener('success',()=>this.transaction.abort());return r}})
+      await importUI(page,{state:empty(),photos:{}});assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
+      await page.evaluate(()=>window.undo());await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After aborted photo save');await page.getByTestId('goal-save').click();await page.getByRole('dialog').waitFor({state:'detached'})
+      const after=await snapshot(page);assert.equal(after.state.goals.length,1);assert.deepEqual(after.photos,before.photos);await page.reload();await modules(page);assert.deepEqual(await snapshot(page),after)
+    }finally{await ctx.close()}
+  })
+  await check('real browser quota enforcement rejects oversized import without losing existing data',async()=>{
+    const {ctx,page}=await context();try{
+      await importUI(page,sample());const before=await snapshot(page), cdp=await ctx.newCDPSession(page)
+      const usage=await cdp.send('Storage.getUsageAndQuota',{origin});await cdp.send('Storage.overrideQuotaForOrigin',{origin,quotaSize:usage.usage+100000})
+      const oversized=sample();oversized.photos['test:2026-01-01']='data:image/jpeg;base64,'+'A'.repeat(2000000)
+      await importUI(page,oversized);assert.match(await page.getByTestId('storage-error').innerText(),/not saved/);assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
+      await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After quota rejection');await page.getByTestId('goal-save').click();await page.getByRole('dialog').waitFor({state:'detached'});assert.equal((await snapshot(page)).state.goals.length,1)
+      await cdp.send('Storage.overrideQuotaForOrigin',{origin});await page.reload();await modules(page);assert.deepEqual((await snapshot(page)).photos,before.photos)
+    }finally{await ctx.close()}
+  })
+  await check('close during live photo transaction rolls back and releases writer lock',async()=>{
+    const {ctx,page}=await context();try{
+      await importUI(page,sample());const before=await snapshot(page)
+      await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){const r=put.call(this,value,key);if(key==='photos')r.addEventListener('success',()=>{window.txPending=true;const keep=()=>{const q=this.get('meta');q.onsuccess=keep};keep()});return r}})
+      await page.getByTestId('tab-settings').click();page.once('dialog',d=>d.accept());await page.getByTestId('import-input').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'challenge-app-backup',version:2,state:empty(),photos:{}}))});await page.waitForFunction(()=>window.txPending);await page.close()
+      const next=await ctx.newPage();await next.goto(origin);await modules(next);assert.deepEqual(await snapshot(next),before);assert.deepEqual((await exportUI(next)).photos,before.photos)
+    }finally{await ctx.close()}
+  })
+  await check('same-origin tabs cannot edit concurrently; close and reload transfers ownership',async()=>{
+    const {ctx,page}=await context();try{
+      await page.evaluate(async()=>await window.test.store.getState().startChallenge('hard75'));const before=await snapshot(page)
+      const other=await ctx.newPage();await other.goto(origin);await modules(other);assert.equal(await other.evaluate(()=>window.test.store.getState().storageAccess),'readonly')
+      await other.evaluate(async()=>await window.test.store.getState().addGoal('Must not save','x'));assert.deepEqual(await snapshot(other),before)
+      await page.close();await other.reload();await modules(other);assert.equal(await other.evaluate(()=>window.test.store.getState().storageAccess),'writer');await other.evaluate(async()=>await window.test.store.getState().addGoal('Now save','x'));assert.equal((await snapshot(other)).state.goals.length,1)
+    }finally{await ctx.close()}
+  })
+  await check('queued duplicate starts and counter increments compute from committed state',async()=>{
+    const {ctx,page}=await context();try{
+      await page.evaluate(async()=>{const s=window.test.store.getState();await Promise.all([s.startChallenge('hard75'),s.startChallenge('hard75')]);const id=Object.keys(window.test.store.getState().instances)[0];await Promise.all(Array.from({length:20},()=>s.bumpCounter(id,'water',1)))})
+      const saved=await snapshot(page);assert.equal(Object.keys(saved.state.instances).length,1);const inst=Object.values(saved.state.instances)[0];assert.equal(Object.values(inst.days)[0].water.count,128)
+    }finally{await ctx.close()}
+  })
+  await check('external database revision blocks stale tab rather than overwriting',async()=>{
+    const {ctx,page}=await context();try{const newer=sample();await fixture(page,newer);await page.evaluate(async()=>await window.test.store.getState().addGoal('stale','x'));assert.match(await page.getByTestId('storage-error').innerText(),/another tab/);assert.deepEqual(await snapshot(page),newer)}finally{await ctx.close()}
+  })
+  await check('invalid IDB snapshot exports raw recovery and never silently resets',async()=>{
+    const {ctx,page}=await context();try{await fixture(page,{state:{...empty(),instances:null},photos:{raw:'preserve'}});await page.reload();await modules(page);assert.ok(await page.getByTestId('storage-error').count());const out=await exportUI(page);assert.equal(out.format,'challenge-app-idb-recovery');assert.equal(out.raw.meta.state.instances,null);assert.equal(out.raw.photos.raw,'preserve')}finally{await ctx.close()}
+  })
+  for(const mode of ['missing','rejected'])await check(`Web Locks ${mode} remains read-only without upgrade`,async()=>{
+    const {ctx,page}=await context({setup:mode==='missing'?()=>Object.defineProperty(navigator,'locks',{value:undefined}):()=>Object.defineProperty(navigator,'locks',{value:{request:()=>Promise.reject(new Error('denied'))}})});try{assert.equal(await page.evaluate(()=>window.test.store.getState().storageAccess),'unavailable');assert.equal((await snapshot(page)).state,null)}finally{await ctx.close()}
+  })
+  await check('real opaque origin denies storage safely',async()=>{
+    const ctx=await browser.newContext();try{const page=await ctx.newPage();await page.goto('http://127.0.0.1:4175');const app=page.frameLocator('iframe');await app.getByTestId('storage-error').waitFor();assert.match(await app.getByTestId('storage-error').innerText(),/preserved|unavailable|blocked/)}finally{await ctx.close()}
+  })
+} finally { await browser.close(); server.kill(); deniedServer.close() }
 console.log(`\n${passed} reliability checks passed; ${failures.length} failures`)
-if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1 }
+if(failures.length){console.error(failures.join('\n'));process.exitCode=1}

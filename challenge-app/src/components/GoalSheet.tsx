@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import type { Goal } from '../lib/types'
 import { useAppStore } from '../store/useAppStore'
 import { Sheet } from './Sheet'
@@ -17,6 +17,8 @@ export function GoalSheet({ open, editing, onClose }: Props) {
   const updateGoal = useAppStore((s) => s.updateGoal)
   const deleteGoal = useAppStore((s) => s.deleteGoal)
 
+  const saving = useRef(false)
+  const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
   const [emoji, setEmoji] = useState(EMOJIS[0])
 
@@ -28,10 +30,14 @@ export function GoalSheet({ open, editing, onClose }: Props) {
   }, [open, editing])
 
   const save = async () => {
-    if (!name.trim()) return
-    const saved = editing ? await updateGoal(editing.id, { name: name.trim(), emoji }) : await addGoal(name, emoji)
-    if (saved) onClose()
+    if (!name.trim() || saving.current) return
+    saving.current = true; setBusy(true)
+    try {
+      const saved = editing ? await updateGoal(editing.id, { name: name.trim(), emoji }) : await addGoal(name, emoji)
+      if (saved) onClose()
+    } finally { saving.current = false; setBusy(false) }
   }
+
 
   return (
     <Sheet open={open} onClose={onClose} title={editing ? 'Edit goal' : 'New goal'} testid="goal-sheet">
@@ -71,7 +77,7 @@ export function GoalSheet({ open, editing, onClose }: Props) {
       <div className="mt-5 flex gap-2">
         <button
           onClick={save}
-          disabled={!name.trim()}
+          disabled={!name.trim() || busy}
           className="accent-chip flex-1 rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-40"
           data-testid="goal-save"
         >

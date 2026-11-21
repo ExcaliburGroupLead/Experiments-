@@ -16,6 +16,7 @@ const screenVariants = {
 }
 
 export default function App() {
+  const storageSaving = useAppStore((s) => s.storageSaving)
   const storageError = useAppStore((s) => s.storageError)
   const route = useAppStore((s) => s.route)
   const refreshToday = useAppStore((s) => s.refreshToday)
@@ -48,6 +49,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="ambient" aria-hidden />
       <main className="mx-auto min-h-dvh w-full max-w-md px-4 pb-32 pt-4">
+        {storageSaving && <p role="status" className="mb-2 text-sm text-mute">Saving progress…</p>}
         {storageError && <div role="alert" className="mb-4 rounded-xl border border-bad/50 bg-black/80 p-4 text-sm" data-testid="storage-error">
           <p>{storageError}</p>
           <button className="mt-2 underline" onClick={() => useAppStore.getState().navigate({ tab: 'settings' })}>Open Settings</button>

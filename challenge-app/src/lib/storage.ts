@@ -1,127 +1,143 @@
-import type { AppStateV2 } from './types'
-import { emptyState } from './types'
-import { buildBackup, parseBackup } from './backup'
+import { buildBackup, convertV1, parseBackup } from './backup'
+import { emptyState, type AppStateV2 } from './types'
+import { openStorage as openLegacy, STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY } from './legacyStorage'
+import { replacePhotoView } from './photoStore'
+export { STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY }
+export const DATABASE = 'challenge-tracker'
+export const OBJECT_STORE = 'snapshots'
+type Photos = Record<string, string>
+type Meta = { revision: number; state: AppStateV2 }
+type Writer = { readonly canWrite: boolean; readonly message: string | null }
 
-export const STATE_KEY = 'challenges.v2'
-export const PHOTO_KEY = 'challenges.photos.v2'
-export const JOURNAL_KEY = 'challenges.restore.pending'
-export const LEGACY_KEY = 'seventyFiveHard.v1'
-type RawSnapshot = { state: string | null; photos: string | null }
-
-function read(): RawSnapshot {
-  return { state: localStorage.getItem(STATE_KEY), photos: localStorage.getItem(PHOTO_KEY) }
-}
-function decode(raw: RawSnapshot): AppStateV2 {
-  const envelope = raw.state === null ? { state: emptyState(), version: 2 } : JSON.parse(raw.state)
-  if (envelope.version !== 2) throw new Error('Unsupported storage version')
-  const parsed = parseBackup(JSON.stringify(buildBackup(envelope.state, JSON.parse(raw.photos ?? '{}'))))
-  if (parsed.kind !== 'v2') throw new Error('Invalid storage')
-  return parsed.state
-}
-function put(key: string, value: string | null) {
-  if (value === null) localStorage.removeItem(key)
-  else localStorage.setItem(key, value)
-}
-
-/** One tab's last known snapshot. Never silently replace unreadable or newer data. */
-export function openStorage(writer: { readonly canWrite: boolean; readonly message: string | null }) {
-  let expected: RawSnapshot = { state: null, photos: null }
-  let state = emptyState()
-  let error: string | null = null
-  try {
-    expected = read()
-    state = decode(expected)
-    if (localStorage.getItem(JOURNAL_KEY)) {
-      error = 'An interrupted save needs recovery. Export recovery data in Settings before importing a backup.'
+function connect(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DATABASE, 1)
+    request.onupgradeneeded = () => request.result.createObjectStore(OBJECT_STORE)
+    request.onerror = () => reject(request.error)
+    request.onblocked = () => reject(new Error('Close older tabs and reload to open storage.'))
+    request.onsuccess = () => {
+      const db = request.result
+      db.onversionchange = () => db.close()
+      resolve(db)
     }
-  } catch (cause) {
-    error = cause instanceof DOMException && cause.name === 'SecurityError'
-      ? 'Browser storage is blocked. No stored data has been changed. Enable storage for this site, then reload.'
-      : 'Saved data could not be read. It has been preserved. Export recovery data in Settings before importing a backup.'
-  }
+  })
+}
+function read(db: IDBDatabase): Promise<{ meta: Meta | undefined; photos: Photos }> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(OBJECT_STORE, 'readonly'), store = tx.objectStore(OBJECT_STORE)
+    const meta = store.get('meta'), photos = store.get('photos')
+    tx.oncomplete = () => resolve({ meta: meta.result, photos: photos.result ?? {} })
+    tx.onabort = () => reject(tx.error ?? new Error('Read aborted'))
+  })
+}
+function validate(state: AppStateV2, photos: Photos) {
+  const backup = parseBackup(JSON.stringify(buildBackup(state, photos)))
+  if (backup.kind !== 'v2') throw new Error('Invalid saved data')
+  return backup.state
+}
 
+/** Atomically commits metadata and photos. UI/cache advance only on complete.
+ * Strict durability is a browser hint, not a guarantee against hardware loss.
+ * Source: https://www.w3.org/TR/IndexedDB/#transaction-concept */
+export async function openStorage(writer: Writer) {
+  const legacy = openLegacy(writer)
+  let state = emptyState(), photos: Photos = {}, revision: number | undefined
+  let db: IDBDatabase | undefined, error: string | null = null, blocked = false
+  let raw: unknown = null
+  let validSnapshot = false
+  const cleanupLegacy = () => {
+    // Only after IDB commit: old app versions must not silently edit stale data.
+    // A failed cleanup is harmless to IDB and retried on the next writer boot.
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify({ version: 3, storage: 'IndexedDB:challenge-tracker' }))
+      for (const key of [PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY, LEGACY_KEY + '.migrated']) localStorage.removeItem(key)
+    } catch { /* original bytes remain; committed database is authoritative */ }
+  }
+  const commit = async (next: AppStateV2, nextPhotos?: Photos, replace = false): Promise<boolean> => {
+    if (!writer.canWrite || !db || (blocked && !replace)) return false
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db!.transaction(OBJECT_STORE, 'readwrite', { durability: 'strict' })
+        const store = tx.objectStore(OBJECT_STORE)
+        let conflict = false
+        const abort = () => { try { tx.abort() } catch { /* already complete */ } }
+        window.addEventListener('pagehide', abort)
+        const finish = () => window.removeEventListener('pagehide', abort)
+        tx.oncomplete = () => { finish(); resolve() }
+        tx.onabort = () => { finish(); reject(conflict ? new Error('Progress changed in another tab. Reload before editing.') : tx.error ?? new Error('Save interrupted')) }
+        const current = store.get('meta')
+        current.onsuccess = () => {
+          if (!writer.canWrite || current.result?.revision !== revision) { conflict = true; abort(); return }
+          store.put({ revision: (revision ?? 0) + 1, state: next }, 'meta')
+          if (nextPhotos !== undefined) store.put(nextPhotos, 'photos')
+          // Preserve pre-upgrade exact source bytes durably, without consuming
+          // localStorage quota. This transaction is the upgrade commit point.
+          if (revision === undefined) {
+            const source = Object.fromEntries([STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY, LEGACY_KEY + '.migrated'].map(key => [key, localStorage.getItem(key)]))
+            store.put(source, 'upgrade-source')
+          }
+        }
+      })
+      revision = (revision ?? 0) + 1
+      state = next
+      validSnapshot = true
+      if (nextPhotos !== undefined) photos = nextPhotos
+      replacePhotoView(photos)
+      error = null; blocked = false
+      cleanupLegacy()
+      return true
+    } catch (cause) {
+      // Quota/transaction failures do not poison unrelated future writes.
+      // IndexedDB abort preserves the complete previous snapshot automatically.
+      error = cause instanceof Error && cause.message.includes('another tab') ? cause.message
+        : 'Changes were not saved. Browser storage may be full or unavailable. Your previous progress is intact; export a backup and retry.'
+      if (error.includes('another tab')) blocked = true
+      return false
+    }
+  }
+  try {
+    db = await connect()
+    const saved = await read(db); raw = saved
+    if (saved.meta) {
+      revision = saved.meta.revision
+      state = validate(saved.meta.state, saved.photos); photos = saved.photos
+      validSnapshot = true
+      if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid revision')
+      if (writer.canWrite) cleanupLegacy()
+    } else {
+      state = legacy.state
+      if (legacy.error && writer.canWrite) throw new Error(legacy.error)
+      photos = JSON.parse(localStorage.getItem(PHOTO_KEY) ?? '{}')
+      const v1 = localStorage.getItem(LEGACY_KEY)
+      if (!localStorage.getItem(STATE_KEY) && v1) {
+        const parsed = parseBackup(v1)
+        if (parsed.kind !== 'v1') throw new Error('Invalid legacy data')
+        if (parsed.v1.startDate) {
+          const converted = convertV1(parsed.v1)
+          state = { ...emptyState(), instances: { [converted.instance.id]: converted.instance }, counters: { tasksCompleted: converted.tasksCompleted, daysCompleted: converted.daysCompleted, challengesFinished: 0 } }
+          photos = converted.photos
+        }
+      }
+      validate(state, photos)
+      if (writer.canWrite && !await commit(state, photos)) blocked = true
+    }
+  } catch {
+    blocked = true
+    error = 'Saved data could not be opened or needs recovery. It has been preserved. Export recovery data in Settings before restoring a backup.'
+  }
+  replacePhotoView(photos)
   return {
     get state() { return state },
     get error() { return error ?? writer.message },
-    block(message: string) { error = message },
-    changed(): boolean {
-      try {
-        const current = read()
-        return current.state !== expected.state || current.photos !== expected.photos || !!localStorage.getItem(JOURNAL_KEY)
-      } catch { return true }
-    },
-    commit(next: AppStateV2, photos?: Record<string, string>, replace = false): boolean {
-      if (!writer.canWrite || (error && !replace)) return false
-      let before: RawSnapshot
-      let journaled = false
-      try {
-        before = read()
-        const priorJournal = localStorage.getItem(JOURNAL_KEY)
-        if (!replace && (before.state !== expected.state || before.photos !== expected.photos || localStorage.getItem(JOURNAL_KEY))) {
-          error = 'Progress changed in another tab. Reload this tab before making changes.'
-          return false
-        }
-        const after = { state: JSON.stringify({ state: next, version: 2 }),
-          photos: photos === undefined ? before.photos : JSON.stringify(photos) }
-        // Two-key changes need a durable pre-save snapshot. Startup never
-        // automatically rolls it back: the owner can export and restore it.
-        if (after.photos !== before.photos) {
-          // Keep an earlier interrupted transaction's recovery source intact
-          // until an explicit replacement succeeds, including across crashes.
-          if (!priorJournal) {
-            localStorage.setItem(JOURNAL_KEY, JSON.stringify(before))
-            journaled = true
-          }
-        }
-        try {
-          if (after.photos !== before.photos) put(PHOTO_KEY, after.photos)
-          if (after.state !== before.state) put(STATE_KEY, after.state)
-          if (journaled || replace) localStorage.removeItem(JOURNAL_KEY)
-        } catch (cause) {
-          // A failed setItem leaves that key unchanged. Restore only keys that
-          // did change; preserve the journal if rollback itself is unavailable.
-          if (localStorage.getItem(STATE_KEY) !== before.state) put(STATE_KEY, before.state)
-          if (localStorage.getItem(PHOTO_KEY) !== before.photos) put(PHOTO_KEY, before.photos)
-          if (journaled) localStorage.removeItem(JOURNAL_KEY)
-          throw cause
-        }
-        expected = after
-        state = next
-        error = null
-        return true
-      } catch {
-        error = 'Changes were not saved. Storage may be full or unavailable. Export recovery data in Settings, then reload or restore a backup.'
-        return false
-      }
-    },
+    block(message: string) { error = message; blocked = true },
+    commit,
+    close() { db?.close() },
     recoveryBlob(): Blob {
-      const raw = read()
-      const pending = localStorage.getItem(JOURNAL_KEY)
-      const legacy = localStorage.getItem(LEGACY_KEY)
-      const legacyArchive = localStorage.getItem(LEGACY_KEY + '.migrated')
-      // A failed first migration can be retried through the normal import UI.
-      if (raw.state === null && legacy) {
-        try {
-          if (parseBackup(legacy).kind === 'v1') return new Blob([legacy], { type: 'application/json' })
-        } catch { /* preserve malformed legacy bytes in the raw bundle below */ }
+      if (revision !== undefined) {
+        if (!validSnapshot) return new Blob([JSON.stringify({ format: 'challenge-app-idb-recovery', raw })], { type: 'application/json' })
+        return new Blob([JSON.stringify(buildBackup(state, photos), null, 2)], { type: 'application/json' })
       }
-      if (pending) {
-        try {
-          const previous = JSON.parse(pending) as RawSnapshot
-          // An interrupted first migration has no prior v2 state. Its source
-          // is the legacy backup, not an empty challenge-app backup.
-          if (previous.state === null && legacy && parseBackup(legacy).kind === 'v1') {
-            return new Blob([legacy], { type: 'application/json' })
-          }
-          return new Blob([JSON.stringify(buildBackup(decode(previous), JSON.parse(previous.photos ?? '{}')), null, 2)], { type: 'application/json' })
-        } catch { /* retain every original byte in a raw recovery bundle */ }
-      }
-      if (!pending && raw.state !== null) {
-        try {
-          return new Blob([JSON.stringify(buildBackup(decode(raw), JSON.parse(raw.photos ?? '{}')), null, 2)], { type: 'application/json' })
-        } catch { /* unreadable snapshots still require an exact raw export */ }
-      }
-      return new Blob([JSON.stringify({ format: 'challenge-app-recovery', ...raw, pending, legacy, legacyArchive }, null, 2)], { type: 'application/json' })
+      return legacy.recoveryBlob()
     },
   }
 }

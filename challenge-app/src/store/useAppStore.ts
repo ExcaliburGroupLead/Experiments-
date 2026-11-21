@@ -7,21 +7,19 @@ import { completedCount, isDayComplete, isFinished, restUsedInWeek } from '../li
 import { isTaskSatisfied } from '../lib/logic'
 import { buildBackup, convertV1, parseBackup } from '../lib/backup'
 import { allPhotos, photoKey } from '../lib/photoStore'
-import { openStorage, STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY } from '../lib/storage'
+import { openStorage } from '../lib/storage'
 import { createWriterLease, type StorageAccess } from '../lib/writerLock'
 import { downscaleToDataUrl } from '../lib/image'
 
 export type Route = { tab: 'today' | 'explore' | 'settings' } | { tab: 'challenge'; instanceId: string }
 
-const STORAGE_KEY = 'challenges.v2'
-const V1_KEY = LEGACY_KEY
 
 interface AppStore extends AppStateV2 {
   // ephemeral (not persisted)
   today: string
   storageError: string | null
   storageAccess: StorageAccess
-  exportRecoveryBlob: () => Blob
+  exportRecoveryBlob: () => Promise<Blob>
   route: Route
   toast: { id: number; msg: string } | null
   /** instanceId whose today just flipped to complete — confetti trigger */
@@ -42,87 +40,51 @@ interface AppStore extends AppStateV2 {
   archiveInstance: (instanceId: string) => void
   deleteInstance: (instanceId: string) => void
 
-  addGoal: (name: string, emoji: string) => boolean
-  updateGoal: (id: string, patch: Partial<Pick<Goal, 'name' | 'emoji'>>) => boolean
-  deleteGoal: (id: string) => boolean
+  addGoal: (name: string, emoji: string) => Promise<boolean>
+  updateGoal: (id: string, patch: Partial<Pick<Goal, 'name' | 'emoji'>>) => Promise<boolean>
+  deleteGoal: (id: string) => Promise<boolean>
   toggleGoal: (id: string) => void
 
-  importBackupText: (text: string, confirmReplace: (msg: string) => boolean) => { ok: boolean; msg: string }
-  exportBackupBlob: () => Blob
-  eraseAll: () => boolean
+  importBackupText: (text: string, confirmReplace: (msg: string) => boolean) => Promise<{ ok: boolean; msg: string }>
+  exportBackupBlob: () => Promise<Blob>
+  eraseAll: () => Promise<boolean>
   reconcile: () => void
 }
-
-/* ------------------------------------------------------------------ */
-/* Migration runs only while holding the writer lease. The source remains */
-/* intact until both v2 storage and the legacy archive are durable.       */
-/* ------------------------------------------------------------------ */
-function migrateV1IfPresent(storage: ReturnType<typeof openStorage>): string | null {
-  if (storage.error) return null
-  try {
-    if (localStorage.getItem(STORAGE_KEY)) return null
-    const raw = localStorage.getItem(V1_KEY)
-    if (!raw) return null
-    const parsed = parseBackup(raw)
-    if (parsed.kind !== 'v1') throw new Error('Invalid legacy state')
-    if (!parsed.v1.startDate) return null
-    const conv = convertV1(parsed.v1)
-    const state = emptyState()
-    state.instances[conv.instance.id] = conv.instance
-    state.counters.tasksCompleted = conv.tasksCompleted
-    state.counters.daysCompleted = conv.daysCompleted
-    if (!storage.commit(state, { ...allPhotos(), ...conv.photos })) return null
-    try {
-      localStorage.setItem(V1_KEY + '.migrated', raw)
-      localStorage.removeItem(V1_KEY)
-    } catch {
-      return 'Progress migrated. The original legacy data was retained because its archive could not be finalized.'
-    }
-  } catch {
-    storage.block('Legacy progress could not be migrated. It has been preserved. Export recovery data in Settings before importing a backup.')
-  }
-  return null
-}
-
-/* ------------------------------------------------------------------ */
 
 let toastSeq = 1
 
 export const useAppStore = create<AppStore>()(
     (rawSet, get) => {
+      let storage: Awaited<ReturnType<typeof openStorage>> | undefined
+      let generation = 0
       const lease = createWriterLease(() => {
-        // The lease may be acquired after another tab has finished writing.
-        // Hydrate again under ownership before allowing any mutation/migration.
-        storage = openStorage(lease)
-        const notice = lease.canWrite ? migrateV1IfPresent(storage) : null
-        rawSet({ ...storage.state, storageAccess: lease.access, storageError: storage.error,
-          ...(notice ? { toast: { id: toastSeq++, msg: notice } } : {}) })
-        if (lease.canWrite && !storage.error) get().reconcile()
+        const currentGeneration = ++generation
+        rawSet({ storageAccess: 'opening', storageError: 'Opening local storage. Please wait before making changes.' })
+        void openStorage(lease).then((opened) => {
+          if (currentGeneration !== generation) { opened.close(); return }
+          storage?.close(); storage = opened
+          rawSet({ ...opened.state, storageAccess: lease.access, storageError: opened.error })
+          if (lease.canWrite && !opened.error) void get().reconcile()
+        })
       })
-      let storage = openStorage(lease)
       const persisted = (s: AppStateV2): AppStateV2 => ({
         version: s.version, instances: s.instances, goals: s.goals, counters: s.counters,
       })
-      const set = (patch: Partial<AppStore>, photos?: Record<string, string>, replace = false): boolean => {
+      const set = async (patch: Partial<AppStore>, photos?: Record<string, string>, replace = false): Promise<boolean> => {
         const current = get()
         const next = { ...current, ...patch }
         const dataChanged = ['instances', 'goals', 'counters', 'version'].some((key) => key in patch)
-        if ((dataChanged || photos !== undefined) && !storage.commit(persisted(next), photos, replace)) {
-          rawSet({ storageError: storage.error, toast: { id: toastSeq++, msg: storage.error! } })
+        if ((dataChanged || photos !== undefined) && (!storage || !await storage.commit(persisted(next), photos, replace))) {
+          rawSet({ storageError: storage?.error ?? lease.message, toast: { id: toastSeq++, msg: storage?.error ?? lease.message ?? "Storage unavailable" } })
           return false
         }
         rawSet({ ...patch, ...(dataChanged ? { storageError: null } : {}) })
         return true
       }
-      window.addEventListener('storage', (event) => {
-        if ([STATE_KEY, PHOTO_KEY, JOURNAL_KEY, null].includes(event.key) && storage.changed()) {
-          rawSet({ storageError: 'Progress changed in another tab. Reload this tab before making changes.' })
-        }
-      })
       const readPhotos = () => {
         try { return allPhotos() } catch {
-          storage.block('Photos could not be read. No progress was changed. Export recovery data in Settings, then reload.')
-          rawSet({ storageError: storage.error, toast: { id: toastSeq++, msg: storage.error! } })
+          storage?.block('Photos could not be read. No progress was changed. Export recovery data in Settings, then reload.')
+          rawSet({ storageError: storage?.error ?? lease.message, toast: { id: toastSeq++, msg: storage?.error ?? lease.message ?? "Storage unavailable" } })
           return null
         }
       }
@@ -133,7 +95,7 @@ export const useAppStore = create<AppStore>()(
       }
       /** Apply a mutation to today's TaskState for one task, with counter and
        *  celebration bookkeeping (before/after satisfaction diffs). */
-      const mutateToday = (
+      const mutateToday = async (
         instanceId: string,
         taskId: string,
         fn: (prev: TaskState) => TaskState,
@@ -162,7 +124,7 @@ export const useAppStore = create<AppStore>()(
           days: { ...inst.days, [dateKey]: nextRec },
         }
 
-        set({
+        return set({
           instances: { ...s.instances, [instanceId]: nextInst },
           counters: {
             ...s.counters,
@@ -173,15 +135,16 @@ export const useAppStore = create<AppStore>()(
         }, photos)
       }
 
-      const restore = (state: AppStateV2, photos: Record<string, string>): boolean =>
+      const restore = (state: AppStateV2, photos: Record<string, string>): Promise<boolean> =>
         set({ ...state, route: { tab: 'today' }, celebrating: null }, photos, true)
 
-      return {
-        ...storage.state,
-        storageError: storage.error,
-        storageAccess: lease.access,
-        exportRecoveryBlob: () => {
+      const actions: AppStore = {
+        ...emptyState(),
+        storageError: "Opening local storage. Please wait before making changes.",
+        storageAccess: 'opening',
+        exportRecoveryBlob: async () => {
           if (lease.access === 'opening' || lease.access === 'readonly') throw new Error('Close the editing tab and reload before exporting.')
+          if (!storage) throw new Error("Storage is opening")
           return storage.recoveryBlob()
         },
         today: todayKey(),
@@ -198,7 +161,7 @@ export const useAppStore = create<AppStore>()(
         showToast: (msg) => set({ toast: { id: toastSeq++, msg } }),
         clearCelebrating: () => set({ celebrating: null }),
 
-        startChallenge: (defId) => {
+        startChallenge: async (defId) => {
           const s = currentState()
           const def = defById(defId)
           if (!def) return
@@ -216,26 +179,26 @@ export const useAppStore = create<AppStore>()(
             finishCounted: false,
             days: {},
           }
-          if (!set({ instances: { ...s.instances, [inst.id]: inst }, route: { tab: 'today' } })) return
+          if (!await set({ instances: { ...s.instances, [inst.id]: inst }, route: { tab: 'today' } })) return
           s.showToast(`${def.name} started — Day 1 is today`)
         },
 
-        toggleTask: (instanceId, taskId) =>
-          mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: !prev.done })),
+        toggleTask: async (instanceId, taskId) =>
+          await mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: !prev.done })),
 
-        bumpCounter: (instanceId, taskId, dir) => {
+        bumpCounter: async (instanceId, taskId, dir) => {
           const inst = get().instances[instanceId]
           const def = inst && defById(inst.defId)
           const task = def?.tasks.find((t) => t.id === taskId)
           if (!task || task.type !== 'counter') return
-          mutateToday(instanceId, taskId, (prev) => {
+          await mutateToday(instanceId, taskId, (prev) => {
             const raw = (prev.count ?? 0) + dir * task.step
             const clamped = Math.min(task.target, Math.max(0, raw))
             return { ...prev, count: Math.round(clamped * 100) / 100 }
           })
         },
 
-        toggleRest: (instanceId, taskId) => {
+        toggleRest: async (instanceId, taskId) => {
           const s = currentState()
           const inst = s.instances[instanceId]
           const def = inst && defById(inst.defId)
@@ -248,7 +211,7 @@ export const useAppStore = create<AppStore>()(
               return
             }
           }
-          mutateToday(instanceId, taskId, (prev) => ({ ...prev, rest: !prev.rest }))
+          await mutateToday(instanceId, taskId, (prev) => ({ ...prev, rest: !prev.rest }))
         },
 
         attachPhoto: async (instanceId, taskId, file) => {
@@ -270,26 +233,26 @@ export const useAppStore = create<AppStore>()(
           }
           const photos = readPhotos()
           if (!photos) return
-          mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: true }),
+          await mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: true }),
             { ...photos, [photoKey(instanceId, s.today)]: dataUrl })
         },
 
-        enableSoftMode: (instanceId) => {
+        enableSoftMode: async (instanceId) => {
           const s = currentState()
           const inst = s.instances[instanceId]
           if (!inst) return
-          if (!set({ instances: { ...s.instances, [instanceId]: { ...inst, softMode: true } } })) return
+          if (!await set({ instances: { ...s.instances, [instanceId]: { ...inst, softMode: true } } })) return
           s.showToast('Soft mode on. The purists are shaking their heads.')
         },
 
-        restartInstance: (instanceId) => {
+        restartInstance: async (instanceId) => {
           const s = currentState()
           const inst = s.instances[instanceId]
           if (!inst) return
           const currentPhotos = readPhotos()
           if (!currentPhotos) return
           const photos = Object.fromEntries(Object.entries(currentPhotos).filter(([key]) => !key.startsWith(instanceId + ':')))
-          if (!set({
+          if (!await set({
             instances: {
               ...s.instances,
               [instanceId]: { ...inst, startDate: s.today, days: {}, finishCounted: false },
@@ -298,17 +261,17 @@ export const useAppStore = create<AppStore>()(
           s.showToast('Back to Day 1. Go get it.')
         },
 
-        archiveInstance: (instanceId) => {
+        archiveInstance: async (instanceId) => {
           const s = currentState()
           const inst = s.instances[instanceId]
           if (!inst) return
-          set({
+          await set({
             instances: { ...s.instances, [instanceId]: { ...inst, archived: true } },
             route: { tab: 'today' },
           })
         },
 
-        deleteInstance: (instanceId) => {
+        deleteInstance: async (instanceId) => {
           const s = currentState()
           if (!s.instances[instanceId]) return
           const next = { ...s.instances }
@@ -316,10 +279,10 @@ export const useAppStore = create<AppStore>()(
           const currentPhotos = readPhotos()
           if (!currentPhotos) return
           const photos = Object.fromEntries(Object.entries(currentPhotos).filter(([key]) => !key.startsWith(instanceId + ':')))
-          set({ instances: next, route: { tab: 'today' } }, photos)
+          await set({ instances: next, route: { tab: 'today' } }, photos)
         },
 
-        addGoal: (name, emoji) => {
+        addGoal: async (name, emoji) => {
           const s = currentState()
           const trimmed = name.trim()
           if (!trimmed) return false
@@ -334,20 +297,20 @@ export const useAppStore = create<AppStore>()(
           return set({ goals: [...s.goals, goal] })
         },
 
-        updateGoal: (id, patch) => {
+        updateGoal: async (id, patch) => {
           const s = currentState()
           return set({ goals: s.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) })
         },
 
-        deleteGoal: (id) => {
+        deleteGoal: async (id) => {
           const s = currentState()
           return set({ goals: s.goals.filter((g) => g.id !== id) })
         },
 
-        toggleGoal: (id) => {
+        toggleGoal: async (id) => {
           const s = currentState()
           if (!s.goals.some((goal) => goal.id === id && !goal.archived)) return
-          set({
+          await set({
             goals: s.goals.map((g) => {
               if (g.id !== id) return g
               const days = { ...g.days }
@@ -366,7 +329,7 @@ export const useAppStore = create<AppStore>()(
           })
         },
 
-        importBackupText: (text, confirmReplace) => {
+        importBackupText: async (text, confirmReplace) => {
           if (!lease.canWrite) return { ok: false, msg: lease.message! }
           const s = currentState()
           let parsed
@@ -380,7 +343,7 @@ export const useAppStore = create<AppStore>()(
             if (!confirmReplace('Replace all challenges, goals and photos with this backup?')) {
               return { ok: false, msg: 'Import canceled' }
             }
-            if (!restore(parsed.state, parsed.photos)) {
+            if (!await restore(parsed.state, parsed.photos)) {
               return { ok: false, msg: get().storageError ?? 'Backup could not be restored.' }
             }
             return { ok: true, msg: 'Backup restored' }
@@ -419,13 +382,13 @@ export const useAppStore = create<AppStore>()(
               daysCompleted: s.counters.daysCompleted + conv.daysCompleted,
             },
           }
-          if (!restore(restored, { ...photos, ...conv.photos })) {
+          if (!await restore(restored, { ...photos, ...conv.photos })) {
             return { ok: false, msg: get().storageError ?? 'Backup could not be restored.' }
           }
           return { ok: true, msg: 'Old 75 Hard backup imported' }
         },
 
-        exportBackupBlob: () => {
+        exportBackupBlob: async () => {
           if (!lease.canWrite) throw new Error('This tab does not own storage access.')
           const { version, instances, goals, counters } = get()
           return new Blob(
@@ -434,11 +397,11 @@ export const useAppStore = create<AppStore>()(
           )
         },
 
-        eraseAll: () => {
+        eraseAll: async () => {
           return set({ ...emptyState(), route: { tab: 'today' }, celebrating: null }, {}, true)
         },
 
-        reconcile: () => {
+        reconcile: async () => {
           const s = currentState()
           let finished = 0
           const instances = { ...s.instances }
@@ -451,13 +414,25 @@ export const useAppStore = create<AppStore>()(
             }
           }
           if (finished > 0) {
-            set({
+            await set({
               instances,
               counters: { ...s.counters, challengesFinished: s.counters.challengesFinished + finished },
             })
           }
         },
       }
+      let tail: Promise<unknown> = Promise.resolve()
+      const durable = ['startChallenge', 'toggleTask', 'bumpCounter', 'toggleRest', 'attachPhoto', 'enableSoftMode', 'restartInstance', 'archiveInstance', 'deleteInstance', 'addGoal', 'updateGoal', 'deleteGoal', 'toggleGoal', 'importBackupText', 'eraseAll', 'reconcile', 'exportBackupBlob', 'exportRecoveryBlob'] as const
+      for (const name of durable) {
+        const action = actions[name] as (...args: unknown[]) => unknown
+        const queued = (...args: unknown[]) => {
+          const result = tail.then(() => action(...args))
+          tail = result.catch(() => undefined)
+          return result
+        }
+        Object.assign(actions, { [name]: queued })
+      }
+      return actions
     },
 )
 

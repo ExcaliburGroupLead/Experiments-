@@ -1,6 +1,4 @@
-// Downscale a picked image file to a small JPEG data URL (~10–25 KB) so a
-// whole 75-day round of photos fits comfortably in localStorage.
-
+// Keep image size/quality independent of storage capacity; photos persist in IndexedDB.
 const MAX_EDGE = 320
 
 export function downscaleToDataUrl(file: File): Promise<string | null> {

@@ -27,9 +27,9 @@ export function GoalSheet({ open, editing, onClose }: Props) {
     }
   }, [open, editing])
 
-  const save = () => {
+  const save = async () => {
     if (!name.trim()) return
-    const saved = editing ? updateGoal(editing.id, { name: name.trim(), emoji }) : addGoal(name, emoji)
+    const saved = editing ? await updateGoal(editing.id, { name: name.trim(), emoji }) : await addGoal(name, emoji)
     if (saved) onClose()
   }
 
@@ -79,9 +79,9 @@ export function GoalSheet({ open, editing, onClose }: Props) {
         </button>
         {editing && (
           <button
-            onClick={() => {
+            onClick={async () => {
               if (confirm(`Delete "${editing.name}" and its history?`)) {
-                if (deleteGoal(editing.id)) onClose()
+                if (await deleteGoal(editing.id)) onClose()
               }
             }}
             className="rounded-xl border border-bad/40 px-4 py-3 text-sm font-semibold text-bad"

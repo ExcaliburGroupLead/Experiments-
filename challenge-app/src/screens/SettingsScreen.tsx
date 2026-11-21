@@ -15,10 +15,10 @@ export function SettingsScreen() {
   const eraseAll = useAppStore((s) => s.eraseAll)
   const showToast = useAppStore((s) => s.showToast)
 
-  const exportBackup = () => {
+  const exportBackup = async () => {
     const a = document.createElement('a')
     try {
-      a.href = URL.createObjectURL(storageError ? exportRecoveryBlob() : exportBackupBlob())
+      a.href = URL.createObjectURL(await (storageError ? exportRecoveryBlob() : exportBackupBlob()))
     } catch {
       showToast('Browser storage cannot be read. Your stored data has not been erased.')
       return
@@ -40,11 +40,11 @@ export function SettingsScreen() {
     previous?.abort()
     const reader = new FileReader()
     pendingImport.current = reader
-    reader.onload = () => {
+    reader.onload = async () => {
       if (pendingImport.current !== reader) return
       pendingImport.current = null
       if (useAppStore.getState().route.tab !== 'settings') return
-      const res = importBackupText(String(reader.result), (msg) => confirm(msg))
+      const res = await importBackupText(String(reader.result), (msg) => confirm(msg))
       showToast(res.msg)
     }
     const fail = () => {
@@ -122,7 +122,7 @@ export function SettingsScreen() {
                     onClick={() => navigate({ tab: 'challenge', instanceId: inst.id })}>View history</button>
                   <button
                     className="rounded-lg border border-bad/40 px-2.5 py-1.5 text-xs font-semibold text-bad"
-                    onClick={() => {
+                    onClick={async () => {
                       if (confirm(`Delete this ${def.name} run and its photos for good?`))
                         deleteInstance(inst.id)
                     }}
@@ -152,9 +152,9 @@ export function SettingsScreen() {
         <button
           className="mt-3 w-full rounded-xl border border-bad/40 px-4 py-3 text-sm font-bold text-bad"
           data-testid="erase-btn"
-          onClick={() => {
+          onClick={async () => {
             if (confirm('Erase EVERYTHING — challenges, goals, photos?') && confirm('Last chance. Really erase it all?')) {
-              if (eraseAll()) showToast('Fresh slate. Day 1 awaits.')
+              if (await eraseAll()) showToast('Fresh slate. Day 1 awaits.')
             }
           }}
         >

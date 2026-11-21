@@ -31,25 +31,25 @@ interface AppStore extends AppStateV2 {
   showToast: (msg: string) => void
   clearCelebrating: () => void
 
-  startChallenge: (defId: string) => void
-  toggleTask: (instanceId: string, taskId: string) => void
-  bumpCounter: (instanceId: string, taskId: string, dir: 1 | -1) => void
-  toggleRest: (instanceId: string, taskId: string) => void
+  startChallenge: (defId: string) => Promise<void>
+  toggleTask: (instanceId: string, taskId: string) => Promise<void>
+  bumpCounter: (instanceId: string, taskId: string, dir: 1 | -1) => Promise<void>
+  toggleRest: (instanceId: string, taskId: string) => Promise<void>
   attachPhoto: (instanceId: string, taskId: string, file: File) => Promise<void>
-  enableSoftMode: (instanceId: string) => void
-  restartInstance: (instanceId: string) => void
-  archiveInstance: (instanceId: string) => void
-  deleteInstance: (instanceId: string) => void
+  enableSoftMode: (instanceId: string) => Promise<void>
+  restartInstance: (instanceId: string) => Promise<void>
+  archiveInstance: (instanceId: string) => Promise<void>
+  deleteInstance: (instanceId: string) => Promise<void>
 
   addGoal: (name: string, emoji: string) => Promise<boolean>
   updateGoal: (id: string, patch: Partial<Pick<Goal, 'name' | 'emoji'>>) => Promise<boolean>
   deleteGoal: (id: string) => Promise<boolean>
-  toggleGoal: (id: string) => void
+  toggleGoal: (id: string) => Promise<void>
 
   importBackupText: (text: string, confirmReplace: (msg: string) => boolean) => Promise<{ ok: boolean; msg: string }>
   exportBackupBlob: () => Promise<Blob>
   eraseAll: () => Promise<boolean>
-  reconcile: () => void
+  reconcile: () => Promise<void>
 }
 
 let toastSeq = 1
@@ -79,7 +79,7 @@ export const useAppStore = create<AppStore>()(
           rawSet({ storageError: storage?.error ?? lease.message, toast: { id: toastSeq++, msg: storage?.error ?? lease.message ?? "Storage unavailable" } })
           return false
         }
-        rawSet({ ...patch, ...(dataChanged ? { storageError: null } : {}) })
+        rawSet({ ...patch, ...(dataChanged ? { storageError: storage?.error ?? null } : {}) })
         return true
       }
       const readPhotos = () => {
@@ -185,8 +185,9 @@ export const useAppStore = create<AppStore>()(
           s.showToast(`${def.name} started — Day 1 is today`)
         },
 
-        toggleTask: async (instanceId, taskId) =>
-          await mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: !prev.done })),
+        toggleTask: async (instanceId, taskId) => {
+          await mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: !prev.done }))
+        },
 
         bumpCounter: async (instanceId, taskId, dir) => {
           const inst = get().instances[instanceId]
@@ -400,7 +401,8 @@ export const useAppStore = create<AppStore>()(
         },
 
         eraseAll: async () => {
-          return set({ ...emptyState(), route: { tab: 'today' }, celebrating: null }, {}, true)
+          const saved = await set({ ...emptyState(), route: { tab: 'today' }, celebrating: null }, {}, true)
+          return saved && !storage?.error
         },
 
         reconcile: async () => {

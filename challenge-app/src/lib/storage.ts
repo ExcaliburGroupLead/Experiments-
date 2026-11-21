@@ -11,12 +11,14 @@ type Writer = { readonly canWrite: boolean; readonly message: string | null }
 
 function connect(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    let failed = false
     const request = indexedDB.open(DATABASE, 1)
     request.onupgradeneeded = () => request.result.createObjectStore(OBJECT_STORE)
     request.onerror = () => reject(request.error)
-    request.onblocked = () => reject(new Error('Close older tabs and reload to open storage.'))
+    request.onblocked = () => { failed = true; reject(new Error('Close older tabs and reload to open storage.')) }
     request.onsuccess = () => {
       const db = request.result
+      if (failed) { db.close(); return }
       db.onversionchange = () => db.close()
       resolve(db)
     }
@@ -26,7 +28,7 @@ function read(db: IDBDatabase): Promise<{ meta: Meta | undefined; photos: Photos
   return new Promise((resolve, reject) => {
     const tx = db.transaction(OBJECT_STORE, 'readonly'), store = tx.objectStore(OBJECT_STORE)
     const meta = store.get('meta'), photos = store.get('photos')
-    tx.oncomplete = () => resolve({ meta: meta.result, photos: photos.result ?? {} })
+    tx.oncomplete = () => resolve({ meta: meta.result, photos: photos.result === undefined ? {} : photos.result })
     tx.onabort = () => reject(tx.error ?? new Error('Read aborted'))
   })
 }
@@ -52,7 +54,7 @@ export async function openStorage(writer: Writer) {
     try {
       localStorage.setItem(STATE_KEY, JSON.stringify({ version: 3, storage: 'IndexedDB:challenge-tracker' }))
       for (const key of [PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY, LEGACY_KEY + '.migrated']) localStorage.removeItem(key)
-    } catch { /* original bytes remain; committed database is authoritative */ }
+    } catch { error = 'Progress saved, but an older local-storage copy could not be removed. Enable site storage and reload before erasing all data.' }
   }
   const commit = async (next: AppStateV2, nextPhotos?: Photos, replace = false): Promise<boolean> => {
     if (!writer.canWrite || !db || (blocked && !replace)) return false
@@ -69,12 +71,12 @@ export async function openStorage(writer: Writer) {
         const current = store.get('meta')
         current.onsuccess = () => {
           try {
-          if (!writer.canWrite || current.result?.revision !== revision) { conflict = true; abort(); return }
-          store.put({ revision: (revision ?? 0) + 1, state: next }, 'meta')
-          if (nextPhotos !== undefined) store.put(nextPhotos, 'photos')
-          // Old localStorage remains the recovery source until this transaction
-          // commits. Do not retain a hidden duplicate after delete/erase.
-          store.delete('upgrade-source')
+            if (!writer.canWrite || current.result?.revision !== revision) { conflict = true; abort(); return }
+            store.put({ revision: (revision ?? 0) + 1, state: next }, 'meta')
+            if (nextPhotos !== undefined) store.put(nextPhotos, 'photos')
+            // Old localStorage remains the recovery source until this transaction
+            // commits. Do not retain a hidden duplicate after delete/erase.
+            store.delete('upgrade-source')
           } catch { abort() }
         }
       })
@@ -98,7 +100,7 @@ export async function openStorage(writer: Writer) {
   try {
     db = await connect()
     const saved = await read(db); raw = saved
-    databaseHasData = saved.meta !== undefined || Object.keys(saved.photos).length > 0
+    databaseHasData = saved.meta !== undefined || saved.photos === null || Object.keys(saved.photos).length > 0
     if (databaseHasData) {
       revision = saved.meta!.revision
       state = validate(saved.meta!.state, saved.photos); photos = saved.photos

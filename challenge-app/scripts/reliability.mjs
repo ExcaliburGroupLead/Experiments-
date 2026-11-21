@@ -49,6 +49,7 @@ async function context(options = {}) {
   }, { 'challenges.v2': options.state ?? null, 'challenges.photos.v2': options.photos ?? null, 'challenges.restore.pending': options.journal ?? null, 'seventyFiveHard.v1': options.legacy ?? null })
   if (options.setup) await ctx.addInitScript(options.setup)
   const page = await ctx.newPage()
+  if(options.quota){ctx.quotaSession=await ctx.newCDPSession(page);await ctx.quotaSession.send('Storage.overrideQuotaForOrigin',{origin,quotaSize:options.quota})}
   page.on('pageerror', (error) => failures.push('pageerror: ' + error.message))
   await page.goto(origin)
   await modules(page)
@@ -168,13 +169,39 @@ try {
     }finally{await ctx.close()}
   })
   await check('real browser quota enforcement rejects oversized import without losing existing data',async()=>{
-    const {ctx,page}=await context({persistent:true});const cdp=await ctx.newCDPSession(page);try{
+    const {ctx,page}=await context({persistent:true,quota:100000});const cdp=ctx.quotaSession;try{
       await importUI(page,sample());const before=await snapshot(page)
-      const usage=await cdp.send('Storage.getUsageAndQuota',{origin});await cdp.send('Storage.overrideQuotaForOrigin',{origin,quotaSize:usage.usage+100000})
+      const usage=await cdp.send('Storage.getUsageAndQuota',{origin});assert.equal(usage.overrideActive,true);assert.equal(usage.quota,100000)
       console.log('QUOTA',await cdp.send('Storage.getUsageAndQuota',{origin})); const oversized=sample();oversized.photos['test:2026-01-01']='data:image/jpeg;base64,'+Buffer.from(Array.from({length:2000000},(_,i)=>{let x=(Math.imul(i+1,2654435761)^(i*7919))>>>0;return (x^(x>>>13))&255})).toString('base64')
-      await importUI(page,oversized);assert.match(await page.getByTestId('storage-error').innerText(),/not saved/);assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
+      await importUI(page,oversized);console.log('AFTER',await cdp.send('Storage.getUsageAndQuota',{origin}), 'photoLength',Object.values((await snapshot(page)).photos)[0]?.length);assert.match(await page.getByTestId('storage-error').innerText(),/not saved/);assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
       await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After quota rejection');await page.getByTestId('goal-save').click();await page.getByRole('dialog').waitFor({state:'detached'});assert.equal((await snapshot(page)).state.goals.length,1)
-      await cdp.send('Storage.overrideQuotaForOrigin',{origin});await page.reload();await modules(page);assert.deepEqual((await snapshot(page)).photos,before.photos)
+      await page.getByTestId('tab-explore').click();await page.getByTestId('explore-card-hard75').click();await page.getByTestId('start-hard75').click()
+      const now=new Date();await page.clock.install({time:now})
+      const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d'),im=x.createImageData(240,240);let seed=421;for(let i=0;i<im.data.length;i+=4){for(let j=0;j<3;j++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;im.data[i+j]=seed>>>24}im.data[i+3]=255}x.putImageData(im,0,0);return c.toDataURL().split(',')[1]})
+      let rejected=false
+      for(let day=0;day<8;day++){
+        await page.clock.setSystemTime(new Date(now.getTime()+day*86400000));const prior=await snapshot(page)
+        await page.getByTestId('photo-input-hard75').setInputFiles({name:'synthetic-quota.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+        await page.waitForFunction(()=>!window.test.store.getState().storageSaving)
+        const failed=await page.evaluate(()=>window.test.store.getState().storageError)
+        if(failed){assert.match(failed,/not saved/);assert.deepEqual(await snapshot(page),prior);const exported=await exportUI(page);assert.deepEqual({state:exported.state,photos:exported.photos},prior);rejected=true;break}
+      }
+      assert.equal(rejected,true,'real compressor uploads must reach the configured browser quota')
+      const beforeGoal=await snapshot(page)
+      await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After actual photo quota failure');await page.getByTestId('goal-save').click()
+      await page.waitForFunction(()=>!window.test.store.getState().storageSaving)
+      if(await page.getByRole('dialog').count()) {
+        assert.match(await page.getByTestId('storage-error').innerText(),/not saved/);assert.deepEqual(await snapshot(page),beforeGoal)
+        assert.equal(await page.getByTestId('goal-name-input').inputValue(),'After actual photo quota failure')
+        await page.keyboard.press('Escape');const out=await exportUI(page);assert.deepEqual({state:out.state,photos:out.photos},beforeGoal)
+        console.log('PASS actual quota also rejects tiny goal: prior state/export/draft preserved; retry after capacity restored')
+        await cdp.send('Storage.overrideQuotaForOrigin',{origin})
+        await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After actual photo quota failure');await page.getByTestId('goal-save').click()
+      }
+      await page.getByRole('dialog').waitFor({state:'detached'})
+      const final=await snapshot(page);assert.equal(final.state.goals.length,2)
+      await page.reload();await modules(page);assert.deepEqual(await snapshot(page),final)
+      await cdp.send('Storage.overrideQuotaForOrigin',{origin})
     }finally{await cdp.send('Storage.overrideQuotaForOrigin',{origin});await ctx.close()}
   })
   await check('close during live photo transaction rolls back and releases writer lock',async()=>{

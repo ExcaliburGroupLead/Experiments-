@@ -204,7 +204,7 @@ try {
     await page.getByTestId('tab-settings').click()
     await page.getByRole('heading', { name: 'Storage & privacy' }).waitFor()
     assert.match(await page.locator('body').innerText(), /Backups include photos and are not encrypted/)
-    assert.match(await page.locator('body').innerText(), /v1\.0\.0-rc\.1/)
+    assert.match(await page.locator('body').innerText(), /v1\.0\.0-rc\.2/)
     assert.deepEqual(external, [])
   })
 } finally { await browser.close(); server.kill() }

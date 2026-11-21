@@ -44,7 +44,7 @@ export function SettingsScreen() {
       if (pendingImport.current !== reader) return
       pendingImport.current = null
       if (useAppStore.getState().route.tab !== 'settings') return
-      const res = await importBackupText(String(reader.result), (msg) => confirm(msg))
+      const res = await importBackupText(String(reader.result), (msg) => useAppStore.getState().route.tab === 'settings' && confirm(msg))
       showToast(res.msg)
     }
     const fail = () => {

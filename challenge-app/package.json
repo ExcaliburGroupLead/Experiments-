@@ -1,7 +1,7 @@
 {
   "name": "challenge-app",
   "private": true,
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,8 @@
     "test:reliability": "node scripts/reliability.mjs",
     "test:ui": "node scripts/ui-review.mjs",
     "release": "npm run build && node scripts/release.mjs",
-    "test:hosting-migration": "node scripts/hosting-migration.mjs"
+    "test:hosting-migration": "node scripts/hosting-migration.mjs",
+    "test:photo-capacity": "node scripts/photo-capacity.mjs"
   },
   "dependencies": {
     "framer-motion": "^13.1.0",

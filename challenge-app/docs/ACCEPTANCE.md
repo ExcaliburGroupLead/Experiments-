@@ -20,7 +20,7 @@ For an existing clone, fetch and switch to `codex/challenge-app-reliability`, th
 
 ## Automated acceptance
 
-Latest checkpoint: 9 UI checks, 37 reliability checks and 20 production smoke flows pass; zero failures. Typecheck/build pass. These results are from Chromium 154.0.8037.57 on Debian 13.
+Historical pre-rc.2 baseline: 9 UI checks, 37 reliability checks and 20 production smoke flows passed; zero failures. rc.2 storage checks are described in [PHOTO_STORAGE.md](PHOTO_STORAGE.md); see the latest development checkpoint for final results. Typecheck/build pass. These results are from Chromium 154.0.8037.57 on Debian 13.
 
 Run these sequentially inside `challenge-app/` (the browser suites rebuild dist):
 
@@ -31,6 +31,8 @@ npm run lint
 CHROME_BIN=/usr/bin/chromium npm run test:ui
 CHROME_BIN=/usr/bin/chromium npm run test:reliability
 CHROME_BIN=/usr/bin/chromium npm run smoke
+CHROME_BIN=/usr/bin/chromium npm run test:hosting-migration
+CHROME_BIN=/usr/bin/chromium npm run test:photo-capacity
 ```
 
 Set `CHROME_BIN` to the installed Chromium path. UI/reliability/smoke use local ports 4176, 4174–4175, and 4173 respectively; stop a preview using a needed port first. See [development evidence](DEVELOPMENT.md) for final results and the distinction between real-browser and injected-failure checks. Lint has four inherited non-blocking warnings.

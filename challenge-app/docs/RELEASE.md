@@ -1,6 +1,6 @@
 # Challenge Tracker v1 release candidate
 
-Version: **1.0.0-rc.1**. Goal: a finished, usable local-first tracker. Implementation is ready for release acceptance; the persistent goal remains open until browser/device acceptance and authorized launch. No deployment or merge has occurred.
+Version: **1.0.0-rc.2**. Goal: a finished, usable local-first tracker. Implementation is ready for release acceptance; the persistent goal remains open until browser/device acceptance and authorized launch. No deployment or merge has occurred.
 
 ## Finite v1 contract
 
@@ -38,9 +38,13 @@ Open http://127.0.0.1:4173 on the same machine. Keep a stable hostname and port 
 5. Open the final address in a fresh synthetic-data profile. Start a challenge, save a task/photo/goal, reload, export, cancel an import, then confirm an import and verify the data. Test editing-tab takeover. Confirm no unexpected outbound requests. Record destination, source SHA, date, browser versions and acceptance result.
 6. Tell users to export before moving to a different origin. Data does not automatically follow a domain, port or browser change. Keep the launch origin stable.
 
+## Storage upgrade
+
+rc.2 migrates valid local data to atomic IndexedDB transactions while retaining backup v2 compatibility. Read [photo-capacity evidence and upgrade behavior](PHOTO_STORAGE.md) before promotion. Keep a pre-upgrade backup.
+
 ## Rollback
 
-Retain the previous static artifact and its manifest. Before a rollback, export a backup from an editing tab. Restore the previous static files at the **same origin**, revalidate index.html and reload. Do not clear browser storage or automatically downgrade/migrate saved data. If the previous app cannot read current data, keep the backup and restore the current candidate until a compatible recovery path is verified. Stop release for any reproduced data-loss defect.
+Retain the previous static artifact and its manifest. **In-place rollback from rc.2 to pre-IndexedDB builds is unsupported.** Keep the current compatible bundle and export; see PHOTO_STORAGE.md. The following file rollback steps apply only between compatible IndexedDB builds. Before a rollback, export a backup from an editing tab. Restore the previous static files at the **same origin**, revalidate index.html and reload. Do not clear browser storage or automatically downgrade/migrate saved data. If the previous app cannot read current data, keep the backup and restore the current candidate until a compatible recovery path is verified. Stop release for any reproduced data-loss defect.
 
 ## Remaining acceptance
 

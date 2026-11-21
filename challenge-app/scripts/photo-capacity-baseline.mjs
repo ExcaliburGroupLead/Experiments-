@@ -35,7 +35,7 @@ try {
     }, n)
     originals.push(png)
     await page.getByTestId('photo-input-hard75').setInputFiles({name:`synthetic-${n}.png`,mimeType:'image/png',buffer:Buffer.from(png,'base64')})
-    await page.waitForFunction(({day,count})=>!!document.querySelector('[data-testid="storage-error"]')||Object.keys(JSON.parse(localStorage.getItem('challenges.photos.v2')??'{}')).length===count,{day:date.toISOString().slice(0,10),count:n+1})
+    await page.waitForFunction(({count})=>!!document.querySelector('[data-testid="storage-error"]')||Object.keys(JSON.parse(localStorage.getItem('challenges.photos.v2')??'{}')).length===count,{day:date.toISOString().slice(0,10),count:n+1})
     const raw=await page.evaluate(()=>({state:JSON.parse(localStorage.getItem('challenges.v2')).state,photos:JSON.parse(localStorage.getItem('challenges.photos.v2')??'{}'),error:document.querySelector('[data-testid="storage-error"]')?.textContent}))
     report.uploads.push({day:n+1,photoCount:Object.keys(raw.photos).length,encodedBytes:JSON.stringify(raw.photos).length,error:raw.error??null})
     if(raw.error){report.failureDay=n+1;const exported=await backup(page);assert.deepEqual(exported.state,raw.state);assert.deepEqual(exported.photos,raw.photos);report.checks.push('failure preserves export');await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After capacity failure');await page.getByTestId('goal-save').click();report.goalAfterFailure=await page.getByRole('dialog').count();await page.keyboard.press('Escape');await page.reload();assert.deepEqual((await backup(page)).photos,raw.photos);report.checks.push('reload fidelity');break}

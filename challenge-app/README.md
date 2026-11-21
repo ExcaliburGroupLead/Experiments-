@@ -18,7 +18,7 @@ Open http://127.0.0.1:4173. Development: `npm run dev`. Serve via localhost or H
 
 ## Release and continuation
 
-Current version: **1.0.0-rc.1**. The product goal remains open through browser/device acceptance and approved launch; no merge or deployment is implied.
+Current version: **1.0.0-rc.2**. The product goal remains open through browser/device acceptance and approved launch; no merge or deployment is implied.
 
 - [Release contract, packaging, launch and rollback](docs/RELEASE.md)
 - [Acceptance checks and browser/device gates](docs/ACCEPTANCE.md)

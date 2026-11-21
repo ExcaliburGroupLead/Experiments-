@@ -9,7 +9,7 @@ const destination = `release/challenge-tracker-${version}`
 const out = `${destination}-${Date.now()}`
 mkdirSync(out, { recursive: true })
 cpSync('dist', `${out}/site`, { recursive: true })
-for (const doc of ['RELEASE.md', 'ACCEPTANCE.md', 'DEVELOPMENT.md']) cpSync(`docs/${doc}`, `${out}/${doc}`)
+for (const doc of ['RELEASE.md', 'ACCEPTANCE.md', 'DEVELOPMENT.md', 'PHOTO_STORAGE.md']) cpSync(`docs/${doc}`, `${out}/${doc}`)
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)]).sort()
 }

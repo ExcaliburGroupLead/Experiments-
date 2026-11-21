@@ -235,6 +235,35 @@ try {
   for(const mode of ['missing','rejected'])await check(`Web Locks ${mode} remains read-only without upgrade`,async()=>{
     const {ctx,page}=await context({setup:mode==='missing'?()=>Object.defineProperty(navigator,'locks',{value:undefined}):()=>Object.defineProperty(navigator,'locks',{value:{request:()=>Promise.reject(new Error('denied'))}})});try{assert.equal(await page.evaluate(()=>window.test.store.getState().storageAccess),'unavailable');assert.equal((await snapshot(page)).state,null)}finally{await ctx.close()}
   })
+  await check('failed explicit recovery keeps the original legacy journal export',async()=>{
+    const source=sample(),journal=JSON.stringify({state:envelope(source.state),photos:JSON.stringify(source.photos)})
+    const {ctx,page}=await context({state:envelope(empty()),photos:'{}',journal});try{
+      await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){if(key==='photos')throw new DOMException('injected','QuotaExceededError');return put.call(this,value,key)}})
+      await importUI(page,sample());assert.equal(await page.evaluate(()=>localStorage.getItem('challenges.restore.pending')),journal)
+      const out=await exportUI(page);assert.deepEqual({state:out.state,photos:out.photos},source)
+      await page.reload();await modules(page);assert.equal(await page.evaluate(()=>localStorage.getItem('challenges.restore.pending')),journal)
+    }finally{await ctx.close()}
+  })
+  await check('completed run counted once across queued reconciles and reload; archived writes blocked',async()=>{
+    const {ctx,page}=await context();try{
+      const source=await page.evaluate(()=>{const {catalog,dates}=window.test,def=catalog[0];const inst={id:'complete',defId:def.id,startDate:'2026-01-01',days:{},archived:false,softMode:false,finishCounted:false};for(let day=1;day<=75;day++)inst.days[dates.keyForDayNum(inst.startDate,day)]=Object.fromEntries(def.tasks.map(t=>[t.id,t.type==='counter'?{count:t.target}:{done:true}]));return {state:{version:2,instances:{complete:inst},goals:[],counters:{tasksCompleted:0,daysCompleted:0,challengesFinished:0}},photos:{}}})
+      await fixture(page,source);await page.reload();await modules(page)
+      await page.evaluate(async()=>{const s=window.test.store.getState();await Promise.all([s.reconcile(),s.reconcile()]);await s.archiveInstance('complete');await s.toggleTask('complete','diet')})
+      const saved=await snapshot(page);assert.equal(saved.state.counters.challengesFinished,1);assert.equal(saved.state.instances.complete.days['2026-01-01'].diet.done,true)
+      await page.reload();await modules(page);assert.deepEqual(await snapshot(page),saved)
+    }finally{await ctx.close()}
+  })
+  await check('queued UI import does not confirm after leaving Settings',async()=>{
+    const {ctx,page}=await context();try{
+      await page.evaluate(async()=>{await window.test.store.getState().startChallenge('hard75');window.OriginalImage=window.Image;window.Image=class{set src(value){window.pendingImage=this}}})
+      const before=await snapshot(page)
+      await page.getByTestId('photo-input-hard75').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('synthetic')});await page.waitForFunction(()=>!!window.pendingImage)
+      await page.getByTestId('tab-settings').click();let confirmations=0;page.on('dialog',d=>{confirmations++;void d.dismiss()})
+      await page.getByTestId('import-input').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'challenge-app-backup',version:2,...before}))})
+      await page.getByTestId('tab-today').click();await page.evaluate(()=>{window.pendingImage.onerror();window.Image=window.OriginalImage})
+      await page.waitForFunction(()=>!window.test.store.getState().storageSaving);assert.equal(confirmations,0);assert.deepEqual(await snapshot(page),before)
+    }finally{await ctx.close()}
+  })
   await check('real opaque origin denies storage safely',async()=>{
     const ctx=await browser.newContext();try{const page=await ctx.newPage();await page.goto('http://127.0.0.1:4175');const app=page.frameLocator('iframe');await app.getByTestId('storage-error').waitFor();assert.match(await app.getByTestId('storage-error').innerText(),/preserved|unavailable|blocked/)}finally{await ctx.close()}
   })

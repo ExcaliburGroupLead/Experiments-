@@ -1,0 +1,57 @@
+# Photo storage correction — rc.2
+
+## Real baseline versus transactional storage
+
+On Chromium **154.0.8037.57**, Debian 13, synthetic UTC browser profiles:
+
+| Scenario | c27ff4c localStorage journal | rc.2 IndexedDB |
+| --- | --- | --- |
+| Sequential real photo uploads | Day 68 fails with 67 photos retained | All 75 save |
+| Retained photo-map size | 2,616,257 encoded bytes at failure | 2,928,781 bytes for 75 distinct compressed photos |
+| Restore a 75-day archive into empty storage | 2,928,033-byte archive restores, then Settings Delete fails | Restore and Settings Delete succeed |
+| Retained archive plus second round | Already limited before completing one round | 150 photos, 5,857,561 encoded bytes; reload and replacement restore preserve full state/photos |
+| Failure safety | Prior data/export survive, but later goal is blocked by latched error | Transaction abort preserves prior data; subsequent operations may retry |
+
+Inputs are labeled 240×240 seeded-noise PNGs uploaded through the real file input and existing JPEG compressor (max edge 320, quality 0.7). No camera, personal image, network image or real progress was used. Sizes are ASCII JSON photo-map lengths, also their UTF-8 byte sizes, not compressed disk usage. The baseline 75-day fixture repeats actual successful compressed outputs to fill the days; rc.2 uses 75 distinct uploaded inputs, so its total differs slightly. The second round reuses the same synthetic input set on different run/day keys.
+
+The baseline journal copies the previous photo map before replacing it, so usable capacity is much smaller than the final snapshot alone suggests. The fix does not reduce image quality, reject later challenge days, remove archives or change challenge rules.
+
+## Commit and upgrade contract
+
+- The `challenge-tracker` IndexedDB database, version 1, uses one `snapshots` object store. `meta` holds the revision and v2 app state; `photos` holds the photo map. Both change in one read/write transaction with a strict durability hint.
+- The UI and committed photo view advance only on transaction `complete`. Abort leaves both prior records intact. Serial async actions compute against the latest acknowledged state. Exports wait behind queued operations. The saving indicator tells users a write is pending.
+- Existing Web Locks ownership remains unchanged. Each transaction rechecks ownership and revision before writing; pagehide attempts to abort unfinished work. IndexedDB transaction ordering also protects takeover while an old write finishes. Strict durability is a browser hint, not a guarantee against hardware failure.
+- On first open, valid v2/v1 localStorage is validated and copied atomically into IndexedDB. Original localStorage bytes remain until that commit succeeds. Failed/aborted upgrades retain their source and are retryable. An unresolved old recovery journal is **not automatically rolled back or discarded**: export recovery and explicitly restore through Settings.
+- After commit, cleanup writes a small localStorage version guard and removes legacy photo/journal/v1 keys. Older app builds will reject the guard rather than silently edit stale data. Cleanup failure retains the original copy and displays guidance; it does not invalidate the committed database. No extra hidden photo archive is retained in IndexedDB after delete/erase.
+- Corrupt saved data stays preserved for recovery export. Normal backup JSON remains format `challenge-app-backup`, version 2. Existing valid v1/v2 imports remain supported. Raw recovery files are not ordinary importable backups.
+
+## Reproduce
+
+From `challenge-app/`, using Node 24 and installed Chromium:
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+CHROME_BIN=/usr/bin/chromium npm run test:reliability
+CHROME_BIN=/usr/bin/chromium npm run test:ui
+CHROME_BIN=/usr/bin/chromium npm run test:hosting-migration
+CHROME_BIN=/usr/bin/chromium npm run smoke
+CHROME_BIN=/usr/bin/chromium npm run test:photo-capacity
+```
+
+Run sequentially: browser scripts build/serve local bundles. Capacity uses port 4179 and writes synthetic summaries under ignored `.smoke/`. Reliability uses 4174–4175, UI 4176, migration 4177–4178 and smoke 4173. `TEST_FILTER='quota enforcement' npm run test:reliability` isolates the bounded quota scenario; it does not run the other checks.
+
+To reproduce the original defect, use a **separate detached checkout** at c27ff4c and copy `scripts/photo-capacity-baseline.mjs` into that checkout before running it. It expects the old localStorage backend; do not run that baseline harness against rc.2. No real browser profile is involved.
+
+## Failure evidence and limits
+
+The baseline failure is the ordinary Chromium localStorage capacity limit with no mocked storage calls. The new bounded-quota test starts a fresh on-disk profile, configures Chromium's DevTools quota **before opening IndexedDB**, and verifies `overrideActive` and quota 100,000 bytes. It then exercises Settings restore and real compressor uploads. The browser enforces this artificially small quota; this is not a physical disk-full test. If a tiny goal also fails at the cap, the test requires unchanged state, preserved draft/export, and successful retry after restoring capacity without reloading.
+
+Other failure tests inject request/cleanup errors or hold a transaction open before actually closing its page. They validate upgrade atomicity, interrupted legacy recovery, aborted restore, actual close/reopen, revision conflict, corrupt-data export, denied storage, and independent tab ownership. They do not simulate a machine power cut. The two-origin test still checks that backup portability is independent of the local persistence implementation.
+
+Safari/Firefox, physical mobile devices, private-mode lifecycle, actual camera selection, native zoom and screen-reader acceptance remain open. Browser storage can still reach a real quota or be evicted/cleared. Keep backups; there is no cloud sync.
+
+## Rollback restriction
+
+Do **not** roll back an upgraded origin to a pre-rc.2 bundle and continue editing there. Those builds cannot read IndexedDB, and their localStorage guard is intentional. Preserve an export and restore the current compatible bundle at the same origin. If an older app must be evaluated, import a separate exported copy into a fresh test origin/profile; its old capacity limits still apply. No downgrade migration or deletion of the current database is authorized by this document.

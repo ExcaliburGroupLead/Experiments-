@@ -77,7 +77,9 @@ export function GoalSheet({ open, editing, onClose }: Props) {
       <div className="mt-5 flex gap-2">
         <button
           onClick={save}
-          disabled={!name.trim() || busy}
+          disabled={!name.trim()}
+          aria-disabled={busy}
+          aria-busy={busy}
           className="accent-chip flex-1 rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-40"
           data-testid="goal-save"
         >

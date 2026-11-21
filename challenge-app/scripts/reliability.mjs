@@ -193,7 +193,7 @@ try {
       if(await page.getByRole('dialog').count()) {
         assert.match(await page.getByTestId('storage-error').innerText(),/not saved/);assert.deepEqual(await snapshot(page),beforeGoal)
         assert.equal(await page.getByTestId('goal-name-input').inputValue(),'After actual photo quota failure')
-        await page.keyboard.press('Escape');const out=await exportUI(page);assert.deepEqual({state:out.state,photos:out.photos},beforeGoal)
+        await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'detached'});const out=await exportUI(page);assert.deepEqual({state:out.state,photos:out.photos},beforeGoal)
         console.log('PASS actual quota also rejects tiny goal: prior state/export/draft preserved; retry after capacity restored')
         await cdp.send('Storage.overrideQuotaForOrigin',{origin})
         await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After actual photo quota failure');await page.getByTestId('goal-save').click()

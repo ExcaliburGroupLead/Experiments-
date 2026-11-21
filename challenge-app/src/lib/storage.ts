@@ -45,6 +45,7 @@ export async function openStorage(writer: Writer) {
   let db: IDBDatabase | undefined, error: string | null = null, blocked = false
   let raw: unknown = null
   let validSnapshot = false
+  let databaseHasData = false
   const cleanupLegacy = () => {
     // Only after IDB commit: old app versions must not silently edit stale data.
     // A failed cleanup is harmless to IDB and retried on the next writer boot.
@@ -67,15 +68,14 @@ export async function openStorage(writer: Writer) {
         tx.onabort = () => { finish(); reject(conflict ? new Error('Progress changed in another tab. Reload before editing.') : tx.error ?? new Error('Save interrupted')) }
         const current = store.get('meta')
         current.onsuccess = () => {
+          try {
           if (!writer.canWrite || current.result?.revision !== revision) { conflict = true; abort(); return }
           store.put({ revision: (revision ?? 0) + 1, state: next }, 'meta')
           if (nextPhotos !== undefined) store.put(nextPhotos, 'photos')
-          // Preserve pre-upgrade exact source bytes durably, without consuming
-          // localStorage quota. This transaction is the upgrade commit point.
-          if (revision === undefined) {
-            const source = Object.fromEntries([STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY, LEGACY_KEY + '.migrated'].map(key => [key, localStorage.getItem(key)]))
-            store.put(source, 'upgrade-source')
-          }
+          // Old localStorage remains the recovery source until this transaction
+          // commits. Do not retain a hidden duplicate after delete/erase.
+          store.delete('upgrade-source')
+          } catch { abort() }
         }
       })
       revision = (revision ?? 0) + 1
@@ -98,9 +98,10 @@ export async function openStorage(writer: Writer) {
   try {
     db = await connect()
     const saved = await read(db); raw = saved
-    if (saved.meta) {
-      revision = saved.meta.revision
-      state = validate(saved.meta.state, saved.photos); photos = saved.photos
+    databaseHasData = saved.meta !== undefined || Object.keys(saved.photos).length > 0
+    if (databaseHasData) {
+      revision = saved.meta!.revision
+      state = validate(saved.meta!.state, saved.photos); photos = saved.photos
       validSnapshot = true
       if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid revision')
       if (writer.canWrite) cleanupLegacy()
@@ -133,6 +134,7 @@ export async function openStorage(writer: Writer) {
     commit,
     close() { db?.close() },
     recoveryBlob(): Blob {
+      if (databaseHasData && !validSnapshot) return new Blob([JSON.stringify({ format: 'challenge-app-idb-recovery', raw })], { type: 'application/json' })
       if (revision !== undefined) {
         if (!validSnapshot) return new Blob([JSON.stringify({ format: 'challenge-app-idb-recovery', raw })], { type: 'application/json' })
         return new Blob([JSON.stringify(buildBackup(state, photos), null, 2)], { type: 'application/json' })

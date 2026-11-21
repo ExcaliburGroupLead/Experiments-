@@ -62,7 +62,7 @@ async function modules(page) {
 }
 async function check(name, run) {
   try { await run(); console.log('PASS', name); passed++ }
-  catch (error) { failures.push(`${name}: ${error.stack}`); console.log('FAIL', name) }
+  catch (error) { failures.push(`${name}: ${error.stack}`); console.log('FAIL', name, error.stack) }
 }
 
 try {
@@ -143,7 +143,7 @@ try {
   })
   await check('aborted upgrade preserves original source and is retryable after reload',async()=>{
     const source=sample();const {ctx,page}=await context({state:envelope(source.state),photos:JSON.stringify(source.photos),setup:()=>{
-      const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){if(key==='upgrade-source'&&!sessionStorage.getItem('failed')){sessionStorage.setItem('failed','yes');throw new DOMException('injected','QuotaExceededError')}return put.call(this,value,key)}
+      const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){if(key==='photos'&&!sessionStorage.getItem('failed')){sessionStorage.setItem('failed','yes');throw new DOMException('injected','QuotaExceededError')}return put.call(this,value,key)}
     }});try{
       assert.ok(await page.getByTestId('storage-error').count());assert.equal((await snapshot(page)).state,null)
       assert.equal(await page.evaluate(()=>localStorage.getItem('challenges.v2')),envelope(source.state));assert.deepEqual((await exportUI(page)).photos,source.photos)
@@ -165,14 +165,14 @@ try {
     }finally{await ctx.close()}
   })
   await check('real browser quota enforcement rejects oversized import without losing existing data',async()=>{
-    const {ctx,page}=await context();try{
-      await importUI(page,sample());const before=await snapshot(page), cdp=await ctx.newCDPSession(page)
+    const {ctx,page}=await context();const cdp=await ctx.newCDPSession(page);try{
+      await importUI(page,sample());const before=await snapshot(page)
       const usage=await cdp.send('Storage.getUsageAndQuota',{origin});await cdp.send('Storage.overrideQuotaForOrigin',{origin,quotaSize:usage.usage+100000})
-      const oversized=sample();oversized.photos['test:2026-01-01']='data:image/jpeg;base64,'+'A'.repeat(2000000)
+      console.log('QUOTA',await cdp.send('Storage.getUsageAndQuota',{origin})); const oversized=sample();oversized.photos['test:2026-01-01']='data:image/jpeg;base64,'+Buffer.from(Array.from({length:2000000},(_,i)=>{let x=(Math.imul(i+1,2654435761)^(i*7919))>>>0;return (x^(x>>>13))&255})).toString('base64')
       await importUI(page,oversized);assert.match(await page.getByTestId('storage-error').innerText(),/not saved/);assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
       await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After quota rejection');await page.getByTestId('goal-save').click();await page.getByRole('dialog').waitFor({state:'detached'});assert.equal((await snapshot(page)).state.goals.length,1)
       await cdp.send('Storage.overrideQuotaForOrigin',{origin});await page.reload();await modules(page);assert.deepEqual((await snapshot(page)).photos,before.photos)
-    }finally{await ctx.close()}
+    }finally{await cdp.send('Storage.overrideQuotaForOrigin',{origin});await ctx.close()}
   })
   await check('close during live photo transaction rolls back and releases writer lock',async()=>{
     const {ctx,page}=await context();try{

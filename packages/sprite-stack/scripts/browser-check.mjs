@@ -5,7 +5,24 @@ import assert from 'node:assert/strict';
 const executablePath = process.env.CHROMIUM_PATH;
 const browser = await chromium.launch({headless:true,...(executablePath ? {executablePath} : {}),args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.goto('http://127.0.0.1:4173');await page.waitForFunction(()=>window.spriteLab);await page.waitForTimeout(300);
+let releaseSamples;
+const samplesHeld = new Promise(resolve => { releaseSamples = resolve; });
+await page.route('**/assets/vehicle.json', async route => {
+  await samplesHeld;
+  await route.continue();
+}, {times:1});
+try {
+  await Promise.all([
+    page.waitForRequest('**/assets/vehicle.json'),
+    page.goto('http://127.0.0.1:4173', {waitUntil:'commit'}),
+  ]);
+  assert.equal(await page.locator('#import').isDisabled(), true);
+  assert.match(await page.locator('#status').textContent(), /Loading assets/);
+} finally {
+  releaseSamples();
+}
+await page.waitForFunction(() => window.spriteLab && !document.getElementById('import').disabled);
+await page.waitForFunction(() => document.getElementById('count').textContent === '9 INSTANCES');
 await mkdir('docs/evidence',{recursive:true});await page.screenshot({path:'docs/evidence/desktop.png'});
 for(const elevation of [10,35,80])for(const rotation of [0,45,90,180,270,359]){await page.evaluate(async({elevation,rotation})=>{document.getElementById('elevation').value=elevation;document.getElementById('rotation').value=rotation;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)},{elevation,rotation});assert.deepEqual(await page.evaluate(()=>[spriteLab.camera.elevation,spriteLab.camera.azimuth]),[elevation,rotation]);}
 await page.locator('#rotation').evaluate(slider => { slider.value = '359'; });
@@ -38,6 +55,17 @@ await mobile.waitForFunction(() => !document.querySelector('#shadow').checked &&
 await mobile.screenshot({path:'docs/evidence/mobile.png',fullPage:true});
 await mobile.close();
 await page.setInputFiles('#import',{name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Import error'));
+const rgbaFixture = {version:1,width:2,height:2,pivot:[1,1],footprint:[2,2],spacing:1,
+  orientation:'+y',slices:[{format:'rgba',data:[255,0,255,255,0,0,0,0,0,255,255,128,0,0,0,0]}]};
+await page.setInputFiles('#import',{name:'boot-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(rgbaFixture))});
+await page.waitForFunction(() => document.getElementById('status').textContent === 'Imported boot-fixture.json');
+assert.equal(await page.locator('#asset option:checked').textContent(),'boot-fixture.json');
+assert.equal(await page.locator('#mode').inputValue(),'inspect');
+assert.equal(await page.locator('#import').inputValue(),'');
+assert.deepEqual(await page.evaluate(() => {
+  const source = spriteLab.assets[Number(document.getElementById('asset').value)].slices[0];
+  return [...source.getContext('2d').getImageData(0,0,2,2).data];
+}),rgbaFixture.slices[0].data);
 const png=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=c.height=2;c.getContext('2d').fillRect(0,0,2,2);return c.toDataURL().split(',')[1]});
 await page.route('**/fixture.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
 assert.equal(await page.evaluate(async()=>{const {loadAsset}=await import('/src/importer.js');const a=await loadAsset({version:1,width:2,height:2,pivot:[1,1],footprint:[2,2],spacing:1,orientation:'+y',slices:[{format:'png',src:'/fixture.png'}]});const n=a.slices.length;a.dispose();return n}),1);
@@ -85,12 +113,12 @@ const cleanup = await page.evaluate(async () => {
   for(let i=0;i<5;i++) await new Promise(requestAnimationFrame);
   let rejectedRestart=false;
   try {lab.start()} catch (error) {rejectedRestart=error.message==='Demo disposed'}
-  return {noMoreAnimation:angle===lab.camera.azimuth,rejectedRestart,released:
+  return {noMoreAnimation:angle===lab.camera.azimuth,rejectedRestart,pickerDisabled:document.getElementById('import').disabled,released:
     lab.renderer.disposed && lab.renderer.ctx===null && lab.renderer.canvas===null &&
     lab.renderer.commands.length===0 && lab.renderer.pool.length===0 &&
     lab.assets.every(asset=>asset.slices.length===0)};
 });
-assert.deepEqual(cleanup,{noMoreAnimation:true,rejectedRestart:true,released:true});
+assert.deepEqual(cleanup,{noMoreAnimation:true,rejectedRestart:true,pickerDisabled:true,released:true});
 await page.goto('http://127.0.0.1:4173/baseline/index.html');
 const baseline = await page.evaluate(async ({warmupFrames,sampledFrames}) => {
   const {measureFrames} = await import('/scripts/benchmark-timing.mjs');
@@ -100,5 +128,5 @@ const baseline = await page.evaluate(async ({warmupFrames,sampledFrames}) => {
     note:'Original fillRect baseline, default controls, one vehicle; callback cadence only, not the same resolution, controls or asset mix as optimized scenes.'};
 }, settings);
 assert.deepEqual(errors,[]);
-await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings,results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow and touch shadow toggle','camera controls','rotation wraps and sustains motion over 180 frames','stop and restart animation','inspection baseline asset','invalid import error','real PNG decode','idempotent dispose releases render resources and cancels animation','zero page errors']},null,2));
+await writeFile('docs/evidence/benchmark.json',JSON.stringify({timestamp:new Date().toISOString(),browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings,results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow and touch shadow toggle','camera controls','rotation wraps and sustains motion over 180 frames','stop and restart animation','inspection baseline asset','picker gated during pending sample load','valid RGBA upload and alpha via file input','invalid import error','real PNG decode','idempotent dispose releases render resources and cancels animation','zero page errors']},null,2));
 await browser.close();console.log(JSON.stringify({checks:'passed',errors,results,baseline},null,2));

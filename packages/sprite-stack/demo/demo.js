@@ -39,5 +39,6 @@ const importFile=createFileImport({
 $('import').onchange=()=>importFile(takeSelectedFile($('import')));
 $('asset').onchange=$('mode').onchange=importFile.keepPreview;
 $('status').textContent='Ready · original assets loaded';
-window.spriteLab={renderer,assets,camera,instancesFor,stop(){cancelAnimationFrame(frame)},start(){if(disposed)throw Error('Demo disposed');cancelAnimationFrame(frame);last=performance.now();frame=requestAnimationFrame(render)},dispose(){if(disposed)return;disposed=true;$('import').onchange=null;cancelAnimationFrame(frame);renderer.dispose();assets.forEach(a=>a.dispose())}};
+window.spriteLab={renderer,assets,camera,instancesFor,stop(){cancelAnimationFrame(frame)},start(){if(disposed)throw Error('Demo disposed');cancelAnimationFrame(frame);last=performance.now();frame=requestAnimationFrame(render)},dispose(){if(disposed)return;disposed=true;$('import').disabled=true;$('import').onchange=null;cancelAnimationFrame(frame);renderer.dispose();assets.forEach(a=>a.dispose())}};
 window.addEventListener('pagehide',event=>{if(event.persisted)window.spriteLab.stop();else window.spriteLab.dispose()});window.addEventListener('pageshow',event=>{if(event.persisted)window.spriteLab.start()});frame=requestAnimationFrame(render);
+$('import').disabled=false;

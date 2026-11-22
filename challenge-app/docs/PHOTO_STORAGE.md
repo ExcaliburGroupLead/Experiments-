@@ -59,3 +59,11 @@ Do **not** roll back an upgraded origin to a pre-rc.2 bundle and continue editin
 ## Final validation
 
 Current rc.2 checks: 27 reliability, 9 UI, 20 smoke, 4 two-origin checkpoints, and all 5 full-capacity checkpoints passed. The capacity run also verified Settings erasure of 150 photos followed by an empty export after reload, and automatic upgrade/export/reload/deletion of the full 75-photo legacy archive. Typechecking/build and lint pass (four inherited warnings). See DEVELOPMENT.md for intermediate failures, corrections and final verification scope.
+
+## Queued upload intent regression — 2026-11-22
+
+At d2dfbd6, production Chromium reproduced a photo selected January 1 while a prior water save was pending silently completing January 2's photo after midnight. A pending same-day restart also accepted an old-round selection into the new round despite identical instance ID and start date. Rollover during decoding was already rejected correctly.
+
+The queue now captures the actual local selection date and session-only round/replacement/hydration generations before waiting. Successful restart/restore invalidates stale requests; ordinary checklist saves do not. It rechecks before decoding, retains the post-decode validation, and passes the same intended date into photo/task bookkeeping. Stale requests display retry guidance. No persisted schema, compression, backup, lock or challenge-rule changes.
+
+Reproduce with `CHROME_BIN=/usr/bin/chromium node scripts/photo-queue.mjs` from `challenge-app/` (Node 24; reserve localhost port 4180). It builds production and uses fresh UTC Chromium profiles, real file inputs and generated colored PNGs. Deterministic hooks hold a prior actual IndexedDB transaction or a real image's load callback; these are controlled timing tests, not physical crash tests. Normal UI controls exercise restart and Settings restore under the same ID. All six cases passed on Chromium 154.0.8037.57 / Debian 13: same-day positive control with exact JPEG comparison; queued midnight; decode midnight; same-day restart; same-ID restore; midnight rejection preserving an existing distinct photo byte-for-byte. Each compares persisted keys/flags/counters with Settings export and reload. Browser/device limits above remain unchanged.

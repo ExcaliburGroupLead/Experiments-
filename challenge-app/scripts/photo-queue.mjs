@@ -10,12 +10,17 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN??'/us
 let failures=0
 try {
  for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:4180')).ok)break}catch{} await new Promise(r=>setTimeout(r,100))}
- for(const mode of ['same-day','queued-midnight','decode-midnight','same-day-restart','same-id-restore']){
+ for(const mode of ['same-day','queued-midnight','decode-midnight','same-day-restart','same-id-restore','queued-midnight-existing']){
  const ctx=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'});const p=await ctx.newPage();p.on('dialog',d=>d.accept())
  try{
  await p.clock.setFixedTime(new Date('2026-01-01T23:59:00Z'));await p.goto('http://127.0.0.1:4180');await settled(p)
  await p.getByTestId('go-explore').click();await p.getByTestId('explore-card-hard75').click();await p.getByTestId('start-hard75').click();await p.getByTestId('photo-input-hard75').waitFor()
  const png=await p.evaluate(mode=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.fillStyle=mode==='same-day'?'#fc00ed':'#0055ff';x.fillRect(0,0,40,40);x.fillStyle='#00ff00';x.fillRect(0,0,20,20);return c.toDataURL().split(',')[1]},mode)
+ if(mode==='queued-midnight-existing'){
+ const initial=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.fillStyle='#ff0000';x.fillRect(0,0,40,40);return c.toDataURL().split(',')[1]})
+ await p.getByTestId('photo-input-hard75').setInputFiles({name:'prior-red.png',mimeType:'image/png',buffer:Buffer.from(initial,'base64')})
+ await p.waitForFunction(()=>document.querySelector('[data-testid="task-hard75-photo-toggle"]')?.getAttribute('aria-pressed')==='true')
+ }
  const before=await snapshot(p);const id=Object.keys(before.state.instances)[0]
  if(mode==='decode-midnight'){
  await p.evaluate(()=>{const Native=window.Image;window.Image=function(){const img=new Native();Object.defineProperty(img,'onload',{set(fn){img.addEventListener('load',()=>{window.releasePhoto=()=>fn.call(img);window.held=true},{once:true})}});return img}})
@@ -37,6 +42,7 @@ try {
  await p.getByTestId('tab-settings').click();const download=p.waitForEvent('download');await p.getByTestId('export-btn').click();const out=JSON.parse(readFileSync(await (await download).path(),'utf8'));const saved=await snapshot(p)
  assert.deepEqual({state:out.state,photos:out.photos},saved)
  if(mode==='same-day'){assert.deepEqual(Object.keys(saved.photos),[id+':2026-01-01']);assert.equal(saved.state.instances[id].days['2026-01-01'].photo.done,true);assert.equal(saved.state.counters.tasksCompleted,1);const expected=await p.evaluate(async png=>{const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();const c=document.createElement('canvas');c.width=c.height=40;c.getContext('2d').drawImage(img,0,0);return c.toDataURL('image/jpeg',0.7)},png);assert.equal(Object.values(saved.photos)[0],expected)}
+ else if(mode==='queued-midnight-existing'){assert.deepEqual(saved.photos,before.photos);assert.equal(saved.state.instances[id].days['2026-01-01'].photo.done,true);assert.ok(!saved.state.instances[id].days['2026-01-02']?.photo?.done);assert.equal(saved.state.counters.tasksCompleted,1)}
  else {assert.deepEqual(saved.photos,{});assert.equal(saved.state.counters.tasksCompleted,0);for(const day of Object.values(saved.state.instances[id].days))assert.ok(!day.photo?.done)}
  await p.reload();await settled(p);assert.deepEqual(await snapshot(p),saved)
  console.log('PASS',mode,JSON.stringify({keys:Object.keys(saved.photos),days:saved.state.instances[id].days,counters:saved.state.counters}))

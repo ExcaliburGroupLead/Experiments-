@@ -57,6 +57,9 @@ let toastSeq = 1
 export const useAppStore = create<AppStore>()(
     (rawSet, get) => {
       let storage: Awaited<ReturnType<typeof openStorage>> | undefined
+      // Session-only intent tokens: ordinary checklist updates keep the same round.
+      let replacementGeneration = 0
+      const roundGenerations = new Map<string, number>()
       let generation = 0
       const lease = createWriterLease(() => {
         const currentGeneration = ++generation
@@ -78,6 +81,10 @@ export const useAppStore = create<AppStore>()(
         if ((dataChanged || photos !== undefined) && (!storage || !await storage.commit(persisted(next), photos, replace))) {
           rawSet({ storageError: storage?.error ?? lease.message, toast: { id: toastSeq++, msg: storage?.error ?? lease.message ?? "Storage unavailable" } })
           return false
+        }
+        if (replace) replacementGeneration++
+        for (const id of Object.keys(current.instances)) {
+          if (!next.instances[id]) roundGenerations.set(id, (roundGenerations.get(id) ?? 0) + 1)
         }
         rawSet({ ...patch, ...(dataChanged ? { storageError: storage?.error ?? null } : {}) })
         return true
@@ -261,6 +268,7 @@ export const useAppStore = create<AppStore>()(
               [instanceId]: { ...inst, startDate: s.today, days: {}, finishCounted: false },
             },
           }, photos)) return
+          roundGenerations.set(instanceId, (roundGenerations.get(instanceId) ?? 0) + 1)
           s.showToast('Back to Day 1. Go get it.')
         },
 
@@ -431,9 +439,26 @@ export const useAppStore = create<AppStore>()(
       for (const name of durable) {
         const action = actions[name] as (...args: unknown[]) => unknown
         const queued = (...args: unknown[]) => {
+          // Capture intent at invocation, before waiting for prior writes. IDs and
+          // start dates can be reused by restart/import; object identity changes
+          // on normal checklist writes, so neither identifies a round reliably.
+          const id = args[0] as string
+          const intent = name === 'attachPhoto' ? {
+            day: get().today, instance: !!get().instances[id],
+            round: roundGenerations.get(id) ?? 0,
+            replacement: replacementGeneration, hydration: generation,
+          } : null
           const writing = !name.startsWith('export')
           if (writing) { pending++; rawSet({ storageSaving: true }) }
-          const result = tail.then(() => action(...args)).finally(() => {
+          const result = tail.then(() => {
+            if (intent && (!intent.instance || todayKey() !== intent.day || get().today !== intent.day ||
+              !get().instances[id] || (roundGenerations.get(id) ?? 0) !== intent.round ||
+              replacementGeneration !== intent.replacement || generation !== intent.hydration)) {
+              get().showToast('Progress changed while waiting to save the photo. Please add it again.')
+              return
+            }
+            return action(...args)
+          }).finally(() => {
             if (writing && --pending === 0) rawSet({ storageSaving: false })
           })
           tail = result.catch(() => undefined)

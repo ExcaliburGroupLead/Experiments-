@@ -1,7 +1,7 @@
 import {SpriteStackRenderer} from '../src/renderer.js';
 import {loadAsset} from '../src/importer.js';
 import {advanceRotation} from './rotation.js';
-import {createFileImport} from './file-import.js';
+import {createFileImport,takeSelectedFile} from './file-import.js';
 const $=id=>document.getElementById(id),canvas=$('scene');
 const renderer=new SpriteStackRenderer(canvas,{grid:true,bridgeSlices:true,background:'#182620'});
 const assets=[];
@@ -25,17 +25,19 @@ frame=requestAnimationFrame(render);}
 const importFile=createFileImport({
   isDisposed:()=>disposed,
   loadAsset,
-  attach(asset,file){
+  attach(asset,_file,{activate,label}){
     assets.push(asset);
     originalSpacing.push(asset.spacing);
-    $('asset').add(new Option(asset.name||file.name,assets.length-1));
+    $('asset').add(new Option(label,assets.length-1));
+    if(!activate)return;
     $('asset').value=assets.length-1;
     $('mode').value='inspect';
-    $('status').textContent=`Imported ${asset.name||file.name}`;
+    $('status').textContent=`Imported ${label}`;
   },
   reportError(error){$('status').textContent=`Import error: ${error.message}`}
 });
-$('import').onchange=()=>importFile($('import').files[0]);
+$('import').onchange=()=>importFile(takeSelectedFile($('import')));
+$('asset').onchange=$('mode').onchange=importFile.keepPreview;
 $('status').textContent='Ready · original assets loaded';
 window.spriteLab={renderer,assets,camera,instancesFor,stop(){cancelAnimationFrame(frame)},start(){if(disposed)throw Error('Demo disposed');cancelAnimationFrame(frame);last=performance.now();frame=requestAnimationFrame(render)},dispose(){if(disposed)return;disposed=true;$('import').onchange=null;cancelAnimationFrame(frame);renderer.dispose();assets.forEach(a=>a.dispose())}};
 window.addEventListener('pagehide',event=>{if(event.persisted)window.spriteLab.stop();else window.spriteLab.dispose()});window.addEventListener('pageshow',event=>{if(event.persisted)window.spriteLab.start()});frame=requestAnimationFrame(render);

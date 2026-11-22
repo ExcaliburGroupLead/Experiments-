@@ -1,7 +1,9 @@
 /** Wire local JSON import without letting pending work outlive its demo scene. */
 export function createFileImport({ isDisposed, loadAsset, attach, reportError }) {
-  return async function importFile(file) {
+  let intent = 0;
+  async function importFile(file) {
     if (isDisposed() || !file) return;
+    const selection = ++intent;
     try {
       if (file.size > 32 * 1024 * 1024) throw Error('File exceeds 32 MiB limit');
       const source = await file.text();
@@ -15,9 +17,19 @@ export function createFileImport({ isDisposed, loadAsset, attach, reportError })
         asset.dispose();
         return;
       }
-      attach(asset, file);
+      // Successful older imports stay in the library, but cannot change the preview.
+      attach(asset, file, { activate: selection === intent, label: data.name || file.name || asset.name });
     } catch (error) {
-      if (!isDisposed()) reportError(error);
+      if (!isDisposed() && selection === intent) reportError(error);
     }
-  };
+  }
+  importFile.keepPreview = () => { intent++; };
+  return importFile;
+}
+
+/** Release the picker value after taking the File so the same path can be retried. */
+export function takeSelectedFile(input) {
+  const file = input.files[0];
+  if (file) input.value = '';
+  return file;
 }

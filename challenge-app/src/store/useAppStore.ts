@@ -449,14 +449,14 @@ export const useAppStore = create<AppStore>()(
           // on normal checklist writes, so neither identifies a round reliably.
           const id = args[0] as string
           const intent = name === 'attachPhoto' ? {
-            day: get().today, instance: !!get().instances[id],
+            day: todayKey(), instance: !!get().instances[id],
             round: roundGenerations.get(id) ?? 0,
             replacement: replacementGeneration, hydration: generation,
           } : null
           const writing = !name.startsWith('export')
           if (writing) { pending++; rawSet({ storageSaving: true }) }
           const result = tail.then(() => {
-            if (intent && (!intent.instance || todayKey() !== intent.day || get().today !== intent.day ||
+            if (intent && (!intent.instance || todayKey() !== intent.day ||
               !get().instances[id] || (roundGenerations.get(id) ?? 0) !== intent.round ||
               replacementGeneration !== intent.replacement || generation !== intent.hydration)) {
               get().showToast('Progress changed while waiting to save the photo. Please add it again.')

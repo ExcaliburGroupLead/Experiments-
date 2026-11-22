@@ -108,6 +108,7 @@ export const useAppStore = create<AppStore>()(
         taskId: string,
         fn: (prev: TaskState) => TaskState,
         photos?: Record<string, string>,
+        intendedDate?: string,
       ) => {
         const s = currentState()
         const inst = s.instances[instanceId]
@@ -116,7 +117,11 @@ export const useAppStore = create<AppStore>()(
         const task = def.tasks.find((t) => t.id === taskId)
         if (!task) return
 
-        const dateKey = s.today
+        if (intendedDate !== undefined && intendedDate !== s.today) {
+          s.showToast('Progress changed while saving the photo. Please add it again.')
+          return
+        }
+        const dateKey = intendedDate ?? s.today
         const prevRec = inst.days[dateKey] ?? {}
         const prevTs = prevRec[taskId] ?? {}
         const nextTs = fn(prevTs)
@@ -244,7 +249,7 @@ export const useAppStore = create<AppStore>()(
           const photos = readPhotos()
           if (!photos) return
           await mutateToday(instanceId, taskId, (prev) => ({ ...prev, done: true }),
-            { ...photos, [photoKey(instanceId, s.today)]: dataUrl })
+            { ...photos, [photoKey(instanceId, s.today)]: dataUrl }, s.today)
         },
 
         enableSoftMode: async (instanceId) => {

@@ -180,7 +180,7 @@ try {
       const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d'),im=x.createImageData(240,240);let seed=421;for(let i=0;i<im.data.length;i+=4){for(let j=0;j<3;j++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;im.data[i+j]=seed>>>24}im.data[i+3]=255}x.putImageData(im,0,0);return c.toDataURL().split(',')[1]})
       let rejected=false
       for(let day=0;day<8;day++){
-        await page.clock.setFixedTime(new Date(now.getTime()+day*86400000));const prior=await snapshot(page)
+        await page.clock.setFixedTime(new Date(now.getTime()+day*86400000));await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));const prior=await snapshot(page)
         await page.getByTestId('photo-input-hard75').setInputFiles({name:'synthetic-quota.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
         await page.waitForFunction(()=>!window.test.store.getState().storageSaving)
         const failed=await page.evaluate(()=>window.test.store.getState().storageError)

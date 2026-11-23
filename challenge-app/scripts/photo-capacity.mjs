@@ -58,7 +58,7 @@ try {
   // Second round, 75 distinct real uploads. Existing archived map stays intact.
   const secondStart=await p.evaluate(()=>new Date().toISOString().slice(0,10))
   for(let n=0;n<75;n++) {
-    const date=new Date(secondStart+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+n);await p.clock.setFixedTime(date)
+    const date=new Date(secondStart+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+n);await p.clock.setFixedTime(date);await p.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")))
     await p.getByTestId('photo-input-hard75').setInputFiles({name:`second-${n}.png`,mimeType:'image/png',buffer:Buffer.from(originals[n],'base64')})
     for(let wait=0;wait<100;wait++){if(Object.keys((await snapshot(p)).photos).length===76+n)break;await p.waitForTimeout(50)}
     assert.equal(Object.keys((await snapshot(p)).photos).length,76+n)

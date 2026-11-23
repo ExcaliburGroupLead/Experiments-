@@ -81,28 +81,12 @@ await page.evaluate(() => spriteLab.start());
 const resumedFrom = await page.evaluate(() => spriteLab.camera.azimuth);
 await page.waitForFunction(angle => spriteLab.camera.azimuth !== angle, resumedFrom);
 await page.uncheck('#spin');
-const settings = {elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,
+const requestedSettings = {elevation:35,rotation:'35 + 0.5 degrees/frame',pixelated:true,shadows:true,
   bridgeSlices:true,grid:true,warmupFrames:30,sampledFrames:120};
-const results = await page.evaluate(async settings => {
-  const {measureFrames} = await import('/scripts/benchmark-timing.mjs');
-  const lab = window.spriteLab;
-  lab.stop();
-  const results = [];
-  for (const count of [1,10,50,100]) {
-    const items = lab.instancesFor(count);
-    const camera = {azimuth:35,elevation:settings.elevation,zoom:count>10?.65:2,origin:[500,390]};
-    const timing = await measureFrames({
-      warmupFrames: settings.warmupFrames, sampledFrames: settings.sampledFrames,
-      draw(frame) {
-        camera.azimuth = (35 + frame * 0.5) % 360;
-        lab.renderer.render(items,camera);
-      },
-    });
-    results.push({instances:count,zoom:camera.zoom,...timing,
-      drawCalls:lab.renderer.stats.drawCalls,slices:lab.renderer.stats.slices});
-  }
-  return results;
-}, settings);
+const {settings,results} = await page.evaluate(async requested => {
+  const {benchmarkWorkloads} = await import('/scripts/benchmark-workloads.mjs');
+  return benchmarkWorkloads(window.spriteLab, requested);
+}, requestedSettings);
 await page.evaluate(() => spriteLab.start());
 await page.check('#spin');
 const cleanup = await page.evaluate(async () => {

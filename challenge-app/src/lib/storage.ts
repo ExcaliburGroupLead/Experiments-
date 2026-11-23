@@ -58,7 +58,7 @@ export async function openStorage(writer: Writer) {
         if (value === null) continue
         try {
           const parsed = JSON.parse(value)
-          if (key === STATE_KEY && parsed?.version === 3 && parsed?.storage === 'IndexedDB:challenge-tracker') continue
+          if (key === STATE_KEY && parsed?.version === 3 && parsed?.storage === 'IndexedDB:challenge-tracker' && Object.keys(parsed).length === 2) continue
           if (key === PHOTO_KEY && parsed && typeof parsed === 'object' && Object.keys(parsed).length === 0) continue
         } catch { /* preserve genuinely read malformed bytes */ }
         values[key] = value

@@ -17,10 +17,12 @@ try {
  await p.goto('http://127.0.0.1:4180');await settled(p);await p.getByTestId('go-explore').click();await p.getByTestId('explore-card-hard75').click();await p.getByTestId('start-hard75').click();await p.getByTestId('counter-plus-hard75-water').click()
  const png=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d');x.fillStyle='#ff00ff';x.fillRect(0,0,20,20);return c.toDataURL().split(',')[1]});await p.getByTestId('photo-input-hard75').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});await p.waitForFunction(()=>document.querySelector('[data-testid="task-hard75-photo-toggle"]')?.getAttribute('aria-pressed')==='true')
  await p.getByTestId('tab-settings').click();let d=p.waitForEvent('download');await p.getByTestId('export-btn').click();const portable=JSON.parse(readFileSync(await(await d).path(),'utf8'));assert.equal(Object.keys(portable.photos).length,1)
+ const originalRecords=await records()
  if(mode==='version'||mode==='partial')await p.evaluate(async()=>{const db=await new Promise((r,j)=>{const q=indexedDB.open('challenge-tracker',2);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});db.close()})
  if(mode==='partial')await p.evaluate(()=>localStorage.setItem('seventyFiveHard.v1','synthetic legacy remnant'))
  if(mode==='orphan-read-abort')await p.evaluate(async()=>{const db=await new Promise(r=>{const q=indexedDB.open('challenge-tracker');q.onsuccess=()=>r(q.result)});await new Promise(r=>{const t=db.transaction('snapshots','readwrite');t.objectStore('snapshots').delete('meta');t.oncomplete=r});db.close()})
  const before=await records(),local=await p.evaluate(()=>({...localStorage}))
+ if(mode==='version'||mode==='partial'){assert.deepEqual(before.keys,originalRecords.keys);assert.deepEqual(before.values,originalRecords.values);assert.equal(before.version,2)}
  if(mode.includes('read-abort'))await ctx.addInitScript(()=>{const get=IDBObjectStore.prototype.get;IDBObjectStore.prototype.get=function(k){const r=get.call(this,k);if(k==='meta'&&this.transaction.mode==='readonly'&&!sessionStorage.getItem('injectedReadAbort')){sessionStorage.setItem('injectedReadAbort','yes');r.addEventListener('success',()=>this.transaction.abort())}return r}})
  await p.reload();await p.getByTestId('storage-error').waitFor();await p.getByTestId('tab-settings').click()
  let output=null
@@ -33,6 +35,10 @@ try {
  await p.waitForTimeout(300)
  const after=await records();if(process.env.BASELINE)console.log(mode,'records unchanged',JSON.stringify(before)===JSON.stringify(after));else{assert.deepEqual(after,before);assert.deepEqual(await p.evaluate(()=>({...localStorage})),local)}
  await p.reload();if(mode==='read-abort'){await settled(p);const saved=await snapshot(p);assert.deepEqual(saved.photos,portable.photos);assert.deepEqual(saved.state,portable.state)}else await p.getByTestId('storage-error').waitFor()
+ if(!process.env.BASELINE&&mode==='orphan-read-abort'){
+ await p.getByTestId('tab-settings').click();d=p.waitForEvent('download');await p.getByTestId('export-btn').click();const raw=JSON.parse(readFileSync(await(await d).path(),'utf8'));assert.equal(raw.format,'challenge-app-idb-recovery');assert.deepEqual(raw.raw.photos,portable.photos)
+ await p.getByTestId('import-input').setInputFiles({name:'known-good.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(portable))});await p.getByTestId('toast').filter({hasText:/Backup restored/}).waitFor();await p.reload();await settled(p);assert.deepEqual(await snapshot(p),{state:portable.state,photos:portable.photos})
+ }
  console.log('PASS',mode)
  }catch(e){failures++;console.error('FAIL',mode,e.stack)}finally{await ctx.close()}
  }

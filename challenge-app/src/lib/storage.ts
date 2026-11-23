@@ -46,8 +46,31 @@ export async function openStorage(writer: Writer) {
   let state = emptyState(), photos: Photos = {}, revision: number | undefined
   let db: IDBDatabase | undefined, error: string | null = null, blocked = false
   let raw: unknown = null
+  let readComplete = false
   let validSnapshot = false
   let databaseHasData = false
+  // A migration marker is a pointer, never progress or a recoverable backup.
+  const legacyRemnants = () => {
+    const values: Record<string, string> = {}
+    try {
+      for (const key of [STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY, LEGACY_KEY + '.migrated']) {
+        const value = localStorage.getItem(key)
+        if (value === null) continue
+        try {
+          const parsed = JSON.parse(value)
+          if (key === STATE_KEY && parsed?.version === 3 && parsed?.storage === 'IndexedDB:challenge-tracker') continue
+          if (key === PHOTO_KEY && parsed && typeof parsed === 'object' && Object.keys(parsed).length === 0) continue
+        } catch { /* preserve genuinely read malformed bytes */ }
+        values[key] = value
+      }
+    } catch { /* inaccessible local storage cannot be exported */ }
+    return values
+  }
+  const recoveryKind = (): 'available' | 'partial' | 'unavailable' => {
+    if (validSnapshot || (readComplete && databaseHasData)) return 'available'
+    if (Object.keys(legacyRemnants()).length) return readComplete ? 'available' : 'partial'
+    return 'unavailable'
+  }
   const cleanupLegacy = () => {
     // Only after IDB commit: old app versions must not silently edit stale data.
     // A failed cleanup is harmless to IDB and retried on the next writer boot.
@@ -57,7 +80,7 @@ export async function openStorage(writer: Writer) {
     } catch { error = 'Progress saved, but an older local-storage copy could not be removed. Enable site storage and reload before erasing all data.' }
   }
   const commit = async (next: AppStateV2, nextPhotos?: Photos, replace = false): Promise<boolean> => {
-    if (!writer.canWrite || !db || (blocked && !replace)) return false
+    if (!writer.canWrite || !db || !readComplete || (blocked && !replace)) return false
     try {
       await new Promise<void>((resolve, reject) => {
         const tx = db!.transaction(OBJECT_STORE, 'readwrite', { durability: 'strict' })
@@ -99,13 +122,13 @@ export async function openStorage(writer: Writer) {
   }
   try {
     db = await connect()
-    const saved = await read(db); raw = saved
+    const saved = await read(db); raw = saved; readComplete = true
     databaseHasData = saved.meta !== undefined || saved.photos === null || Object.keys(saved.photos).length > 0
     if (databaseHasData) {
       revision = saved.meta!.revision
       state = validate(saved.meta!.state, saved.photos); photos = saved.photos
-      validSnapshot = true
       if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid revision')
+      validSnapshot = true
       if (writer.canWrite) cleanupLegacy()
     } else {
       state = legacy.state
@@ -126,16 +149,30 @@ export async function openStorage(writer: Writer) {
     }
   } catch {
     blocked = true
-    error = 'Saved data could not be opened or needs recovery. It has been preserved. Export recovery data in Settings before restoring a backup.'
+    if (!readComplete) {
+      db?.close(); db = undefined
+      error = 'Active progress and photos could not be read and could not be exported. No data was changed. Close other tabs and reload with a compatible app version. Do not clear site data; restore and erase are blocked until storage can be read.'
+    } else {
+      error = 'Saved data needs recovery. It has been preserved. Export readable recovery data in Settings before restoring a backup.'
+    }
   }
   replacePhotoView(photos)
   return {
     get state() { return state },
+    get recoveryKind() { return recoveryKind() },
+    get canExportBackup() { return validSnapshot },
     get error() { return error ?? writer.message },
     block(message: string) { error = message; blocked = true },
     commit,
     close() { db?.close() },
     recoveryBlob(): Blob {
+      const kind = recoveryKind()
+      if (kind === 'unavailable') throw new Error('Active data could not be exported. Close other tabs and reload with a compatible app version; do not clear site data.')
+      if (kind === 'partial') return new Blob([JSON.stringify({
+        format: 'challenge-app-partial-recovery', activeSnapshotExported: false,
+        warning: 'Partial legacy remnants only. Active IndexedDB progress and photos were inaccessible and are NOT included. This is not a complete or portable backup.',
+        legacy: legacyRemnants(),
+      }, null, 2)], { type: 'application/json' })
       if (databaseHasData && !validSnapshot) return new Blob([JSON.stringify({ format: 'challenge-app-idb-recovery', raw })], { type: 'application/json' })
       if (revision !== undefined) {
         if (!validSnapshot) return new Blob([JSON.stringify({ format: 'challenge-app-idb-recovery', raw })], { type: 'application/json' })

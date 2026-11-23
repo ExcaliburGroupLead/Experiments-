@@ -15,15 +15,16 @@ export function SettingsScreen() {
   const eraseAll = useAppStore((s) => s.eraseAll)
   const showToast = useAppStore((s) => s.showToast)
 
+  const storageRecovery = useAppStore((s) => s.storageRecovery)
   const exportBackup = async () => {
     const a = document.createElement('a')
     try {
       a.href = URL.createObjectURL(await (storageError ? exportRecoveryBlob() : exportBackupBlob()))
     } catch {
-      showToast('Browser storage cannot be read. Your stored data has not been erased.')
+      showToast('Active data could not be exported. Close other tabs and reload with a compatible app version. Do not clear site data.')
       return
     }
-    a.download = `challenge-${storageError ? 'recovery' : 'backup'}-${todayKey()}.json`
+    a.download = `challenge-${storageRecovery === 'partial' ? 'partial-recovery' : storageError ? 'recovery' : 'backup'}-${todayKey()}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
@@ -71,15 +72,15 @@ export function SettingsScreen() {
           Progress lives in this browser. Export a backup to move it to another laptop — old
           75&nbsp;Hard app backups import here too.
         </p>
-        {storageError && <p className="mt-2 text-sm">Recovery export preserves unreadable data, or exports the pre-save backup for an interrupted save. Keep that file before importing a known-good backup. No automatic erase or reset is performed.</p>}
+        {storageError && <p className="mt-2 text-sm">{storageRecovery === 'unavailable' ? 'Active progress and photos could not be exported. Close other tabs and reload with a compatible app version. Do not clear site data.' : storageRecovery === 'partial' ? 'Only partial legacy remnants can be exported. Active progress and photos could not be exported and are not included. This is not a complete backup. Close other tabs and reload with a compatible app version; do not clear site data.' : 'Recovery exports only data successfully read: a valid snapshot or raw bytes requiring repair. Keep that file before importing a known-good backup. No automatic erase or reset is performed.'}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             onClick={exportBackup}
-            disabled={storageAccess === 'opening' || storageAccess === 'readonly'}
+            disabled={storageAccess === 'opening' || storageAccess === 'readonly' || storageRecovery === 'unavailable'}
             className="glass-inset min-w-0 flex-1 basis-36 rounded-xl px-4 py-3 text-sm font-semibold"
             data-testid="export-btn"
           >
-            ⬇︎ {storageError ? 'Export recovery data' : 'Export backup'}
+            ⬇︎ {storageRecovery === 'partial' ? 'Export partial legacy recovery' : storageError ? 'Export recovery data' : 'Export backup'}
           </button>
           <label className="file-control glass-inset min-w-0 flex-1 basis-36 cursor-pointer rounded-xl px-4 py-3 text-center text-sm font-semibold">
             ⬆︎ Import backup

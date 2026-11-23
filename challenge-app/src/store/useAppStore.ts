@@ -17,6 +17,7 @@ export type Route = { tab: 'today' | 'explore' | 'settings' } | { tab: 'challeng
 interface AppStore extends AppStateV2 {
   // ephemeral (not persisted)
   today: string
+  storageRecovery: 'available' | 'partial' | 'unavailable'
   storageSaving: boolean
   storageError: string | null
   storageAccess: StorageAccess
@@ -67,7 +68,7 @@ export const useAppStore = create<AppStore>()(
         void openStorage(lease).then((opened) => {
           if (currentGeneration !== generation) { opened.close(); return }
           storage?.close(); storage = opened
-          rawSet({ ...opened.state, storageAccess: lease.access, storageError: opened.error })
+          rawSet({ ...opened.state, storageAccess: lease.access, storageError: opened.error, storageRecovery: opened.recoveryKind })
           if (lease.canWrite && !opened.error) void get().reconcile()
         })
       })
@@ -86,7 +87,7 @@ export const useAppStore = create<AppStore>()(
         for (const id of Object.keys(current.instances)) {
           if (!next.instances[id]) roundGenerations.set(id, (roundGenerations.get(id) ?? 0) + 1)
         }
-        rawSet({ ...patch, ...(dataChanged ? { storageError: storage?.error ?? null } : {}) })
+        rawSet({ ...patch, ...(dataChanged ? { storageError: storage?.error ?? null, storageRecovery: storage?.recoveryKind ?? 'unavailable' } : {}) })
         return true
       }
       const readPhotos = () => {
@@ -161,6 +162,7 @@ export const useAppStore = create<AppStore>()(
           if (!storage) throw new Error("Storage is opening")
           return storage.recoveryBlob()
         },
+        storageRecovery: 'unavailable',
         today: todayKey(),
         route: { tab: 'today' } as Route,
         toast: null,
@@ -406,6 +408,7 @@ export const useAppStore = create<AppStore>()(
 
         exportBackupBlob: async () => {
           if (!lease.canWrite) throw new Error('This tab does not own storage access.')
+          if (!storage?.canExportBackup) throw new Error('Active data could not be exported. Reload with a compatible app version.')
           const { version, instances, goals, counters } = get()
           return new Blob(
             [JSON.stringify(buildBackup({ version, instances, goals, counters }, allPhotos()), null, 2)],

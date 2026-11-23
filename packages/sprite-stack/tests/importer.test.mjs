@@ -40,21 +40,46 @@ test('browser loader validation, cleanup, PNG error paths and URL safety',async(
    png.slices.push({format:'png',src:'bad.png'});let n=0;globalThis.fetch=async()=>new Response(n++===0?bytes:'broken');await assert.rejects(loadAsset(png,options),/not a PNG/);assert.equal(closed,2);
  } finally {for(const [key,value]of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}}
 });
-test('PNG packaging preserves input ordering and rejects dimension mismatches',async()=>{
- const { mkdtemp, writeFile, rm }=await import('node:fs/promises');
- const { tmpdir }=await import('node:os');const { join }=await import('node:path');
- const { execFileSync }=await import('node:child_process');const { fileURLToPath }=await import('node:url');
+test('PNG packaging preserves distinct layer bytes in fresh and overlapping output', async () => {
+ const {mkdtemp, writeFile, rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {execFileSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
  const directory=await mkdtemp(join(tmpdir(),'sprite-png-'));
  try {
-   // Header fixture suffices for packager, whose contract delegates actual decode to importer.
-   const buffer=Buffer.alloc(24);Buffer.from([137,80,78,71,13,10,26,10]).copy(buffer);buffer.writeUInt32BE(1,16);buffer.writeUInt32BE(1,20);
-   const input=join(directory,'source.png');await writeFile(input,buffer);
+   // Complete 1×1 RGBA PNGs: solid red and blue.
+   const red=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==','base64');
+   const blue=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/5ncLrgAAAABJRU5ErkJggg==','base64');
+   const bottom=join(directory,'red.png'), top=join(directory,'blue.png');
+   await writeFile(bottom,red);
+   await writeFile(top,blue);
    const script=fileURLToPath(new URL('../scripts/pack-png-slices.mjs',import.meta.url));
-   const out=join(directory,'output');execFileSync(process.execPath,[script,out,'1','1','1',input,input]);
-   const descriptor=JSON.parse(await readFile(join(out,'asset.json'),'utf8'));validateAsset(descriptor);assert.equal(descriptor.slices[1].src,'slice-001.png');
-   assert.deepEqual(await readFile(join(out,'slice-000.png')),buffer);
-   assert.throws(()=>execFileSync(process.execPath,[script,join(directory,'bad'),'2','1','1',input],{stdio:'pipe'}),/mismatched PNG dimensions/);
- }finally{await rm(directory,{recursive:true,force:true});}
+   const out=join(directory,'output');
+   const run=(dest,width,...sources)=>execFileSync(process.execPath,[script,dest,width,'1','1',...sources],{stdio:'pipe'});
+   async function checkPacked(expected) {
+     const manifest=await readFile(join(out,'asset.json'),'utf8');
+     const descriptor=JSON.parse(manifest);
+     validateAsset(descriptor);
+     const paths=descriptor.slices.map(({src})=>src);
+     assert.deepEqual(paths,['slice-000.png','slice-001.png']);
+     const packed=paths.map(path=>join(out,path));
+     assert.deepEqual(await Promise.all(packed.map(path=>readFile(path))),expected);
+     return {paths:packed,manifest};
+   }
+
+   run(out,'1',bottom,top);
+   const {paths:[first,second],manifest}=await checkPacked([red,blue]);
+   const malformed=join(directory,'not.png');
+   await writeFile(malformed,'not a PNG');
+   assert.throws(()=>run(out,'1',second,malformed),/not a PNG/);
+   assert.equal((await checkPacked([red,blue])).manifest,manifest);
+   assert.throws(()=>run(join(directory,'bad'),'2',bottom),/mismatched PNG dimensions/);
+   await assert.rejects(readFile(join(directory,'bad','asset.json')), {code:'ENOENT'});
+   run(out,'1',second,first);
+   await checkPacked([blue,red]);
+   assert.deepEqual(await Promise.all([readFile(bottom),readFile(top)]),[red,blue]);
+ } finally {await rm(directory,{recursive:true,force:true});}
 });
 
 test('aborting during the final PNG decode closes every decoded bitmap', async () => {

@@ -10,7 +10,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN??'/us
 let failures=0
 try {
  for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:4180')).ok)break}catch{} await new Promise(r=>setTimeout(r,100))}
- for(const mode of ['queue-midnight','same-day','stale-diet','stale-water','stale-rest','stale-goal','stale-photo']){
+ for(const mode of ['queue-midnight','same-day','stale-diet','stale-water','stale-rest','stale-goal','stale-photo','restart','restore']){
  const ctx=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'});const p=await ctx.newPage();p.on('dialog',d=>d.accept())
  try{
  await p.clock.setFixedTime(new Date('2026-01-01T12:00:00Z'));await p.goto('http://127.0.0.1:4180');await settled(p)
@@ -20,13 +20,21 @@ try {
  const png=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=20;c.getContext('2d').fillRect(0,0,20,20);return c.toDataURL().split(',')[1]})
  const file={name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}
  const controls={diet:()=>p.getByTestId('task-hard75-diet').click(),water:()=>p.getByTestId('counter-plus-hard75-water').click(),rest:()=>p.getByTestId('rest-soft75').click(),goal:()=>p.getByTestId('goal-toggle-'+goal).click(),photo:()=>p.getByTestId('photo-input-hard75').setInputFiles(file)}
- if(!mode.startsWith('stale')){
+ if(mode==='restart'||mode==='restore'){
+ await p.evaluate(()=>{const put=IDBObjectStore.prototype.put;let once=true;IDBObjectStore.prototype.put=function(v,k){const r=put.call(this,v,k);if(once&&k==='meta'){once=false;r.addEventListener('success',()=>{window.held=true;const keep=()=>{if(window.releaseHold)return;const q=this.get('meta');q.onsuccess=keep};keep()})}return r}})
+ if(mode==='restart'){await p.getByTestId('open-detail-hard75').click();await p.getByTestId('detail-restart').click()}
+ else{await p.getByTestId('tab-settings').click();await p.getByTestId('import-input').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'challenge-app-backup',version:2,...before}))})}
+ await p.waitForFunction(()=>window.held);await p.getByTestId('tab-today').click();await controls.diet();await controls.water();
+ if(mode==='restore'){await controls.rest();await controls.goal()}
+ await p.evaluate(()=>window.releaseHold=true)
+ }else if(!mode.startsWith('stale')){
  await p.evaluate(()=>{const Native=window.Image;window.Image=function(){const img=new Native();Object.defineProperty(img,'onload',{set(fn){img.addEventListener('load',()=>{window.releasePhoto=()=>fn.call(img);window.held=true},{once:true})}});return img}})
  await controls.photo();await p.waitForFunction(()=>window.held)
  await controls.diet();await controls.water();await controls.water();await controls.rest();await controls.goal()
  if(mode==='queue-midnight')await p.clock.setFixedTime(new Date('2026-01-02T12:00:00Z'))
  await p.evaluate(()=>window.releasePhoto())
  }else{await p.clock.setFixedTime(new Date('2026-01-02T12:00:00Z'));await controls[mode.slice(6)]()}
+ if(mode!=='same-day')await p.getByTestId('toast').filter({hasText:/Progress changed/}).first().waitFor()
  // Export is queued behind mutations; inspect exact durable result, not a timer guess.
  await p.getByTestId('tab-settings').click();const download=p.waitForEvent('download');await p.getByTestId('export-btn').click();const out=JSON.parse(readFileSync(await (await download).path(),'utf8'));const saved=await snapshot(p)
  assert.deepEqual({state:out.state,photos:out.photos},saved)

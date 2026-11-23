@@ -27,7 +27,7 @@ try {
   await page.goto(origin); await settled(page); await page.getByTestId('go-explore').click(); await page.getByTestId('explore-card-hard75').click(); await page.getByTestId('start-hard75').click()
   const originals = []
   for(let n=0;n<75;n++) {
-    const date = new Date(Date.UTC(2026,0,1+n,12)); await page.clock.setFixedTime(date)
+    const date = new Date(Date.UTC(2026,0,1+n,12)); await page.clock.setFixedTime(date); await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")))
     await page.getByTestId('tab-today').click()
     const png = await page.evaluate(seed=>{
       const c=document.createElement('canvas');c.width=c.height=240; const x=c.getContext('2d'), im=x.createImageData(240,240)

@@ -270,3 +270,5 @@ Confirmed outcome: selected-before-midnight and prior-round requests cannot sile
 ## Daily row intent audit — 2026-11-23
 
 Goal: reproduce daily checklist/counter/rest/goal queue rollover and stale rendered rows, including photo, at e9181c0. Initial tree clean. Added production synthetic UI harness with held real photo decode, same-day composition and isolated stale-row cases. Compare exact durable snapshot with Settings export/reload. Baseline/fix results pending; no merge/deployment/PR metadata or browser downloads.
+
+Baseline: 6 failing cases (queued rollover plus stale diet/water/rest/goal/photo), same-day queued composition passed. UI now supplies the rendered date for each daily action; shared queue guard checks date and successful round/replacement/hydration generations. Ordinary same-day saves still compose. Added UI pending restart and same-ID restore checks with deterministic transaction holds. New-day capacity fixtures explicitly refresh their displayed rows after synthetic clock changes; stale-row tests intentionally do not. Validation pending.

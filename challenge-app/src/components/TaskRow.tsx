@@ -106,7 +106,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
           </span>
           <motion.button
             whileTap={{ scale: 0.88 }}
-            onClick={() => bumpCounter(inst.id, task.id, -1)}
+            onClick={() => bumpCounter(inst.id, task.id, -1, today)}
             className="h-[44px] w-[44px] shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-minus-${def.id}-${task.id}`}
             aria-label={`Decrease ${task.label} for ${def.name}`}
@@ -115,7 +115,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
           </motion.button>
           <motion.button
             whileTap={{ scale: 0.88 }}
-            onClick={() => bumpCounter(inst.id, task.id, 1)}
+            onClick={() => bumpCounter(inst.id, task.id, 1, today)}
             className="h-[44px] w-[44px] shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-plus-${def.id}-${task.id}`}
             aria-label={`Increase ${task.label} for ${def.name}`}
@@ -133,7 +133,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
       <motion.li variants={itemVariants} className={rowClass} data-testid={rowTestId}>
         <button
           className="flex min-w-0 flex-1 basis-[10rem] items-center gap-3 text-left"
-          onClick={() => toggleTask(inst.id, task.id)}
+          onClick={() => toggleTask(inst.id, task.id, today)}
           aria-pressed={sat}
           data-testid={`${rowTestId}-toggle`}
         >
@@ -155,7 +155,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
             aria-label={`Add progress photo for ${def.name}`}
             onChange={(e) => {
               const f = e.target.files?.[0]
-              if (f) void attachPhoto(inst.id, task.id, f)
+              if (f) void attachPhoto(inst.id, task.id, f, today)
               e.target.value = ''
             }}
           />
@@ -174,7 +174,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
       <div className={rowClass}>
         <motion.button
           whileTap={{ scale: 0.985 }}
-          onClick={() => toggleTask(inst.id, task.id)}
+          onClick={() => toggleTask(inst.id, task.id, today)}
           className="flex min-w-0 flex-1 basis-[10rem] items-center gap-3 text-left"
           data-testid={rowTestId}
           aria-pressed={sat}
@@ -188,7 +188,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
             data-testid={`rest-${def.id}`}
             aria-pressed={!!ts?.rest}
             aria-disabled={restBlocked && !ts?.rest}
-            onClick={() => toggleRest(inst.id, task.id)}
+            onClick={() => toggleRest(inst.id, task.id, today)}
             className={
               'min-h-11 shrink-0 rounded-xl px-3 py-2 text-xs font-semibold ' +
               (ts?.rest

@@ -32,10 +32,10 @@ interface AppStore extends AppStateV2 {
   clearCelebrating: () => void
 
   startChallenge: (defId: string) => Promise<void>
-  toggleTask: (instanceId: string, taskId: string) => Promise<void>
-  bumpCounter: (instanceId: string, taskId: string, dir: 1 | -1) => Promise<void>
-  toggleRest: (instanceId: string, taskId: string) => Promise<void>
-  attachPhoto: (instanceId: string, taskId: string, file: File) => Promise<void>
+  toggleTask: (instanceId: string, taskId: string, displayedDate?: string) => Promise<void>
+  bumpCounter: (instanceId: string, taskId: string, dir: 1 | -1, displayedDate?: string) => Promise<void>
+  toggleRest: (instanceId: string, taskId: string, displayedDate?: string) => Promise<void>
+  attachPhoto: (instanceId: string, taskId: string, file: File, displayedDate?: string) => Promise<void>
   enableSoftMode: (instanceId: string) => Promise<void>
   restartInstance: (instanceId: string) => Promise<void>
   archiveInstance: (instanceId: string) => Promise<void>
@@ -44,7 +44,7 @@ interface AppStore extends AppStateV2 {
   addGoal: (name: string, emoji: string) => Promise<boolean>
   updateGoal: (id: string, patch: Partial<Pick<Goal, 'name' | 'emoji'>>) => Promise<boolean>
   deleteGoal: (id: string) => Promise<boolean>
-  toggleGoal: (id: string) => Promise<void>
+  toggleGoal: (id: string, displayedDate?: string) => Promise<void>
 
   importBackupText: (text: string, confirmReplace: (msg: string) => boolean) => Promise<{ ok: boolean; msg: string }>
   exportBackupBlob: () => Promise<Blob>
@@ -448,8 +448,11 @@ export const useAppStore = create<AppStore>()(
           // start dates can be reused by restart/import; object identity changes
           // on normal checklist writes, so neither identifies a round reliably.
           const id = args[0] as string
-          const intent = name === 'attachPhoto' ? {
-            day: todayKey(), instance: !!get().instances[id],
+          const dateIndex = ({ toggleTask: 2, toggleRest: 2, bumpCounter: 3, attachPhoto: 3, toggleGoal: 1 } as Record<string, number>)[name]
+          const goalAction = name === 'toggleGoal'
+          const exists = () => goalAction ? get().goals.some(g => g.id === id && !g.archived) : !!get().instances[id]
+          const intent = dateIndex !== undefined ? {
+            day: (args[dateIndex] as string | undefined) ?? todayKey(), instance: exists(),
             round: roundGenerations.get(id) ?? 0,
             replacement: replacementGeneration, hydration: generation,
           } : null
@@ -457,9 +460,11 @@ export const useAppStore = create<AppStore>()(
           if (writing) { pending++; rawSet({ storageSaving: true }) }
           const result = tail.then(() => {
             if (intent && (!intent.instance || todayKey() !== intent.day ||
-              !get().instances[id] || (roundGenerations.get(id) ?? 0) !== intent.round ||
+              !exists() || (!goalAction && (roundGenerations.get(id) ?? 0) !== intent.round) ||
               replacementGeneration !== intent.replacement || generation !== intent.hydration)) {
-              get().showToast('Progress changed while waiting to save the photo. Please add it again.')
+              get().showToast(name === 'attachPhoto'
+                ? 'Progress changed while waiting to save the photo. Refresh today and add it again.'
+                : 'Progress changed before this daily update was saved. Refresh today and try again.')
               return
             }
             return action(...args)

@@ -28,7 +28,7 @@ function GoalRow({ goal, today, onEdit }: { goal: Goal; today: string; onEdit: (
       <div className={'glass-inset flex w-full flex-wrap items-center gap-3 p-3 transition-colors duration-300' + (checked ? ' bg-white/[.055]' : '')}>
         <motion.button
           whileTap={{ scale: 0.985 }}
-          onClick={() => toggleGoal(goal.id)}
+          onClick={() => toggleGoal(goal.id, today)}
           className="flex min-w-0 flex-1 basis-[12rem] items-center gap-3 text-left"
           data-testid={`goal-toggle-${goal.id}`}
           aria-pressed={checked}

@@ -20,12 +20,10 @@ The demo offers tactical formation and single-asset views, original rover/tower 
 ```sh
 npm install
 npx playwright install chromium
-npm run dev # leave this running
-# In a second terminal, from this directory:
 npm run test:browser
 ```
 
-The harness uses Playwright-managed Chromium by default. To use an existing system or custom Chromium instead, skip the Playwright browser install and set `CHROMIUM_PATH` to that executable when running `npm run test:browser` (for example, `CHROMIUM_PATH=/path/to/chromium npm run test:browser` on macOS/Linux). On Linux, use `npx playwright install --with-deps chromium` if system dependencies are missing. Run the demo server from the same checkout. Each run writes its own `docs/evidence/run-*/` directory (ignored by Git). It contains `run.json` with checkout provenance and any screenshots captured; a final `benchmark.json` appears only after checks and browser cleanup succeed. A directory without that report is partial evidence, not a pass. Browser testing requires an environment allowed to launch Chromium and open local sockets. See [status](docs/STATUS.md) for actual completion state; unexecuted checks are not claimed as passing.
+The harness uses Playwright-managed Chromium by default. To use an existing system or custom Chromium instead, skip the Playwright browser install and set `CHROMIUM_PATH` to that executable when running `npm run test:browser` (for example, `CHROMIUM_PATH=/path/to/chromium npm run test:browser` on macOS/Linux). On Linux, use `npx playwright install --with-deps chromium` if system dependencies are missing. The command generates the demo assets and starts its own loopback server on a fresh port, serving this checkout. No separate server is needed. Each run writes its own `docs/evidence/run-*/` directory (ignored by Git). It contains `run.json` with checkout provenance and any screenshots captured; a final `benchmark.json` appears only after checks and browser/server cleanup succeed. A directory without that report is partial evidence, not a pass. Browser testing requires an environment allowed to launch Chromium and open local sockets. See [status](docs/STATUS.md) for actual completion state; unexecuted checks are not claimed as passing.
 
 ## Manual visual acceptance (not yet run)
 

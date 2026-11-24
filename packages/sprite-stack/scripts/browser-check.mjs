@@ -1,16 +1,20 @@
 import {chromium} from 'playwright';
 import {join} from 'node:path';
-import {runBrowserEvidence} from './browser-evidence.mjs';
+import {packageRoot,startSpriteServer} from './serve.mjs';
+import {collectBenchmarkSource,runBrowserEvidence} from './browser-evidence.mjs';
 import {collectBenchmarkEnvironment} from './benchmark-environment.mjs';
 import assert from 'node:assert/strict';
 const executablePath = process.env.CHROMIUM_PATH;
 const {directory,report} = await runBrowserEvidence({
+  startServer:startSpriteServer,
+  evidenceRoot:join(packageRoot,'docs/evidence'),
+  source:collectBenchmarkSource(packageRoot),
   launch: () => chromium.launch({headless:true,...(executablePath ? {executablePath} : {}),args:['--no-sandbox']}),
   check: checkBrowser,
 });
 console.log(JSON.stringify({checks:'passed',directory,source:report.source,results:report.results,baseline:report.baseline},null,2));
 
-async function checkBrowser(browser,evidence) {
+async function checkBrowser(browser,evidence,origin) {
   const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   let releaseSamples;
   const samplesHeld = new Promise(resolve => { releaseSamples = resolve; });
@@ -21,7 +25,7 @@ async function checkBrowser(browser,evidence) {
   try {
     await Promise.all([
       page.waitForRequest('**/assets/vehicle.json'),
-      page.goto('http://127.0.0.1:4173', {waitUntil:'commit'}),
+      page.goto(origin, {waitUntil:'commit'}),
     ]);
     assert.equal(await page.locator('#import').isDisabled(), true);
     assert.match(await page.locator('#status').textContent(), /Loading assets/);
@@ -54,7 +58,7 @@ async function checkBrowser(browser,evidence) {
   await page.screenshot({path:join(evidence,'inspection.png')});
   const mobile = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   mobile.on('pageerror',e=>errors.push(e.message));
-  await mobile.goto('http://127.0.0.1:4173');
+  await mobile.goto(origin);
   await mobile.waitForFunction(() => window.spriteLab && document.querySelector('#count').textContent === '9 INSTANCES');
   assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await mobile.locator('#shadow').tap();
@@ -110,7 +114,7 @@ async function checkBrowser(browser,evidence) {
       lab.assets.every(asset=>asset.slices.length===0)};
   });
   assert.deepEqual(cleanup,{noMoreAnimation:true,rejectedRestart:true,pickerDisabled:true,released:true});
-  await page.goto('http://127.0.0.1:4173/baseline/index.html');
+  await page.goto(origin+'/baseline/index.html');
   const baseline = await page.evaluate(async ({warmupFrames,sampledFrames}) => {
     const {measureFrames} = await import('/scripts/benchmark-timing.mjs');
     // The unchanged baseline owns its own rAF draw loop. Observe cadence only.

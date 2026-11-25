@@ -1,21 +1,26 @@
 # Delivery status
 
-Feature branch `codex/sprite-stack-renderer`, draft PR #13; base actual repository default `claude/app-development-plan-yQCyy`. No merge authorized.
+Feature branch `codex/sprite-stack-renderer`, [draft PR #13](https://github.com/ExcaliburGroupLead/Experiments-/pull/13). Base: repository default `claude/app-development-plan-yQCyy`. No merge authorized.
 
-Implemented: reusable renderer/math, bounded RGBA/PNG importer, deterministic original vehicle/tower plus baseline fixtures, ordered PNG packager, browser demo, automated tests, browser benchmark/QA script and integration documentation. Assets generate automatically before dev/test, keeping large RGBA arrays out of version control.
+## Verified at `ddd11d6`
 
-Verified: 33 Node tests pass. Scope remains optional rendering only; game mechanics untouched.
+- All 59 Node tests and three script syntax checks passed.
+- A real HTTP preflight confirmed that the browser harness serves the tested checkout on an OS-assigned loopback port even while a stale server is listening on port 4173.
+- The optional Canvas2D renderer, RGBA/PNG importer, PNG packager, generated sample assets, tactical and inspection demo, integration docs, and automated QA and benchmark harness are implemented. No game mechanics changed.
 
-Pending acceptance: actual Chromium visual review, browser smoke and performance measurements. Both shell Chromium and authorized elevated attempt fail socket creation in this environment. Cloud browser could not reach the local server (connection refused). The browser QA script and exact limits are documented; no timing or visual-completion claims. Continue in a browser-capable environment before calling this finished.
+## Browser acceptance is still open
 
-CI fallback: run44044128277 failed before any steps; job logs unavailable (BlobNotFound), so no browser tests ran. Exact runner/account cause is unverified. Browser GitHub is not signed in. Local static review corrected root asset paths, CSS MIME, fractional auto-rotation, imported-alpha bridging, lifecycle and frame assertions. Do not mark acceptance complete until a browser-capable runner succeeds.
+Chromium previously failed before reaching a page with a socket permission error. The exact-head [GitHub Actions job](https://github.com/ExcaliburGroupLead/Experiments-/actions/runs/45422279500/job/138544743796) failed with no recorded steps or available job logs. Its underlying cause was not verified. Neither the Node tests nor the HTTP preflight verifies the browser render, manual visual acceptance, the original baseline, or measured FPS at any scene size.
 
-## Rotation and browser acceptance follow-up
+On a browser-capable machine, from `packages/sprite-stack`, follow the [README’s browser setup](../README.md#automated-browser-validation-and-benchmark):
 
-The rotation control now admits fractional angles up to the 360° boundary, so 0.5° steps no longer stall at 359°. All 37 local Node tests pass, including a deterministic wrap regression. Browser harness syntax and local HTTP routes/MIME types pass.
+```sh
+npm install
+npm test
+npx playwright install chromium
+npm run test:browser
+```
 
-The expanded harness checks rotation wrap, sustained animation for 180 frames, stop/restart, teardown and touch interaction at mobile width. Chromium still exits before browser startup with a socket permission error. These browser assertions, manual visual QA, original baseline and multi-object benchmarks have not run. Run `npm install`, `npx playwright install chromium`, and `npm run dev`; then run `npm run test:browser` in a second terminal in this package. `CHROMIUM_PATH` is only needed to select a custom executable. Then review screenshots and benchmark JSON in `docs/evidence/`.
+The last command generates fixtures and starts and stops its own server. No second terminal is needed. To use an existing Chromium executable instead, set `CHROMIUM_PATH` as documented in the README.
 
-## Benchmark accounting follow-up
-
-All 39 Node tests pass. The deterministic timestamp tests validate callback-paced warmup, full sample intervals (including the last draw), separate submission time, and the baseline's passive cadence-only reporting. No measured FPS or timing values yet: test data is synthetic, and baseline, scaled benchmarks and manual browser QA still require a functioning browser.
+Inspect the run directory under `docs/evidence/run-*/`. A run without `benchmark.json` is partial, not a browser pass. Review the checkout SHA and dirty status in the run metadata and apply the [manual visual checklist](../README.md#manual-visual-acceptance-not-yet-run) before marking acceptance complete. Keep the PR in draft until the real results are recorded.

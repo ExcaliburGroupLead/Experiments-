@@ -10,7 +10,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN??'/us
 let failures=0
 try {
  for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:4180')).ok)break}catch{} await new Promise(r=>setTimeout(r,100))}
- for(const mode of ['same-day','queued-midnight','decode-midnight','same-day-restart','same-id-restore','queued-midnight-existing']){
+ for(const mode of (process.env.CANVAS_ONLY ? [] : ['same-day','queued-midnight','decode-midnight','same-day-restart','same-id-restore','queued-midnight-existing'])){
  const ctx=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'});const p=await ctx.newPage();p.on('dialog',d=>d.accept())
  try{
  await p.clock.setFixedTime(new Date('2026-01-01T23:59:00Z'));await p.goto('http://127.0.0.1:4180');await settled(p)
@@ -47,6 +47,34 @@ try {
  await p.reload();await settled(p);assert.deepEqual(await snapshot(p),saved)
  console.log('PASS',mode,JSON.stringify({keys:Object.keys(saved.photos),days:saved.state.instances[id].days,counters:saved.state.counters}))
  }catch(e){failures++;console.error('FAIL',mode,e.message);const s=await snapshot(p);console.error(JSON.stringify({state:s.state,photoKeys:Object.keys(s.photos)}))}finally{await ctx.close()}
+ }
+ for(const mode of ['missing-context','draw-failure','canvas-preparation','encoding-failure']){
+ const ctx=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}),p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message))
+ try{
+ await p.goto('http://127.0.0.1:4180');await settled(p);await p.getByTestId('go-explore').click();await p.getByTestId('explore-card-hard75').click();await p.getByTestId('start-hard75').click()
+ const images=await p.evaluate(()=>['#ff0000','#0000ff'].map(color=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,40,40);return c.toDataURL().split(',')[1]}))
+ const upload=png=>p.getByTestId('photo-input-hard75').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+ await upload(images[0]);await p.waitForFunction(()=>document.querySelector('[data-testid="task-hard75-photo-toggle"]')?.getAttribute('aria-pressed')==='true');const before=await snapshot(p)
+ await p.evaluate(mode=>{
+ const create=URL.createObjectURL,revoke=URL.revokeObjectURL;window.photoURLs=[];window.revoked=[]
+ URL.createObjectURL=function(value){const url=create.call(this,value);if(value instanceof File)window.photoURLs.push(url);return url};URL.revokeObjectURL=function(url){if(window.photoURLs.includes(url))window.revoked.push(url);return revoke.call(this,url)}
+ const context=HTMLCanvasElement.prototype.getContext,draw=CanvasRenderingContext2D.prototype.drawImage,encode=HTMLCanvasElement.prototype.toDataURL,element=document.createElement
+ window.undoCanvas=()=>{HTMLCanvasElement.prototype.getContext=context;CanvasRenderingContext2D.prototype.drawImage=draw;HTMLCanvasElement.prototype.toDataURL=encode;document.createElement=element}
+ if(mode==='missing-context')HTMLCanvasElement.prototype.getContext=function(){return null}
+ if(mode==='draw-failure')CanvasRenderingContext2D.prototype.drawImage=function(){throw new Error('Injected draw failure')}
+ if(mode==='encoding-failure')HTMLCanvasElement.prototype.toDataURL=function(){throw new Error('Injected encoding failure')}
+ if(mode==='canvas-preparation')document.createElement=function(name,...args){if(name==='canvas')throw new Error('Injected canvas preparation failure');return element.call(this,name,...args)}
+ },mode)
+ await upload(images[1]);await p.getByTestId('toast').filter({hasText:'Could not read that image. Please try another photo.'}).waitFor({timeout:4000})
+ assert.deepEqual(await snapshot(p),before);assert.deepEqual(await p.evaluate(()=>window.revoked),await p.evaluate(()=>window.photoURLs));assert.equal(await p.evaluate(()=>window.photoURLs.length),1);assert.deepEqual(errors,[])
+ await p.evaluate(()=>window.undoCanvas());await p.getByTestId('task-hard75-diet').click();await p.getByTestId('task-hard75-diet').getAttribute('aria-pressed');await p.waitForFunction(()=>document.querySelector('[data-testid="task-hard75-diet"]')?.getAttribute('aria-pressed')==='true')
+ const after=await snapshot(p);assert.deepEqual(after.photos,before.photos)
+ await p.getByTestId('tab-settings').click();const pending=p.waitForEvent('download');await p.getByTestId('export-btn').click();const exported=JSON.parse(readFileSync(await(await pending).path(),'utf8'));assert.deepEqual({state:exported.state,photos:exported.photos},after)
+ await p.getByTestId('tab-today').click();await upload(images[1]);await p.waitForFunction(()=>window.photoURLs.length===2&&window.revoked.length===2)
+ // Export queues behind the retry's commit, giving an acknowledged snapshot.
+ await p.getByTestId('tab-settings').click();const retryDownload=p.waitForEvent('download');await p.getByTestId('export-btn').click();const retry=JSON.parse(readFileSync(await(await retryDownload).path(),'utf8'));assert.notDeepEqual(retry.photos,before.photos);assert.deepEqual(retry.state,after.state);assert.deepEqual(await p.evaluate(()=>window.revoked),await p.evaluate(()=>window.photoURLs));assert.deepEqual(errors,[])
+ await p.reload();await settled(p);assert.deepEqual(await snapshot(p),{state:retry.state,photos:retry.photos});console.log('PASS',mode,'prior bytes preserved; later save/export/retry/reload and URL cleanup passed')
+ }catch(e){failures++;console.error('FAIL',mode,e.message,'pageerrors',errors,'urls',await p.evaluate(()=>({created:window.photoURLs?.length,revoked:window.revoked?.length})))}finally{await ctx.close()}
  }
  console.log('Chromium',browser.version(),'failures',failures)
 }finally{await browser.close();server.kill()}

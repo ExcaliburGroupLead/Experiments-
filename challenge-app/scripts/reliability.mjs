@@ -162,8 +162,8 @@ try {
   await check('photo transaction request abort preserves state/photos; unrelated goal saves afterward',async()=>{
     const {ctx,page}=await context();try{
       await importUI(page,sample());const before=await snapshot(page)
-      await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;window.undo=()=>IDBObjectStore.prototype.put=put;IDBObjectStore.prototype.put=function(value,key){const r=put.call(this,value,key);if(key==='photos')r.addEventListener('success',()=>this.transaction.abort());return r}})
-      await importUI(page,{state:empty(),photos:{}});assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
+      await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;window.photoAbortCount=0;window.undo=()=>IDBObjectStore.prototype.put=put;IDBObjectStore.prototype.put=function(value,key){const r=put.call(this,value,key);if(key==='photos')r.addEventListener('success',()=>{window.photoAbortCount++;this.transaction.abort()});return r}})
+      await importUI(page,{state:empty(),photos:{}});assert.equal(await page.evaluate(()=>window.photoAbortCount),1,'the transaction abort injection must actually execute');assert.deepEqual(await snapshot(page),before);assert.deepEqual((await exportUI(page)).photos,before.photos)
       await page.evaluate(()=>window.undo());await page.getByTestId('tab-today').click();await page.getByTestId('add-goal-btn').click();await page.getByTestId('goal-name-input').fill('After aborted photo save');await page.getByTestId('goal-save').click();await page.getByRole('dialog').waitFor({state:'detached'})
       const after=await snapshot(page);assert.equal(after.state.goals.length,1);assert.deepEqual(after.photos,before.photos);await page.reload();await modules(page);assert.deepEqual(await snapshot(page),after)
     }finally{await ctx.close()}

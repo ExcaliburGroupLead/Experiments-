@@ -6,7 +6,7 @@ export { STATE_KEY, PHOTO_KEY, JOURNAL_KEY, LEGACY_KEY }
 export const DATABASE = 'challenge-tracker'
 export const OBJECT_STORE = 'snapshots'
 type Photos = Record<string, string>
-type Meta = { revision: number; state: AppStateV2 }
+type Meta = { revision: unknown; state: AppStateV2 }
 type Writer = { readonly canWrite: boolean; readonly message: string | null }
 
 function connect(): Promise<IDBDatabase> {
@@ -44,6 +44,10 @@ function validate(state: AppStateV2, photos: Photos) {
 export async function openStorage(writer: Writer) {
   const legacy = openLegacy(writer)
   let state = emptyState(), photos: Photos = {}, revision: number | undefined
+  // The observed token is used only for conflict detection. Never calculate
+  // the next counter from malformed persisted values (including string/NaN).
+  let observedRevision: unknown
+  let observedMetaPresent = false
   let db: IDBDatabase | undefined, error: string | null = null, blocked = false
   let raw: unknown = null
   let readComplete = false
@@ -81,6 +85,12 @@ export async function openStorage(writer: Writer) {
   }
   const commit = async (next: AppStateV2, nextPhotos?: Photos, replace = false): Promise<boolean> => {
     if (!writer.canWrite || !db || !readComplete || (blocked && !replace)) return false
+    const scalarToken = observedRevision === null || ['undefined', 'string', 'number', 'boolean', 'bigint'].includes(typeof observedRevision)
+    const nextRevision = revision === undefined ? 1 : revision + 1
+    if (!scalarToken || !Number.isSafeInteger(nextRevision) || nextRevision < 1) {
+      error = 'The saved revision cannot be advanced safely. No data was changed. Export recovery data and use a compatible app version before retrying.'
+      return false
+    }
     try {
       await new Promise<void>((resolve, reject) => {
         const tx = db!.transaction(OBJECT_STORE, 'readwrite', { durability: 'strict' })
@@ -94,8 +104,8 @@ export async function openStorage(writer: Writer) {
         const current = store.get('meta')
         current.onsuccess = () => {
           try {
-            if (!writer.canWrite || current.result?.revision !== revision) { conflict = true; abort(); return }
-            store.put({ revision: (revision ?? 0) + 1, state: next }, 'meta')
+            if (!writer.canWrite || (current.result !== undefined) !== observedMetaPresent || !Object.is(current.result?.revision, observedRevision)) { conflict = true; abort(); return }
+            store.put({ revision: nextRevision, state: next }, 'meta')
             if (nextPhotos !== undefined) store.put(nextPhotos, 'photos')
             // Old localStorage remains the recovery source until this transaction
             // commits. Do not retain a hidden duplicate after delete/erase.
@@ -103,7 +113,9 @@ export async function openStorage(writer: Writer) {
           } catch { abort() }
         }
       })
-      revision = (revision ?? 0) + 1
+      revision = nextRevision
+      observedRevision = nextRevision
+      observedMetaPresent = true
       state = next
       validSnapshot = true
       if (nextPhotos !== undefined) photos = nextPhotos
@@ -123,11 +135,13 @@ export async function openStorage(writer: Writer) {
   try {
     db = await connect()
     const saved = await read(db); raw = saved; readComplete = true
+    observedMetaPresent = saved.meta !== undefined
+    observedRevision = saved.meta?.revision
+    revision = typeof observedRevision === 'number' && Number.isSafeInteger(observedRevision) && observedRevision >= 1 ? observedRevision : undefined
     databaseHasData = saved.meta !== undefined || saved.photos === null || Object.keys(saved.photos).length > 0
     if (databaseHasData) {
-      revision = saved.meta!.revision
       state = validate(saved.meta!.state, saved.photos); photos = saved.photos
-      if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid revision')
+      if (revision === undefined) throw new Error('Invalid revision')
       validSnapshot = true
       if (writer.canWrite) cleanupLegacy()
     } else {

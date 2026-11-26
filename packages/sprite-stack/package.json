@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node scripts/serve.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test",
     "assets": "node scripts/generate-assets.mjs",
     "test:browser": "node scripts/browser-check.mjs",
     "pretest:browser": "node scripts/generate-assets.mjs",

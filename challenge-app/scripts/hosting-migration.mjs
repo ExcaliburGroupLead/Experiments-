@@ -4,8 +4,9 @@ import { snapshot } from './browser-storage.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { chromium } from 'playwright-core'
+import { browserName, requireTestBrowser, launchTestBrowser } from './test-browser.mjs'
 
+requireTestBrowser()
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' })
 const origins = ['http://127.0.0.1:4177', 'http://127.0.0.1:4178']
 const servers = []
@@ -42,7 +43,7 @@ try {
   for (const match of html.matchAll(/(?:src|href)="([^"\s]*assets\/[^"\s]+)"/g)) {
     assert.deepEqual(Buffer.from(await (await fetch(new URL(match[1], origins[0] + '/'))).arrayBuffer()), Buffer.from(await (await fetch(new URL(match[1], origins[1] + '/'))).arrayBuffer()))
   }
-  browser = await chromium.launch({ executablePath: process.env.CHROME_BIN ?? '/usr/bin/chromium' })
+  browser = await launchTestBrowser()
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', timezoneId: 'UTC' })
   const errors = []
   context.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)))
@@ -50,6 +51,7 @@ try {
   await a.goto(origins[0])
   await a.getByTestId('empty-hero').waitFor()
   await ownsLease(a)
+  assert.equal(await a.evaluate(()=>isSecureContext && !!indexedDB && !!navigator.locks),true)
   await a.getByTestId('go-explore').click()
   await a.getByTestId('explore-card-hard75').click()
   await a.getByTestId('start-hard75').click()
@@ -122,7 +124,19 @@ try {
   assert.deepEqual(await history(a), originalHistory)
   await ownsLease(b)
   assert.deepEqual(errors, [])
-  console.log(`PASS A: unchanged after B import and own reload; both origins retain editor locks. Chromium ${browser.version()}`)
+  console.log(`PASS A: unchanged after B import and own reload; both origins retain editor locks. ${browserName} ${browser.version()}`)
+  // Same-origin ownership is separate from the independent-origin rehearsal.
+  // This is ordinary navigation/reload, not BFCache or a Chromium CDP test.
+  const c=await context.newPage();await c.goto(origins[0]);await c.getByTestId('storage-error').filter({hasText:/read-only/}).waitFor()
+  await c.getByTestId('task-hard75-diet').click();await c.getByTestId('toast').filter({hasText:/read-only/}).waitFor();assert.deepEqual(await snapshot(a),before)
+  await a.goto('about:blank');await c.reload();await ownsLease(c);assert.deepEqual(await snapshot(c),before)
+  await c.getByTestId('counter-plus-hard75-water').click();await c.waitForFunction(()=>document.querySelector('[data-testid="counter-amount-hard75-water"]')?.textContent?.includes('8 /'))
+  const changed=structuredClone(before);changed.state.instances[run.id].days[today].water={count:8};assert.deepEqual(await snapshot(c),changed)
+  await a.goto(origins[0]);await a.getByTestId('storage-error').filter({hasText:/read-only/}).waitFor();await a.getByTestId('task-hard75-diet').click();await a.getByTestId('toast').filter({hasText:/read-only/}).waitFor();assert.deepEqual(await snapshot(c),changed)
+  await c.close();await a.reload();await ownsLease(a);assert.deepEqual(await snapshot(a),changed);assert.equal(await a.getByTestId('task-hard75-diet').getAttribute('aria-pressed'),'true');assert.deepEqual(await history(a),originalHistory)
+  await a.getByTestId('tab-settings').click();const takeoverDownload=a.waitForEvent('download');await a.getByTestId('export-btn').click();const takeoverBackup=JSON.parse(readFileSync(await(await takeoverDownload).path(),'utf8'));assert.deepEqual({state:takeoverBackup.state,photos:takeoverBackup.photos},changed)
+  assert.deepEqual(await snapshot(b),before);assert.deepEqual(errors,[])
+  console.log(`PASS same-origin takeover: blocked secondary/former-writer UI edits preserve exact data; explicit reload/export and other origin remain intact. ${browserName} ${browser.version()}`)
   await context.close()
 } finally {
   await browser?.close()

@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict'
 import {execFileSync,spawn} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {chromium} from 'playwright-core'
+import {browserName, requireTestBrowser, launchTestBrowser} from './test-browser.mjs'
 import {snapshot,settled,fixture} from './browser-storage.mjs'
+requireTestBrowser()
 execFileSync('npm',['run','build'],{stdio:'pipe'})
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4180','--strictPort'])
-const browser=await chromium.launch({executablePath:process.env.CHROME_BIN??'/usr/bin/chromium'})
+const browser=await launchTestBrowser()
 let failures=0
 try {
  for(let i=0;i<100;i++){try{if((await fetch('http://127.0.0.1:4180')).ok)break}catch{} await new Promise(r=>setTimeout(r,100))}
@@ -37,6 +38,6 @@ try {
  await p.reload();await settled(p);assert.deepEqual(await snapshot(p),after);await p.getByTestId('tab-settings').click();const d=p.waitForEvent('download');await p.getByTestId('export-btn').click();const out=JSON.parse(readFileSync(await(await d).path(),'utf8'));assert.deepEqual({state:out.state,photos:out.photos},after);console.log('PASS',mode)
  }catch(e){failures++;console.error('FAIL',mode,e.message,'confirmations',confirmations);const stored=await snapshot(p);console.error('destination goals',stored.state?.goals.length,'photo lengths',Object.values(stored.photos).map(x=>x.length))}finally{await ctx.close()}
  }
- console.log('Chromium',browser.version(),'failures',failures)
+ console.log(browserName,browser.version(),'failures',failures)
 }finally{await browser.close();server.kill()}
 if(failures)process.exitCode=1

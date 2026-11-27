@@ -374,3 +374,7 @@ Reproduce from `challenge-app/`: `CHROME_BIN=/usr/bin/chromium node scripts/bfca
 Synthetic report goes to ignored `.smoke/bfcache.json`; browser/profile/local server are disposed after the run. No real progress, photo or personal browser data was used. Runtime source is unchanged from 520881c; no product defect was demonstrated and no runtime fix was made. Production build/typecheck and lint pass (four inherited warnings); whitespace check passes. Earlier unrelated regression suites were not rerun for this test/documentation-only change.
 
 Limits: Linux headless Chromium, regular profile, one local origin plus a cross-hostname localhost away page, one task and one counter edit. This does not establish physical mobile/background-resume, Forward-button, private-mode lifecycle, Safari/Firefox, screen-reader, public HTTPS hosting-header or deployment behavior. Those acceptance gates stay open. No host setup, deployment, merge, new PR or PR metadata edit.
+
+## Incoming backup image readability — 2026-11-27
+
+Clean remote/local b735e245ab32d3ca91ecd1fb10f4cc2c44918519 baseline. Goal: reject unreadable incoming v2/legacy image bytes before confirmation/write while retaining existing on-disk recovery and portable bytes. Production Settings harness seeds a synthetic destination run, goal and real photo; covers empty/junk incoming images, JPEG/PNG/WebP/GIF, legacy, cancellation and on-disk export. Baseline pending. Separate repeat legacy-import counter bug is explicitly deferred, not changed here. No real data, merge/deploy/hosting or external communications.

@@ -16,13 +16,15 @@ const server=createServer((req,res)=>{
 })
 await new Promise(r=>server.listen(4181,'127.0.0.1',r))
 const profile=mkdtempSync('/tmp/tracker-bfcache-')
-const flags=['--headless=new','--no-sandbox','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check','--remote-debugging-address=127.0.0.1','--remote-debugging-port=9224',`--user-data-dir=${profile}`,'about:blank']
+const flags=['--headless=new','--no-sandbox','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank']
 const processBrowser=spawn(process.env.CHROME_BIN??'/usr/bin/chromium',flags,{stdio:['ignore','ignore','pipe']});let stderr='';processBrowser.stderr.on('data',b=>stderr+=b)
 let browser
 const report={flags:flags.map(f=>f.startsWith('--user-data-dir')?'--user-data-dir=<disposable regular profile>':f),notRestored:[],navigations:[],checks:[]}
 try{
- let ready=false;for(let n=0;n<100;n++){try{if((await fetch('http://127.0.0.1:9224/json/version')).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100))}if(!ready)throw Error(stderr)
- browser=await chromium.connectOverCDP('http://127.0.0.1:9224');report.browser=browser.version();const ctx=browser.contexts()[0],a=ctx.pages()[0]
+ // Read the endpoint from this freshly created profile only; never attach to
+ // an unrelated browser that happens to occupy a fixed debugging port.
+ let endpoint;for(let n=0;n<100;n++){try{const port=Number(readFileSync(profile+'/DevToolsActivePort','utf8').split('\n')[0]);if(Number.isInteger(port)&&port>0){const candidate=`http://127.0.0.1:${port}`;if((await fetch(candidate+'/json/version')).ok){endpoint=candidate;break}}}catch{}await new Promise(r=>setTimeout(r,100))}if(!endpoint)throw Error(stderr)
+ browser=await chromium.connectOverCDP(endpoint);report.browser=browser.version();const ctx=browser.contexts()[0],a=ctx.pages()[0]
  await a.addInitScript(()=>{window.bfcacheEvidence={documentId:crypto.randomUUID(),shows:[],hides:[]};addEventListener('pageshow',e=>window.bfcacheEvidence.shows.push(e.persisted));addEventListener('pagehide',e=>window.bfcacheEvidence.hides.push(e.persisted))})
  const cdp=await ctx.newCDPSession(a);await cdp.send('Page.enable');cdp.on('Page.backForwardCacheNotUsed',e=>report.notRestored.push(e));cdp.on('Page.frameNavigated',e=>report.navigations.push({type:e.type,url:e.frame.url}))
  await a.goto(origin);await settled(a);await a.getByTestId('go-explore').click();await a.getByTestId('explore-card-hard75').click();await a.getByTestId('start-hard75').click();await a.getByTestId('task-hard75-diet').click();await a.waitForFunction(()=>document.querySelector('[data-testid="task-hard75-diet"]')?.getAttribute('aria-pressed')==='true')
@@ -40,7 +42,7 @@ try{
  if(!report.restored){report.result='BFCache MISS — restoration acceptance remains open';report.performance=await a.evaluate(()=>performance.getEntriesByType('navigation').map(n=>({type:n.type,notRestoredReasons:n.notRestoredReasons?.toJSON?.()})));console.log(JSON.stringify(report,null,2));process.exitCode=2}
  else{
  await a.getByTestId('storage-error').filter({hasText:/read-only/}).waitFor();await a.getByTestId('task-hard75-diet').click();await a.getByTestId('toast').filter({hasText:/read-only/}).waitFor();assert.deepEqual(await snapshot(b),combined);report.checks.push('True persisted restoration stays read-only; attempted UI edit preserves B and A data')
- await b.close();await a.reload();await settled(a);assert.deepEqual(await snapshot(a),combined)
+ await b.close();await a.reload();await settled(a);assert.deepEqual(await snapshot(a),combined);assert.equal(await a.getByTestId('task-hard75-diet').getAttribute('aria-pressed'),'true');assert.match(await a.getByTestId('counter-amount-hard75-water').innerText(),/8 \/ 128/)
  await a.getByTestId('task-hard75-workout1').click();await a.waitForFunction(()=>document.querySelector('[data-testid="task-hard75-workout1"]')?.getAttribute('aria-pressed')==='true');const edited=await snapshot(a);assert.equal(edited.state.instances[run].days[day].diet.done,true);assert.equal(edited.state.instances[run].days[day].water.count,8);assert.equal(edited.state.instances[run].days[day].workout1.done,true);assert.deepEqual(edited.photos,combined.photos)
  await a.getByTestId('tab-settings').click();const pending=a.waitForEvent('download');await a.getByTestId('export-btn').click();const out=JSON.parse(readFileSync(await(await pending).path(),'utf8'));assert.deepEqual({state:out.state,photos:out.photos},edited)
  await a.reload();await settled(a);assert.deepEqual(await snapshot(a),edited);report.checks.push('After B closes, explicit A reload preserves combined data, permits edit, and exports/reloads exactly');report.result='PASS genuine BFCache restoration and ownership recovery';console.log(JSON.stringify(report,null,2))

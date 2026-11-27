@@ -16,6 +16,7 @@ async function backup(page) {
 }
 async function restore(page, data) {
   await settings(page)
+  await page.waitForFunction(()=>document.querySelectorAll('[data-testid="toast"]').length===0)
   await page.getByTestId('import-input').setInputFiles({ name: 'synthetic.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) })
   await page.getByTestId('toast').filter({ hasText: /Backup restored|not saved|could not/ }).waitFor()
 }
@@ -54,6 +55,7 @@ try {
   report.deleteError=await p.getByTestId('storage-error').textContent({timeout:100}).catch(()=>null); assert.equal(report.deleteError,null); assert.equal(Object.keys((await snapshot(p)).photos).length,0); report.checks.push('75-photo Settings delete succeeds')
   if(report.deleteError){assert.deepEqual((await backup(p)).photos,saved.photos);report.checks.push('failed delete preserves/exportable');await p.reload();assert.deepEqual((await backup(p)).photos,saved.photos)}
   await restore(p,saved)
+  assert.deepEqual(await snapshot(p),{state:saved.state,photos:saved.photos})
   await p.getByTestId('tab-explore').click();await p.getByTestId('explore-card-hard75').click();await p.getByTestId('start-hard75').click()
   // Second round, 75 distinct real uploads. Existing archived map stays intact.
   const secondStart=await p.evaluate(()=>new Date().toISOString().slice(0,10))

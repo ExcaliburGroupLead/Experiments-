@@ -1,6 +1,6 @@
 # Performance methodology and current evidence
 
-The original handoff prototype is preserved in `baseline/index.html`. It draws every visible pixel with fillRect, allocating RGB strings and projected point arrays each frame. The new renderer caches decoded Canvas/ImageBitmap slices and uses affine drawImage commands with a reusable command pool. This removes the obvious per-pixel hot path, but no speedup is claimed until measured.
+The original handoff prototype is preserved in `baseline/index.html`. It draws every visible pixel with fillRect, allocating RGB strings and projected point arrays each frame. The new renderer caches decoded Canvas/ImageBitmap slices and uses affine drawImage commands with a reusable command pool. This removes the obvious per-pixel hot path, but the baseline is a different workload; no like-for-like speedup is claimed.
 
 The browser harness measures 1, 10, 50 and 100 mixed original assets on a 1000×680 backing canvas, with 35° elevation, azimuth advancing 0.5° per callback, nearest-neighbor, shadows/grid and opaque bridging. Zoom is 2 for 1/10 assets and 0.65 for 50/100.
 
@@ -9,9 +9,9 @@ The browser harness measures 1, 10, 50 and 100 mixed original assets on a 1000×
 - The unchanged 800×480 baseline renders one vehicle at default controls. The harness lets it warm up for 30 callbacks and then passively observes the same 120 full intervals without attributing CPU submission time. It is not an apples-to-apples speedup comparison.
 - The timing helper times out after 60 seconds per scene, including warmup. Synthetic unit tests prove interval accounting, not performance. The browser report also records browser/host metadata, timestamp, and final object/slice/draw counts.
 
-A target of 60 FPS at 100 modest assets is aspirational, not measured or guaranteed. Headless cloud measurements cannot establish physical mobile GPU performance. The harness checks overflow and a touch-driven shadow toggle in a 390px emulated mobile viewport. Run on target hardware before production adoption.
+A target of 60 FPS at 100 modest assets is aspirational, not guaranteed. The first completed headless run recorded about 60 callback FPS up to 50 instances and 52.6 at 100. Headless cloud measurements cannot establish physical mobile GPU performance. The harness checks overflow and a touch-driven shadow toggle in a 390px emulated mobile viewport. Run on target hardware before production adoption.
 
-Current execution blocker: installed Chromium exits before browser creation with `socket() failed: Operation not permitted` in both standard and authorized elevated execution. Thus browser screenshots, real PNG smoke, visual review, sustained rotation and performance acceptance remain unverified. No fabricated timing table is included. Unit tests execute successfully. Benchmark script is ready for an environment that permits Chromium and local sockets.
+See the [first completed browser benchmark](review/README.md) for the measured table, source provenance, browser capture and limitations. The earlier Chromium socket failure was not reproduced with the alternate executable. GitHub Actions runner failure remains separate.
 
 ## Benchmark metadata provenance
 

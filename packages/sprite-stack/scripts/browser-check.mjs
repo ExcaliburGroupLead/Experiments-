@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import {packageRoot,startSpriteServer} from './serve.mjs';
 import {collectBenchmarkSource,runBrowserEvidence} from './browser-evidence.mjs';
 import {collectBenchmarkEnvironment} from './benchmark-environment.mjs';
+import {checkAuthoredPng,inspectOriginalBaseline} from './browser-render-checks.mjs';
 import assert from 'node:assert/strict';
 const executablePath = process.env.CHROMIUM_PATH;
 const {directory,report} = await runBrowserEvidence({
@@ -80,6 +81,7 @@ async function checkBrowser(browser,evidence,origin) {
   const png=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=c.height=2;c.getContext('2d').fillRect(0,0,2,2);return c.toDataURL().split(',')[1]});
   await page.route('**/fixture.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from(png,'base64')}));
   assert.equal(await page.evaluate(async()=>{const {loadAsset}=await import('/src/importer.js');const a=await loadAsset({version:1,width:2,height:2,pivot:[1,1],footprint:[2,2],spacing:1,orientation:'+y',slices:[{format:'png',src:'/fixture.png'}]});const n=a.slices.length;a.dispose();return n}),1);
+  await checkAuthoredPng(page,evidence);
   await page.check('#spin');
   const stopped = await page.evaluate(async () => {
     spriteLab.stop();
@@ -114,7 +116,8 @@ async function checkBrowser(browser,evidence,origin) {
       lab.assets.every(asset=>asset.slices.length===0)};
   });
   assert.deepEqual(cleanup,{noMoreAnimation:true,rejectedRestart:true,pickerDisabled:true,released:true});
-  await page.goto(origin+'/baseline/index.html');
+  await inspectOriginalBaseline(page,origin);
+  await page.screenshot({path:join(evidence,'baseline-35.png')});
   const baseline = await page.evaluate(async ({warmupFrames,sampledFrames}) => {
     const {measureFrames} = await import('/scripts/benchmark-timing.mjs');
     // The unchanged baseline owns its own rAF draw loop. Observe cadence only.
@@ -123,5 +126,5 @@ async function checkBrowser(browser,evidence,origin) {
       note:'Original fillRect baseline, default controls, one vehicle; callback cadence only, not the same resolution, controls or asset mix as optimized scenes.'};
   }, settings);
   assert.deepEqual(errors,[]);
-  return {browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings,results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow and touch shadow toggle','camera controls','rotation wraps and sustains motion over 180 frames','stop and restart animation','inspection baseline asset','picker gated during pending sample load','valid RGBA upload and alpha via file input','invalid import error','real PNG decode','idempotent dispose releases render resources and cancels animation','zero page errors']};
+  return {browser:await browser.version(),environment:collectBenchmarkEnvironment(),canvas:'1000x680',settings,results,baseline,checks:['desktop screenshot','mobile390px no horizontal overflow and touch shadow toggle','camera controls','rotation wraps and sustains motion over 180 frames','stop and restart animation','inspection baseline asset','picker gated during pending sample load','valid RGBA upload and alpha via file input','invalid import error','real PNG decode','CLI-authored PNG stack via nested HTTP manifest and rendered pixels','original baseline vehicle visible, rotates, and returns to 35 degrees','idempotent dispose releases render resources and cancels animation','zero page errors']};
 }

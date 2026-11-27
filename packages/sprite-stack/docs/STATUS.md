@@ -1,26 +1,14 @@
 # Delivery status
 
-Feature branch `codex/sprite-stack-renderer`, [draft PR #13](https://github.com/ExcaliburGroupLead/Experiments-/pull/13). Base: repository default `claude/app-development-plan-yQCyy`. No merge authorized.
+The optional Canvas2D renderer, validated RGBA/PNG loader, PNG slice packer, three reproducible samples, interactive tactical/inspection demo, automated QA and integration guide are ready for review in [draft PR #13](https://github.com/ExcaliburGroupLead/Experiments-/pull/13). Feature branch: `codex/sprite-stack-renderer`; base: repository default `claude/app-development-plan-yQCyy`. No gameplay rules, game repositories or deployment changed.
 
-## Verified at `ddd11d6`
+The [browser review](review/README.md) records a passing headless Chromium desktop and emulated touch run, visual acceptance notes, screenshots, and the benchmark. The 59 Node tests passed. This verification is distinct from GitHub Actions, which previously returned no recorded execution steps; its failure cause was not established.
 
-- All 59 Node tests and three script syntax checks passed.
-- A real HTTP preflight confirmed that the browser harness serves the tested checkout on an OS-assigned loopback port even while a stale server is listening on port 4173.
-- The optional Canvas2D renderer, RGBA/PNG importer, PNG packager, generated sample assets, tactical and inspection demo, integration docs, and automated QA and benchmark harness are implemented. No game mechanics changed.
-
-## Browser acceptance is still open
-
-Chromium previously failed before reaching a page with a socket permission error. The exact-head [GitHub Actions job](https://github.com/ExcaliburGroupLead/Experiments-/actions/runs/45422279500/job/138544743796) failed with no recorded steps or available job logs. Its underlying cause was not verified. Neither the Node tests nor the HTTP preflight verifies the browser render, manual visual acceptance, the original baseline, or measured FPS at any scene size.
-
-On a browser-capable machine, from `packages/sprite-stack`, follow the [README’s browser setup](../README.md#automated-browser-validation-and-benchmark):
+Run from `packages/sprite-stack` with Node 20+:
 
 ```sh
-npm install
-npm test
-npx playwright install chromium
-npm run test:browser
+npm run dev
+# Open http://127.0.0.1:4173
 ```
 
-The last command generates fixtures and starts and stops its own server. No second terminal is needed. To use an existing Chromium executable instead, set `CHROMIUM_PATH` as documented in the README.
-
-Inspect the run directory under `docs/evidence/run-*/`. A run without `benchmark.json` is partial, not a browser pass. Review the checkout SHA and dirty status in the run metadata and apply the [manual visual checklist](../README.md#manual-visual-acceptance-not-yet-run) before marking acceptance complete. Keep the PR in draft until the real results are recorded.
+See the [README](../README.md#automated-browser-validation-and-benchmark) to repeat validation. The 100-object scene was below the aspirational 60 FPS in headless Chromium. Benchmark representative game maps on target hardware before choosing a production object budget or renderer backend. Physical devices, other browser engines, long-duration memory profiling and a live game adapter are outside this verification.

@@ -1,3 +1,4 @@
+import { incomingPhotosReadable } from '../lib/incomingPhotos'
 import { create } from 'zustand'
 import { CATALOG, defById } from '../lib/challenges'
 import type { AppStateV2, ChallengeInstance, Goal, TaskState } from '../lib/types'
@@ -355,6 +356,10 @@ export const useAppStore = create<AppStore>()(
             parsed = parseBackup(text)
           } catch {
             return { ok: false, msg: "That file isn't a recognized backup" }
+          }
+
+          if (!await incomingPhotosReadable(parsed)) {
+            return { ok: false, msg: 'A photo in this backup could not be read. No data was changed. Try a fresh backup or repair the image.' }
           }
 
           if (parsed.kind === 'v2') {

@@ -2,6 +2,7 @@ import { snapshot, fixture } from './browser-storage.mjs'
 // Production-browser keyboard/layout checks. Reflow and text scaling are
 // explicit proxies, not native browser-menu zoom or physical-device testing.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { execFileSync, spawn } from 'node:child_process'
 import { chromium } from 'playwright-core'
 
@@ -12,6 +13,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN ?
 const failures = []
 let passed = 0
 async function check(name, fn) {
+  if(process.env.UI_FILTER && !name.includes(process.env.UI_FILTER)) return
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }))
   const page = await ctx.newPage()
@@ -196,6 +198,48 @@ try {
     await page.getByTestId('detail-back').click()
     await page.getByRole('heading', { name: 'Your data' }).waitFor()
     assert.deepEqual(await snapshot(page), archived)
+  })
+  await check('same-date archived runs have stable identities and scoped deletion', async (page) => {
+    await page.setViewportSize({width:320,height:700})
+    for(const color of ['#ff0000','#0000ff']){
+      await start(page)
+      const png=await page.evaluate(color=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,40,40);return c.toDataURL().split(',')[1]},color)
+      await page.getByTestId('photo-input-hard75').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+      await page.waitForFunction(()=>document.querySelector('[data-testid="task-hard75-photo-toggle"]')?.getAttribute('aria-pressed')==='true')
+      if(color==='#ff0000')await page.getByTestId('task-hard75-diet').click()
+      else await page.getByTestId('counter-plus-hard75-water').click()
+      await page.getByTestId('open-detail-hard75').click();page.once('dialog',d=>d.accept());await page.getByTestId('detail-archive').click();await page.getByTestId('empty-hero').waitFor()
+    }
+    const before=await snapshot(page),ids=Object.keys(before.state.instances);assert.equal(ids.length,2);assert.equal(before.state.instances[ids[0]].startDate,before.state.instances[ids[1]].startDate);assert.notEqual(...Object.values(before.photos))
+    await page.getByTestId('tab-settings').click()
+    const rows=page.locator('li').filter({has:page.getByRole('button',{name:/^Delete/})})
+    const labels=await rows.locator('span').first().count() // rows are inspected independently below
+    void labels
+    const descriptions=await rows.evaluateAll(rows=>rows.map(r=>r.querySelector('span').textContent))
+    const historyNames=await rows.getByRole('button',{name:/history/i}).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')))
+    const deleteNames=await rows.getByRole('button',{name:/^Delete/}).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')??b.textContent.trim()))
+    let cancelPrompt='';page.once('dialog',d=>{cancelPrompt=d.message();void d.dismiss()});await rows.first().getByRole('button',{name:/^Delete/}).click()
+    console.log('RUN IDENTITY',JSON.stringify({descriptions,historyNames,deleteNames,cancelPrompt}))
+    assert.equal(new Set(descriptions).size,2);assert.equal(new Set(historyNames).size,2);assert.equal(new Set(deleteNames).size,2);assert.deepEqual(await snapshot(page),before)
+    for(let n=0;n<2;n++){
+      const row=page.getByTestId('settings-run-'+ids[n]),label=(await row.getByTestId('run-label').innerText()).trim()
+      assert.match(label,/75 Hard/);assert.match(label,/Archived/);assert.ok(label.includes(ids[n]));assert.equal(await row.getByRole('button',{name:/history/i}).getAttribute('aria-label'),'View history — '+label);assert.equal(await row.getByRole('button',{name:/^Delete/}).getAttribute('aria-label'),'Delete — '+label)
+      await row.getByRole('button',{name:/history/i}).click();assert.equal(await page.getByTestId('detail-run-label').innerText(),label);assert.equal(await page.getByTestId('photo-strip').locator('img').getAttribute('src'),before.photos[ids[n]+':'+before.state.instances[ids[n]].startDate]);await fit(page,'duplicate history');await page.getByTestId('detail-back').click()
+    }
+    const target=page.getByTestId('settings-run-'+ids[0]),survivor=page.getByTestId('settings-run-'+ids[1]),targetLabel=await target.getByTestId('run-label').innerText(),survivorLabel=await survivor.getByTestId('run-label').innerText();assert.ok(cancelPrompt.includes(targetLabel));await fit(page,'duplicate settings')
+    page.once('dialog',d=>{assert.ok(d.message().includes(targetLabel));assert.match(d.message(),/photos.*for good/);void d.accept()});await target.getByRole('button',{name:/^Delete/}).click()
+    await page.getByTestId('tab-settings').click();const download=page.waitForEvent('download');await page.getByTestId('export-btn').click();const exported=JSON.parse(readFileSync(await(await download).path(),'utf8'));const expected=structuredClone(before);delete expected.state.instances[ids[0]];for(const key of Object.keys(expected.photos))if(key.startsWith(ids[0]+':'))delete expected.photos[key];assert.deepEqual({state:exported.state,photos:exported.photos},expected)
+    await page.reload();await page.getByTestId('tab-settings').click();await page.getByTestId('storage-error').waitFor({state:'detached'});assert.deepEqual(await snapshot(page),expected);assert.equal(await page.getByTestId('settings-run-'+ids[1]).getByTestId('run-label').innerText(),survivorLabel);await fit(page,'surviving run')
+  })
+  await check('restart prompts consistently disclose log and photo deletion', async (page) => {
+    await start(page);const original=await snapshot(page)
+    const expected='Restart from Day 1 and clear this run’s log and photos? Archive instead to keep its history.'
+    const dismiss=async button=>{let text='';page.once('dialog',d=>{text=d.message();void d.dismiss()});await button.click();assert.equal(text,expected)}
+    await page.getByTestId('open-detail-hard75').click();await dismiss(page.getByTestId('detail-restart'));assert.deepEqual(await snapshot(page),original)
+    for(const days of [1,75]){
+      const changed=structuredClone(original);const date=new Date();date.setDate(date.getDate()-days);Object.values(changed.state.instances)[0].startDate=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;await fixture(page,changed);await page.reload();await page.getByTestId('tab-today').click()
+      await dismiss(days===1?page.getByTestId('restart-btn-hard75'):page.getByTestId('finished-card-hard75').getByRole('button',{name:'Start a new round'}));assert.deepEqual(await snapshot(page),changed)
+    }
   })
   await check('release guidance and same-origin startup requests', async (page) => {
     const external = []

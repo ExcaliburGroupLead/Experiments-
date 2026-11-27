@@ -50,7 +50,7 @@ try {
   assert.equal(report.failureDay,undefined); assert.equal(entries.length,75); report.archiveBytes=JSON.stringify(saved.photos).length
   const fresh=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'}), p=await fresh.newPage();await p.clock.setFixedTime(new Date('2026-06-01T12:00:00Z'));p.on('dialog',d=>d.accept());await p.goto(origin);await settled(p);await restore(p,saved)
   const restored=await backup(p);assert.deepEqual(restored.state,saved.state);assert.deepEqual(restored.photos,saved.photos);report.checks.push('75-day archive restores into empty origin')
-  await settings(p);await p.getByRole('button',{name:'Delete',exact:true}).click();await p.getByTestId('empty-hero').waitFor()
+  await settings(p);await p.getByRole('button',{name:/^Delete — 75 Hard/}).click();await p.getByTestId('empty-hero').waitFor()
   report.deleteError=await p.getByTestId('storage-error').textContent({timeout:100}).catch(()=>null); assert.equal(report.deleteError,null); assert.equal(Object.keys((await snapshot(p)).photos).length,0); report.checks.push('75-photo Settings delete succeeds')
   if(report.deleteError){assert.deepEqual((await backup(p)).photos,saved.photos);report.checks.push('failed delete preserves/exportable');await p.reload();assert.deepEqual((await backup(p)).photos,saved.photos)}
   await restore(p,saved)
@@ -76,7 +76,7 @@ try {
   const u=await upgrade.newPage();u.on('dialog',d=>d.accept());await u.goto(origin);await settled(u);assert.deepEqual(await snapshot(u),{state:saved.state,photos:saved.photos})
   assert.equal(await u.evaluate(()=>localStorage.getItem('challenges.photos.v2')),null)
   await u.reload();await settled(u);const upgraded=await backup(u);assert.deepEqual({state:upgraded.state,photos:upgraded.photos},{state:saved.state,photos:saved.photos})
-  await settings(u);await u.getByRole('button',{name:'Delete',exact:true}).click();await u.getByTestId('empty-hero').waitFor();assert.deepEqual((await snapshot(u)).photos,{})
+  await settings(u);await u.getByRole('button',{name:/^Delete — 75 Hard/}).click();await u.getByTestId('empty-hero').waitFor();assert.deepEqual((await snapshot(u)).photos,{})
   report.checks.push('large legacy 75-photo archive upgrades, exports/reloads exactly, then deletes')
   await upgrade.close();await fresh.close();await ctx.close()
 } finally {

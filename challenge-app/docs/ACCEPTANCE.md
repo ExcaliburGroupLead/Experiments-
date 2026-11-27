@@ -49,7 +49,7 @@ Use synthetic challenges, goals and a test photo; preserve any existing browser 
 
 ## Remaining gates to launch
 
-1. Complete checks on current desktop Chrome/Firefox/Safari and mobile Chrome/Safari; physical devices, native zoom and screen readers remain unverified. Browser downloads were denied by this environment (HTTP 403); Firefox/WebKit did not run.
+1. Complete remaining desktop and mobile browser checks. Linux desktop Firefox 157 now passes the targeted backup, photo recovery and two-tab editing checks below. Broader Firefox UI/lifecycle, Safari/WebKit, physical devices, native zoom and screen readers remain open.
 2. Approve merge/publication and identify the static HTTPS hosting destination. See [release steps and rollback](RELEASE.md). No deployment has occurred.
 
 The user has chosen a finished product. Do not reopen the test-ready-versus-live scope question. Resume implementation for any reproduced acceptance defect; no new feature expansion is required for v1.
@@ -147,9 +147,9 @@ Reproduce sequentially: `node scripts/import-photos.mjs`, `npm run test:reliabil
 Separate follow-up remains open: repeat legacy-import task/day counter inflation. Its calculation is unchanged and outside this commit's scope. Dedicated UI, daily/photo queue, unreadable-storage, BFCache and two-origin suites were not rerun here; relevant older results remain historical. Firefox/WebKit, physical devices, and slow/resource-constrained decoding were not verified. No real data, merge, deployment, hosting setup, PR metadata edit or external communication. Scoped incoming-photo fix complete; broader acceptance and the explicit counter follow-up remain open.
 
 
-## Firefox availability and portable harness checkpoint — 2026-11-27
+## Earlier workspace checkpoint: Firefox availability and portable harness — 2026-11-27
 
-Firefox acceptance remains OPEN: zero Firefox browser checks ran. The reported GoT Playwright 1.64.0 / Firefox 157 installation and `/workspace/.cache/pw-release` are unavailable in this task. Installed project Playwright 1.62.1 expects Firefox 153, revision 1538. One normal matched install command (`PLAYWRIGHT_BROWSERS_PATH=/workspace/.cache/tracker-playwright node node_modules/playwright-core/cli.js install firefox`) exited 1 with HTTP 403 `Domain forbidden` from the standard Playwright CDN and built-in mirror. No policy changes, alternative mirror overrides, or further install attempts were made. Both Firefox harness invocations exited before building/starting a server because `/workspace/.cache/tracker-playwright/firefox-1538/firefox/firefox` is missing. This is an environment blocker, not a tested product failure.
+This earlier workspace could not download its Playwright 1.62.1-matched Firefox 153 (revision 1538), so no Firefox checks ran there. The later verification with a preinstalled matched Firefox 157 pair is documented below.
 
 Both existing scripts now accept `TRACKER_BROWSER=firefox` and use the installed controller's matching browser. When that matching browser cache is available, run sequentially:
 
@@ -162,4 +162,12 @@ Verified on Debian 13 / Chromium 154.0.8037.57, Playwright 1.62.1: **5 hosting-m
 
 Import cases cover invalid v2/legacy images, valid JPEG/PNG/WebP/GIF, valid legacy, cancellation, and original/raw on-disk recovery. `npm run lint` passed with the same four inherited warnings. Reproduce Chromium with `npm run test:hosting-migration`, then `node scripts/import-photos.mjs`; default executable is `/usr/bin/chromium` (override with `CHROME_BIN`). No runtime source, dependency lockfile or stored-data format changed.
 
-Chromium-only quota and genuine Back/BFCache tests were neither rerun nor counted as Firefox evidence. Firefox secure-origin IndexedDB/Web Locks, takeover, downloads/imports, image decoding and persistence remain unverified until a matching browser is accessible in an authorized environment. WebKit, physical mobile and actual screen-reader gaps remain open. Separate repeat legacy-import counter follow-up is unchanged. No deployment, merge, hosting setup, PR metadata edit or real-data use.
+Chromium-only quota and genuine Back/BFCache tests were neither rerun nor counted as Firefox evidence. The Firefox availability and product evidence reported here apply only to this earlier workspace checkpoint. WebKit, physical mobile and actual screen-reader gaps remain open. Separate repeat legacy-import counter follow-up is unchanged. No deployment, merge, hosting setup, PR metadata edit or real-data use.
+
+## Firefox 157 backup and editing acceptance — 2026-11-27
+
+**Passed: 5 migration/takeover checkpoints and 8 photo-import cases, zero failures.** Verified the exact application and tracked harnesses from `9be6cd2a281f341fcdf024aa8c18c65facd8cbb7` on Debian 13 headless desktop Firefox 157.0. All 63 tracked app files matched their Git blob IDs; the lockfile and production build were unchanged for both suites. The browser-only test import used a preinstalled Playwright 1.64.0 controller with its matching Firefox revision 1555 in a separate workspace. The project still declares Playwright 1.62.1; these results are not a Firefox 153 run.
+
+- **Backup and two tabs:** production Settings export/import across two isolated loopback origins preserved the date, tasks, goals, rendered 75-day history and exact synthetic photo bytes after reload. Two tabs at the same origin could not edit concurrently. After the owner left, the second tab could take over; the former owner returned read-only. A rejected edit did not change stored data, and the other origin remained untouched.
+- **Incoming photos:** malformed current and legacy backups were rejected without replacing good destination data. Valid PNG/JPEG/WebP/GIF and legacy inputs, cancellation, and original/raw recovery downloads passed.
+- **Scope:** this is targeted Linux desktop evidence on a secure loopback context with synthetic data. It does not establish Firefox BFCache, storage-quota injection, broader UI, Safari/WebKit, physical-device, accessibility or hosted HTTPS acceptance. Nothing was merged, deployed or run against real user data.

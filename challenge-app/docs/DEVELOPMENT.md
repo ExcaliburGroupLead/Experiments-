@@ -398,9 +398,9 @@ Clean local/remote b0165052c98c5a17fb90954cde7dc5d8b2f8499b confirmed. The repor
 Prepared existing hosting-migration/import-photos scripts for explicit TRACKER_BROWSER=firefox, using only the installed controller's matching executable and failing before starting servers if absent. Added ordinary same-origin navigation/reload takeover and blocked former-writer checks to hosting migration, separate from Chromium-only CDP quota and BFCache. Chromium verification pending; no app/runtime/lockfile changes and no Firefox pass claim.
 
 
-## Firefox availability and portable harness checkpoint — 2026-11-27
+## Earlier workspace checkpoint: Firefox availability and portable harness — 2026-11-27
 
-Firefox acceptance remains OPEN: zero Firefox browser checks ran. The reported GoT Playwright 1.64.0 / Firefox 157 installation and `/workspace/.cache/pw-release` are unavailable in this task. Installed project Playwright 1.62.1 expects Firefox 153, revision 1538. One normal matched install command (`PLAYWRIGHT_BROWSERS_PATH=/workspace/.cache/tracker-playwright node node_modules/playwright-core/cli.js install firefox`) exited 1 with HTTP 403 `Domain forbidden` from the standard Playwright CDN and built-in mirror. No policy changes, alternative mirror overrides, or further install attempts were made. Both Firefox harness invocations exited before building/starting a server because `/workspace/.cache/tracker-playwright/firefox-1538/firefox/firefox` is missing. This is an environment blocker, not a tested product failure.
+This earlier workspace could not download its Playwright 1.62.1-matched Firefox 153 (revision 1538), so no Firefox checks ran there. The later verification with a preinstalled matched Firefox 157 pair is documented below.
 
 Both existing scripts now accept `TRACKER_BROWSER=firefox` and use the installed controller's matching browser. When that matching browser cache is available, run sequentially:
 
@@ -413,4 +413,8 @@ Verified on Debian 13 / Chromium 154.0.8037.57, Playwright 1.62.1: **5 hosting-m
 
 Import cases cover invalid v2/legacy images, valid JPEG/PNG/WebP/GIF, valid legacy, cancellation, and original/raw on-disk recovery. `npm run lint` passed with the same four inherited warnings. Reproduce Chromium with `npm run test:hosting-migration`, then `node scripts/import-photos.mjs`; default executable is `/usr/bin/chromium` (override with `CHROME_BIN`). No runtime source, dependency lockfile or stored-data format changed.
 
-Chromium-only quota and genuine Back/BFCache tests were neither rerun nor counted as Firefox evidence. Firefox secure-origin IndexedDB/Web Locks, takeover, downloads/imports, image decoding and persistence remain unverified until a matching browser is accessible in an authorized environment. WebKit, physical mobile and actual screen-reader gaps remain open. Separate repeat legacy-import counter follow-up is unchanged. No deployment, merge, hosting setup, PR metadata edit or real-data use.
+Chromium-only quota and genuine Back/BFCache tests were neither rerun nor counted as Firefox evidence. The Firefox availability and product evidence reported here apply only to this earlier workspace checkpoint. WebKit, physical mobile and actual screen-reader gaps remain open. Separate repeat legacy-import counter follow-up is unchanged. No deployment, merge, hosting setup, PR metadata edit or real-data use.
+
+## Firefox 157 verification — 2026-11-27
+
+The exact app and harnesses from `9be6cd2a281f341fcdf024aa8c18c65facd8cbb7` passed all 5 migration/takeover checkpoints and all 8 photo-import cases in headless Linux desktop Firefox 157.0 with the matching Playwright 1.64.0 controller. Build outputs matched across both harnesses. This supersedes the earlier browser-availability gap for these specific checks. See [acceptance details and remaining gaps](ACCEPTANCE.md#firefox-157-backup-and-editing-acceptance--2026-11-27). No app code, harness, dependency or data format changed.

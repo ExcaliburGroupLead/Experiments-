@@ -1,3 +1,4 @@
+import { RESTART_CONFIRMATION } from '../lib/runLabels'
 import { useEffect, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import type { ChallengeDef } from '../lib/challenges'
@@ -113,7 +114,7 @@ export function ChallengeSection({ def, inst, today }: Props) {
               className="accent-chip rounded-lg px-3 py-1.5 text-xs font-bold"
               data-testid={`restart-btn-${def.id}`}
               onClick={() => {
-                if (confirm('Restart at Day 1? Today becomes the new Day 1 and this log is cleared.'))
+                if (confirm(RESTART_CONFIRMATION))
                   restartInstance(inst.id)
               }}
             >
@@ -150,7 +151,7 @@ export function ChallengeSection({ def, inst, today }: Props) {
             <button
               className="accent-chip rounded-lg px-3 py-1.5 text-xs font-bold"
               onClick={() => {
-                if (confirm('Restart from Day 1 and clear this run’s log and photos? Archive instead to keep its history.')) restartInstance(inst.id)
+                if (confirm(RESTART_CONFIRMATION)) restartInstance(inst.id)
               }}
             >
               Start a new round

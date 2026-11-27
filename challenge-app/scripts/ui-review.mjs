@@ -190,7 +190,7 @@ try {
     await page.getByTestId('finished-card-hard75').getByRole('button', { name: 'Archive', exact: true }).click()
     const archived = await snapshot(page)
     await page.getByTestId('tab-settings').click()
-    await page.getByRole('button', { name: 'View 75 Hard history' }).click()
+    await page.getByRole('button', { name: /^View history — 75 Hard/ }).click()
     await page.getByText('Archived run ·', { exact: false }).waitFor()
     assert.equal(await page.getByTestId('detail-restart').count(), 0)
     assert.equal(await page.getByTestId('detail-archive').count(), 0)
@@ -213,17 +213,17 @@ try {
     const before=await snapshot(page),ids=Object.keys(before.state.instances);assert.equal(ids.length,2);assert.equal(before.state.instances[ids[0]].startDate,before.state.instances[ids[1]].startDate);assert.notEqual(...Object.values(before.photos))
     await page.getByTestId('tab-settings').click()
     const rows=page.locator('li').filter({has:page.getByRole('button',{name:/^Delete/})})
-    const labels=await rows.locator('span').first().count() // rows are inspected independently below
-    void labels
     const descriptions=await rows.evaluateAll(rows=>rows.map(r=>r.querySelector('span').textContent))
     const historyNames=await rows.getByRole('button',{name:/history/i}).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')))
     const deleteNames=await rows.getByRole('button',{name:/^Delete/}).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label')??b.textContent.trim()))
     let cancelPrompt='';page.once('dialog',d=>{cancelPrompt=d.message();void d.dismiss()});await rows.first().getByRole('button',{name:/^Delete/}).click()
     console.log('RUN IDENTITY',JSON.stringify({descriptions,historyNames,deleteNames,cancelPrompt}))
     assert.equal(new Set(descriptions).size,2);assert.equal(new Set(historyNames).size,2);assert.equal(new Set(deleteNames).size,2);assert.deepEqual(await snapshot(page),before)
+    const cancelledDownload=page.waitForEvent('download');await page.getByTestId('export-btn').click();const cancelled=JSON.parse(readFileSync(await(await cancelledDownload).path(),'utf8'));assert.deepEqual({state:cancelled.state,photos:cancelled.photos},before)
+    await page.reload();await page.getByTestId('tab-settings').click();await page.getByTestId('storage-error').waitFor({state:'detached'});assert.deepEqual(await snapshot(page),before)
     for(let n=0;n<2;n++){
       const row=page.getByTestId('settings-run-'+ids[n]),label=(await row.getByTestId('run-label').innerText()).trim()
-      assert.match(label,/75 Hard/);assert.match(label,/Archived/);assert.ok(label.includes(ids[n]));assert.equal(await row.getByRole('button',{name:/history/i}).getAttribute('aria-label'),'View history — '+label);assert.equal(await row.getByRole('button',{name:/^Delete/}).getAttribute('aria-label'),'Delete — '+label)
+      assert.match(label,/75 Hard/);assert.match(label,/Archived/);assert.ok(label.includes(before.state.instances[ids[n]].startDate.slice(0,4)));assert.ok(label.includes(ids[n]));assert.equal(await row.getByRole('button',{name:/history/i}).getAttribute('aria-label'),'View history — '+label);assert.equal(await row.getByRole('button',{name:/^Delete/}).getAttribute('aria-label'),'Delete — '+label)
       await row.getByRole('button',{name:/history/i}).click();assert.equal(await page.getByTestId('detail-run-label').innerText(),label);assert.equal(await page.getByTestId('photo-strip').locator('img').getAttribute('src'),before.photos[ids[n]+':'+before.state.instances[ids[n]].startDate]);await fit(page,'duplicate history');await page.getByTestId('detail-back').click()
     }
     const target=page.getByTestId('settings-run-'+ids[0]),survivor=page.getByTestId('settings-run-'+ids[1]),targetLabel=await target.getByTestId('run-label').innerText(),survivorLabel=await survivor.getByTestId('run-label').innerText();assert.ok(cancelPrompt.includes(targetLabel));await fit(page,'duplicate settings')

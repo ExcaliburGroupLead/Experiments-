@@ -1,9 +1,9 @@
+import { RESTART_CONFIRMATION, runLabel } from '../lib/runLabels'
 import { useEffect } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { defById } from '../lib/challenges'
 import { challengeStreak, completedCount, dayNum } from '../lib/logic'
 import { photosFor } from '../lib/photoStore'
-import { prettyDate } from '../lib/dates'
 import { ProgressRing } from '../components/ProgressRing'
 import { CountUp } from '../components/CountUp'
 import { DayGrid } from '../components/DayGrid'
@@ -40,7 +40,7 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
         </button>
         <div className="min-w-0 flex-1 break-words">
           <h1 className="display text-2xl uppercase leading-none">{def.name}</h1>
-          <p className="mt-0.5 text-xs text-mute">Started {prettyDate(inst.startDate)}</p>
+          <p data-testid="detail-run-label" className="mt-0.5 [overflow-wrap:anywhere] text-xs text-mute">{runLabel(def, inst, today)}</p>
         </div>
       </header>
 
@@ -101,7 +101,7 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
           className="glass-inset min-w-0 flex-1 basis-32 rounded-xl px-4 py-3 text-sm font-semibold"
           data-testid="detail-restart"
           onClick={() => {
-            if (confirm('Restart at Day 1? Today becomes the new Day 1 and this log is cleared.'))
+            if (confirm(RESTART_CONFIRMATION))
               restartInstance(inst.id)
           }}
         >

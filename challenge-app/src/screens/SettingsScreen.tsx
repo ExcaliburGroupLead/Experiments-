@@ -1,13 +1,15 @@
+import { runLabel } from '../lib/runLabels'
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { defById } from '../lib/challenges'
-import { prettyDate, todayKey } from '../lib/dates'
+import { todayKey } from '../lib/dates'
 
 export function SettingsScreen() {
   const navigate = useAppStore((s) => s.navigate)
   const storageAccess = useAppStore((s) => s.storageAccess)
   const storageError = useAppStore((s) => s.storageError)
   const exportRecoveryBlob = useAppStore((s) => s.exportRecoveryBlob)
+  const today = useAppStore((s) => s.today)
   const instances = useAppStore((s) => s.instances)
   const importBackupText = useAppStore((s) => s.importBackupText)
   const exportBackupBlob = useAppStore((s) => s.exportBackupBlob)
@@ -109,22 +111,18 @@ export function SettingsScreen() {
             {all.map((inst) => {
               const def = defById(inst.defId)
               if (!def) return null
+              const identity = runLabel(def, inst, today)
               return (
-                <li key={inst.id} className="glass-inset flex flex-wrap items-center gap-3 p-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">
-                      {def.name}
-                      {inst.archived && <span className="ml-2 text-xs text-mute">(archived)</span>}
-                    </span>
-                    <span className="text-xs text-mute">Started {prettyDate(inst.startDate)}</span>
-                  </span>
+                <li key={inst.id} data-testid={`settings-run-${inst.id}`} className="glass-inset flex flex-wrap items-center gap-3 p-3">
+                  <span data-testid="run-label" className="min-w-0 flex-1 basis-full [overflow-wrap:anywhere] text-sm font-semibold">{identity}</span>
                   <button className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold"
-                    aria-label={`View ${def.name} history`}
+                    aria-label={`View history — ${identity}`}
                     onClick={() => navigate({ tab: 'challenge', instanceId: inst.id })}>View history</button>
                   <button
                     className="rounded-lg border border-bad/40 px-2.5 py-1.5 text-xs font-semibold text-bad"
+                    aria-label={`Delete — ${identity}`}
                     onClick={async () => {
-                      if (confirm(`Delete this ${def.name} run and its photos for good?`))
+                      if (confirm(`Delete ${identity} and its photos for good?`))
                         deleteInstance(inst.id)
                     }}
                   >

@@ -145,3 +145,21 @@ Final PASS on Chromium 154.0.8037.57 / Debian 13: 8 focused production Settings 
 Reproduce sequentially: `node scripts/import-photos.mjs`, `npm run test:reliability`, `npm run smoke`, `npm run test:photo-capacity`, `npm run lint`, with `CHROME_BIN=/usr/bin/chromium`. Import decoding is sequential and capped at 10 seconds per image; supported incoming bytes remain unchanged. Empty/junk images are rejected before replacement confirmation, preserving the exact good destination through reload/export. Genuine decodable-image quota writes retain atomic rollback coverage. On-disk original/raw recovery remains exportable.
 
 Separate follow-up remains open: repeat legacy-import task/day counter inflation. Its calculation is unchanged and outside this commit's scope. Dedicated UI, daily/photo queue, unreadable-storage, BFCache and two-origin suites were not rerun here; relevant older results remain historical. Firefox/WebKit, physical devices, and slow/resource-constrained decoding were not verified. No real data, merge, deployment, hosting setup, PR metadata edit or external communication. Scoped incoming-photo fix complete; broader acceptance and the explicit counter follow-up remain open.
+
+
+## Firefox availability and portable harness checkpoint — 2026-11-27
+
+Firefox acceptance remains OPEN: zero Firefox browser checks ran. The reported GoT Playwright 1.64.0 / Firefox 157 installation and `/workspace/.cache/pw-release` are unavailable in this task. Installed project Playwright 1.62.1 expects Firefox 153, revision 1538. One normal matched install command (`PLAYWRIGHT_BROWSERS_PATH=/workspace/.cache/tracker-playwright node node_modules/playwright-core/cli.js install firefox`) exited 1 with HTTP 403 `Domain forbidden` from the standard Playwright CDN and built-in mirror. No policy changes, alternative mirror overrides, or further install attempts were made. Both Firefox harness invocations exited before building/starting a server because `/workspace/.cache/tracker-playwright/firefox-1538/firefox/firefox` is missing. This is an environment blocker, not a tested product failure.
+
+Both existing scripts now accept `TRACKER_BROWSER=firefox` and use the installed controller's matching browser. When that matching browser cache is available, run sequentially:
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH=/path/to/matching-cache TRACKER_BROWSER=firefox npm run test:hosting-migration
+PLAYWRIGHT_BROWSERS_PATH=/path/to/matching-cache TRACKER_BROWSER=firefox node scripts/import-photos.mjs
+```
+
+Verified on Debian 13 / Chromium 154.0.8037.57, Playwright 1.62.1: **5 hosting-migration/takeover checkpoints and 8 import-photo cases passed, zero failures**. Both suites build/typecheck the production app and use disposable synthetic browser contexts on localhost. Migration checks exact date, tasks, goals, full history and photo bytes through Settings download/import and reload; separate origins remain independent. The added same-origin check rejects edits by the secondary tab, permits takeover after the owner navigates away and the secondary reloads, rejects edits by the returning former writer, and preserves the combined data through explicit reload and Settings export. The other origin stays unchanged. This is ordinary navigation/reload, not BFCache evidence.
+
+Import cases cover invalid v2/legacy images, valid JPEG/PNG/WebP/GIF, valid legacy, cancellation, and original/raw on-disk recovery. `npm run lint` passed with the same four inherited warnings. Reproduce Chromium with `npm run test:hosting-migration`, then `node scripts/import-photos.mjs`; default executable is `/usr/bin/chromium` (override with `CHROME_BIN`). No runtime source, dependency lockfile or stored-data format changed.
+
+Chromium-only quota and genuine Back/BFCache tests were neither rerun nor counted as Firefox evidence. Firefox secure-origin IndexedDB/Web Locks, takeover, downloads/imports, image decoding and persistence remain unverified until a matching browser is accessible in an authorized environment. WebKit, physical mobile and actual screen-reader gaps remain open. Separate repeat legacy-import counter follow-up is unchanged. No deployment, merge, hosting setup, PR metadata edit or real-data use.

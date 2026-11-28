@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { defById } from '../lib/challenges'
 import { challengeStreak, completedCount, dayNum } from '../lib/logic'
+import { keyForDayNum } from '../lib/dates'
 import { photosFor } from '../lib/photoStore'
 import { ProgressRing } from '../components/ProgressRing'
 import { CountUp } from '../components/CountUp'
@@ -23,7 +24,9 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
   }, [inst, def, navigate])
   if (!inst || !def) return null
 
-  const done = completedCount(def, inst, today)
+  // Count the whole recorded round for archives, even when viewed on an earlier
+  // device date. The round's last day is a range bound, not an archive timestamp.
+  const done = completedCount(def, inst, inst.archived ? keyForDayNum(inst.startDate, def.durationDays) : today)
   const dn = Math.max(0, Math.min(dayNum(inst, today), def.durationDays))
   const photos = photosFor(inst.id)
 
@@ -53,15 +56,20 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
             <span className="text-xs font-semibold text-mute">of {def.durationDays} days</span>
           </span>
         </ProgressRing>
+        {inst.archived && <p className="text-xs font-semibold text-mute">Recorded completed days</p>}
         <div className="flex w-full justify-around text-center">
-          <div>
-            <p className="display text-xl leading-none">{dn}</p>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Day</p>
-          </div>
-          <div>
-            <p className="display text-xl leading-none">🔥 {challengeStreak(def, inst, today)}</p>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Streak</p>
-          </div>
+          {!inst.archived && (
+            <>
+              <div>
+                <p className="display text-xl leading-none">{dn}</p>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Day</p>
+              </div>
+              <div>
+                <p className="display text-xl leading-none">🔥 {challengeStreak(def, inst, today)}</p>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Streak</p>
+              </div>
+            </>
+          )}
           <div>
             <p className="display text-xl leading-none">{Math.round((done / def.durationDays) * 100)}%</p>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Complete</p>

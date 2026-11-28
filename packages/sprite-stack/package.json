@@ -1,0 +1,22 @@
+{
+  "name": "@experiments/sprite-stack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/renderer.js",
+    "./importer": "./src/importer.js"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test",
+    "assets": "node scripts/generate-assets.mjs",
+    "test:browser": "node scripts/browser-check.mjs",
+    "pretest:browser": "node scripts/generate-assets.mjs",
+    "predev": "node scripts/generate-assets.mjs",
+    "pretest": "node scripts/generate-assets.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -47,6 +47,19 @@ Use synthetic challenges, goals and a test photo; preserve any existing browser 
 - [ ] On those browsers, verify close/reload editing-tab takeover and navigation back/forward/background return. A read-only returned tab must reload before editing. Actual Chromium contention/close takeover and genuine BFCache Back restoration passed (see 2026-11-27 evidence below); other-browser, physical lifecycle and privacy modes remain unverified.
 - [ ] Owner accepts the current documented behavior: local-only data, one editing tab, strict/flexible rules, and challenge completion after day 75 ends. Requests to change those behaviors are separate product decisions.
 
+
+### iPhone Safari / Files backup check
+
+**Pending: requires a physical iPhone and an approved, disposable test origin.** Use only synthetic data. Do not import over existing progress, change personal download settings, or use a production data profile.
+
+1. On test origin A, create a synthetic challenge with a completed task, a custom goal, a history entry and a generated progress photo. Verify them after reloading. Record the build revision, iPhone model, iOS/Safari version and the configured Downloads destination without altering it.
+2. In Settings, choose **Export backup**. In Safari Downloads and then Files, find the actual dated JSON file; a click or an in-app success notice is not a pass. Record filename, size and location. Apple documents [Safari Downloads settings](https://support.apple.com/guide/iphone/customize-your-safari-settings-iphb3100d149/ios) and [finding downloads in Files](https://support.apple.com/en-us/102440). The backup includes unencrypted progress photos; an iCloud Drive destination may sync the file.
+3. In a separate test origin B, create different synthetic progress and a photo. Pick the exported file from Files in Settings and cancel the first import at confirmation. Verify B's existing task, goal, history, and photo are unchanged after reload.
+4. Select the same file again and confirm. Reopen the restored history and photo, reload, and verify both again. When practical, export B and compare exact decoded photo bytes and backup state against A; A should remain unchanged. Browser-local storage does not sync between origins.
+5. Repeat the export, Files selection and confirmed restore using the full synthetic 150-photo fixture from [photo-capacity evidence](PHOTO_STORAGE.md); record actual size, time, image count and byte-for-byte match. Start the capacity case on disposable origins, not on the owner's device profile. If the file is missing, truncated, or cannot be selected or restored, capture the exact failed step on that exact build rather than treating it as a pass.
+
+No iPhone backup defect has been established and no physical-device run is claimed.
+
 ## Remaining gates to launch
 
 1. Complete remaining desktop and mobile browser checks. Linux desktop Firefox 157 now passes the targeted backup, photo recovery and two-tab editing checks below. Broader Firefox UI/lifecycle, Safari/WebKit, physical devices, native zoom and screen readers remain open.

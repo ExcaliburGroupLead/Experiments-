@@ -48,4 +48,4 @@ Retain the previous static artifact and its manifest. **In-place rollback from r
 
 ## Remaining acceptance
 
-Physical mobile/camera/keyboard, actual Safari and Firefox, native menu zoom, screen readers and real private-mode lifecycle require checks outside this environment. The Playwright browser download host was denied with HTTP 403; no Firefox/WebKit suite was run. Do not equate emulation with those checks. See DEVELOPMENT.md for passed automated evidence and simulated-failure distinctions.
+Linux desktop Firefox 157 passed 13 targeted backup, incoming-photo recovery and editing-tab checks. Broader Firefox coverage, Safari/WebKit, physical mobile/camera/keyboard, native menu zoom, screen readers and private-mode lifecycle remain open. In particular, the [iPhone Safari and Files backup check](ACCEPTANCE.md#iphone-safari--files-backup-check) is pending; do not count desktop tests or emulation as device acceptance. See [acceptance evidence](ACCEPTANCE.md) and [development evidence](DEVELOPMENT.md).

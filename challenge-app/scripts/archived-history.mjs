@@ -52,6 +52,9 @@ try {
   await p.getByTestId('tab-explore').click();await p.getByTestId('explore-card-soft75').click();await p.getByTestId('start-soft75').click();await p.getByTestId('open-detail-soft75').click()
   assert.equal(await p.getByTestId('daygrid-soft75').locator('[data-day="1"]').getAttribute('data-state'),'today')
   await p.getByTestId('tab-explore').click();await p.getByTestId('explore-card-hard75').click();await p.getByTestId('start-hard75').click()
+  // Let asynchronous Start persist before simulating a next-day reload.
+  await p.getByTestId('section-hard75').waitFor()
+  assert.equal(Object.values((await snapshot(p)).state.instances).filter(i=>i.defId==='hard75'&&!i.archived).length,1)
   await date(10);await p.getByTestId('open-detail-soft75').click();assert.equal(await p.getByTestId('daygrid-soft75').locator('[data-day="1"]').getAttribute('data-state'),'missed');assert.equal(await p.getByTestId('daygrid-soft75').locator('[data-day="2"]').getAttribute('data-state'),'today')
   await p.getByTestId('tab-today').click();await p.getByTestId('open-detail-hard75').click();assert.equal(await p.getByTestId('daygrid-hard75').locator('[data-day="1"]').getAttribute('data-state'),'missed');assert.equal(await p.getByTestId('daygrid-hard75').locator('[data-day="2"]').getAttribute('data-state'),'today')
   const final=await snapshot(p),id=Object.keys(before.state.instances)[0];assert.deepEqual(final.state.instances[id],before.state.instances[id]);assert.deepEqual(final.photos,before.photos)

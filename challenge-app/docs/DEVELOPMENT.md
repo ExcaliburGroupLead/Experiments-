@@ -418,3 +418,12 @@ Chromium-only quota and genuine Back/BFCache tests were neither rerun nor counte
 ## Firefox 157 verification — 2026-11-27
 
 The exact app and harnesses from `9be6cd2a281f341fcdf024aa8c18c65facd8cbb7` passed all 5 migration/takeover checkpoints and all 8 photo-import cases in headless Linux desktop Firefox 157.0 with the matching Playwright 1.64.0 controller. Build outputs matched across both harnesses. This supersedes the earlier browser-availability gap for these specific checks. See [acceptance details and remaining gaps](ACCEPTANCE.md#firefox-157-backup-and-editing-acceptance--2026-11-27). No app code, harness, dependency or data format changed.
+
+
+## 75 Hard release-copy clarification — 2026-11-28
+
+Start: clean branch updated fast-forward to verified remote 2f98ac085159bb10873c6babaf9c5a3146d3ec7e. Goal: explain the intentional device-local calendar cutoff and self-reported workout/reading checks in the 75 Hard Explore preset and README; replace the overly broad workout helper. Plan: change display strings only, reference the organizer FAQ, inspect production UI at desktop/narrow widths, run build/typecheck and fitting smoke/UI controls. Preserve task labels, other presets, storage, history, personal goals and all tracking/restart/completion logic. No blockers at start; no merge/deployment.
+
+Verification: production Chromium 154.0.8037.57 / Debian 13, synthetic disposable contexts. Direct Explore → 75 Hard checks passed at 1280×800 and 320×800: clarification rendered, no horizontal overflow, Start reachable, new workout helper shown after start; 75 Soft had no added clarification. Screenshots inspected at both widths (temporary local files, not published). Build, explicit typecheck, 11 existing production UI checks and 20 smoke checks passed with zero failures. Source diff confirms only two HARD_75 display strings changed; task labels, SOFT_75 and runtime functions are byte-unchanged. README references the organizer FAQ checked on 2026-11-28. No enforcement, date, history, restart, completion, storage or goal logic changes.
+
+Reproduce: `npm run build`, `npm run typecheck`, `npm run test:ui`, `npm run smoke`; open production preview, Explore → 75 Hard at desktop/320px, read the final explanation and start a synthetic run to inspect Workout #1 helper. Review 75 Soft for unchanged copy. Existing browser/device acceptance remains open: this bounded copy check did not validate physical devices, screen readers, Firefox or WebKit. No merge, deployment or real-data use.

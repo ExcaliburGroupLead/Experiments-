@@ -38,7 +38,7 @@ const HARD_75: ChallengeDef = {
   failMode: 'reset',
   tasks: [
     { id: 'diet', type: 'boolean', emoji: '🥗', label: 'Follow your diet', sub: 'No cheat meals, no alcohol' },
-    { id: 'workout1', type: 'boolean', emoji: '🏋️', label: 'Workout #1 — 45 min', sub: 'Any workout counts' },
+    { id: 'workout1', type: 'boolean', emoji: '🏋️', label: 'Workout #1 — 45 min', sub: 'Log after completing your workout' },
     { id: 'workout2', type: 'boolean', emoji: '🌳', label: 'Workout #2 — 45 min', sub: 'Must be outdoors' },
     { id: 'water', type: 'counter', emoji: '💧', label: 'Drink 1 gallon of water', sub: 'Plain water only', target: 128, step: 8, unit: 'oz' },
     { id: 'read', type: 'boolean', emoji: '📖', label: 'Read 10 pages', sub: 'Nonfiction or self-improvement' },
@@ -50,6 +50,7 @@ const HARD_75: ChallengeDef = {
     'A full gallon (128 oz) of water. No substitutions.',
     'Miss any task on any day and you go back to Day 1.',
     'Record a progress photo each day.',
+    'This app groups check-ins by your device’s local calendar date, ending at midnight. Workout timing and reading are self-reported, not verified.',
   ],
 }
 

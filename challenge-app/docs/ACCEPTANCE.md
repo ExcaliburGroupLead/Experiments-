@@ -50,7 +50,9 @@ Use synthetic challenges, goals and a test photo; preserve any existing browser 
 
 ### iPhone Safari / Files backup check
 
-**Pending: requires a physical iPhone and an approved, disposable test origin.** Use only synthetic data. Do not import over existing progress, change personal download settings, or use a production data profile.
+**Pending: requires a physical iPhone and two approved, disposable HTTPS origins reachable by and trusted on that phone.** Use only synthetic data. Do not import over existing progress, change personal download settings, or use a production data profile.
+
+**Preflight:** Serve the same pinned production build on A and B. A and B may share a hostname if they use different HTTPS ports; different paths alone share storage and the writer lock. Do not substitute a plain HTTP Wi-Fi address for desktop loopback: [Web Locks requires a secure context](https://www.w3.org/TR/web-locks/#navigator-mixins). Before opening the Files flow, verify each origin starts as an editor, can save a different synthetic task through reload, and does not see the other's task. If an origin is read-only, check `isSecureContext`, `navigator.locks?.request`, and IndexedDB availability before treating it as a Tracker defect. Record the origin and build revision. If a suitable private test origin is unavailable, leave this gate open.
 
 1. On test origin A, create a synthetic challenge with a completed task, a custom goal, a history entry and a generated progress photo. Verify them after reloading. Record the build revision, iPhone model, iOS/Safari version and the configured Downloads destination without altering it.
 2. In Settings, choose **Export backup**. In Safari Downloads and then Files, find the actual dated JSON file; a click or an in-app success notice is not a pass. Record filename, size and location. Apple documents [Safari Downloads settings](https://support.apple.com/guide/iphone/customize-your-safari-settings-iphb3100d149/ios) and [finding downloads in Files](https://support.apple.com/en-us/102440). The backup includes unencrypted progress photos; an iCloud Drive destination may sync the file.

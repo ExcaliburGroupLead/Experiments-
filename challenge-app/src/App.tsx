@@ -24,17 +24,22 @@ export default function App() {
   // local midnight (visibilitychange covers throttled background timers).
   useEffect(() => {
     refreshToday()
-    const onVis = () => {
-      if (!document.hidden) refreshToday()
-    }
-    document.addEventListener('visibilitychange', onVis)
-    let timer: ReturnType<typeof setTimeout>
+    let timer: ReturnType<typeof setTimeout> | undefined
     const arm = () => {
+      clearTimeout(timer)
       timer = setTimeout(() => {
         refreshToday()
         arm()
       }, msToNextMidnight())
     }
+    const onVis = () => {
+      if (!document.hidden) {
+        refreshToday()
+        // Travel or clock changes can move midnight before the old timer.
+        arm()
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
     arm()
     return () => {
       document.removeEventListener('visibilitychange', onVis)

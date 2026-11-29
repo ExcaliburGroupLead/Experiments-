@@ -75,6 +75,31 @@ try {
     if (n > 100) throw new Error('Vite startup failed: ' + log)
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
+  await check('goal creation date durable guard preserves earlier marks and counters', async () => {
+    const state = empty()
+    state.goals = [
+      { id: 'future-unmarked', name: 'Synthetic future', emoji: '⭐', createdDate: '2026-01-06', archived: false, days: { '2026-01-04': true } },
+      { id: 'future-marked', name: 'Synthetic old mark', emoji: '⭐', createdDate: '2026-01-06', archived: false, days: { '2026-01-05': true } },
+    ]
+    state.counters.tasksCompleted = 7
+    const { ctx, page } = await context({ state: envelope(state) })
+    try {
+      await page.clock.setFixedTime(new Date('2026-01-05T12:00:00Z'))
+      const before = await snapshot(page)
+      for (const args of [['future-unmarked', '2026-01-05'], ['future-marked', '2026-01-05'], ['future-unmarked']]) {
+        await page.evaluate(args => window.test.store.getState().toggleGoal(...args), args)
+        assert.deepEqual(await snapshot(page), before)
+      }
+      await page.reload(); await modules(page); assert.deepEqual(await snapshot(page), before)
+      await page.clock.setFixedTime(new Date('2026-01-06T12:00:00Z'))
+      await page.evaluate(() => window.test.store.getState().toggleGoal('future-unmarked', '2026-01-06'))
+      const after = await snapshot(page)
+      const expected = structuredClone(before)
+      expected.state.goals[0].days['2026-01-06'] = true
+      expected.state.counters.tasksCompleted++
+      assert.deepEqual(after, expected)
+    } finally { await ctx.close() }
+  })
   for (const timezone of ['UTC', 'America/New_York', 'Europe/Berlin', 'Pacific/Apia']) {
     await check(`local date, DST, leap day and Mon–Sun boundaries: ${timezone}`, async () => {
       const { ctx, page } = await context({ timezone })

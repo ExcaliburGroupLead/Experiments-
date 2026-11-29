@@ -328,7 +328,7 @@ export const useAppStore = create<AppStore>()(
 
         toggleGoal: async (id) => {
           const s = currentState()
-          if (!s.goals.some((goal) => goal.id === id && !goal.archived)) return
+          if (!s.goals.some((goal) => goal.id === id && !goal.archived && goal.createdDate <= s.today)) return
           await set({
             goals: s.goals.map((g) => {
               if (g.id !== id) return g

@@ -62,7 +62,7 @@ export function TodayScreen() {
   const [editing, setEditing] = useState<Goal | null>(null)
 
   const active = activeInstances(instances)
-  const activeGoals = goals.filter((g) => !g.archived)
+  const activeGoals = goals.filter((g) => !g.archived && g.createdDate <= today)
 
   let left = 0
   for (const inst of active) {

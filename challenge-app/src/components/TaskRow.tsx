@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { motion } from 'framer-motion'
 import type { ChallengeDef, TaskDef } from '../lib/challenges'
 import { formatAmount } from '../lib/challenges'
@@ -65,6 +66,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
   const bumpCounter = useAppStore((s) => s.bumpCounter)
   const toggleRest = useAppStore((s) => s.toggleRest)
   const attachPhoto = useAppStore((s) => s.attachPhoto)
+  const photoChooserDay = useRef<string | null>(null)
 
   const ts: TaskState | undefined = inst.days[today]?.[task.id]
   const sat = isTaskSatisfied(def, task, ts)
@@ -153,9 +155,13 @@ export function TaskRow({ def, inst, task, today }: Props) {
             className="sr-only"
             data-testid={`photo-input-${def.id}`}
             aria-label={`Add progress photo for ${def.name}`}
+            onClick={() => { photoChooserDay.current = today }}
             onChange={(e) => {
               const f = e.target.files?.[0]
-              if (f) void attachPhoto(inst.id, task.id, f, today)
+              // The page may roll over while the native chooser remains open.
+              const selectedDay = photoChooserDay.current ?? today
+              photoChooserDay.current = null
+              if (f) void attachPhoto(inst.id, task.id, f, selectedDay)
               e.target.value = ''
             }}
           />

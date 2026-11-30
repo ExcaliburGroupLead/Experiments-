@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 
@@ -8,10 +8,11 @@ interface Props {
   title?: string
   children: ReactNode
   testid?: string
+  restoreFocusRef?: RefObject<HTMLElement | null>
 }
 
 /** Bottom sheet with scrim; springs up from the bottom edge. */
-export function Sheet({ open, onClose, title, children, testid }: Props) {
+export function Sheet({ open, onClose, title, children, testid, restoreFocusRef }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -27,9 +28,11 @@ export function Sheet({ open, onClose, title, children, testid }: Props) {
     if (background) background.inert = true
     return () => {
       if (background) background.inert = wasInert
-      if (previous?.isConnected) previous.focus()
+      const target = restoreFocusRef?.current
+      if (target?.isConnected) target.focus()
+      else if (previous?.isConnected) previous.focus()
     }
-  }, [open])
+  }, [open, restoreFocusRef])
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       event.stopPropagation()

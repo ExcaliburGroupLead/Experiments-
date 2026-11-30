@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, useRef, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { activeInstances, useAppStore } from '../store/useAppStore'
 import { defById, GOALS_ACCENT } from '../lib/challenges'
@@ -58,6 +58,7 @@ export function TodayScreen() {
   const today = useAppStore((s) => s.today)
   const navigate = useAppStore((s) => s.navigate)
 
+  const addGoalButton = useRef<HTMLButtonElement>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<Goal | null>(null)
 
@@ -135,6 +136,7 @@ export function TodayScreen() {
               setEditing(null)
               setSheetOpen(true)
             }}
+            ref={addGoalButton}
             data-testid="add-goal-btn"
           >
             + Add
@@ -163,7 +165,7 @@ export function TodayScreen() {
         )}
       </section>
 
-      <GoalSheet open={sheetOpen} editing={editing} onClose={() => setSheetOpen(false)} />
+      <GoalSheet deleteFocusRef={addGoalButton} open={sheetOpen} editing={editing} onClose={() => setSheetOpen(false)} />
     </div>
   )
 }

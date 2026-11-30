@@ -107,7 +107,7 @@ export function ChallengeSection({ def, inst, today }: Props) {
         >
           <p className="font-bold">Day {missed} was incomplete.</p>
           <p className="mt-0.5 text-mute">
-            Strict mode requires a restart after an incomplete day. Soft mode lets you continue this run.
+            You can still log progress in this attempt. Restart to begin a new uninterrupted attempt, or choose soft mode to continue without strict reminders.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button

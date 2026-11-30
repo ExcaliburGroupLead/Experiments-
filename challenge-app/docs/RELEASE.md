@@ -13,6 +13,10 @@ Version: **1.0.0-rc.2**. Goal: a finished, usable local-first tracker. Implement
 
 Accounts, backend, sync, RPG features, custom preset builders, offline startup and app-store/PWA installation are deferred. No health outcomes are promised.
 
+## Logging after a missed Hard day
+
+In a strict 75 Hard attempt, an incomplete day keeps the missed-day reminder visible while ordinary same-day check-ins remain available. Restart begins a new uninterrupted attempt and clears that run’s log and photos after confirmation; archive first to keep them. The optional “Keep going (soft mode)” control continues the same Hard run without strict reminders; the separate 75 Soft preset is unchanged. After day 75 ends, an attempt with any incomplete day shows “Round over” with its completed-day count, rather than a “Challenge complete” win. Logging after a miss does not erase the earlier miss or automatically switch modes.
+
 ## Build and preview
 
 Use Node 24 and npm. From `challenge-app/` on `codex/challenge-app-reliability`:

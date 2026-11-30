@@ -48,7 +48,7 @@ interface AppStore extends AppStateV2 {
   deleteGoal: (id: string) => Promise<boolean>
   toggleGoal: (id: string, displayedDate?: string) => Promise<void>
 
-  importBackupText: (text: string, confirmReplace: (msg: string) => boolean) => Promise<{ ok: boolean; msg: string }>
+  importBackupText: (text: string, confirmReplace: (msg: string) => boolean, isCurrent?: () => boolean) => Promise<{ ok: boolean; msg: string; announce?: boolean }>
   exportBackupBlob: () => Promise<Blob>
   eraseAll: () => Promise<boolean>
   reconcile: () => Promise<void>
@@ -150,8 +150,14 @@ export const useAppStore = create<AppStore>()(
         }, photos)
       }
 
-      const restore = (state: AppStateV2, photos: Record<string, string>): Promise<boolean> =>
-        set({ ...state, route: { tab: 'today' }, celebrating: null }, photos, true)
+      const restore = async (state: AppStateV2, photos: Record<string, string>, isCurrent: () => boolean) => {
+        // Once this atomic write starts, finish it. Selection invalidation only
+        // suppresses obsolete completion UI; it never interrupts a transaction.
+        const saved = await set({ ...state, celebrating: null }, photos, true)
+        const announce = saved && isCurrent()
+        if (announce) rawSet({ route: { tab: 'today' } })
+        return { saved, announce }
+      }
 
       const actions: AppStore = {
         ...emptyState(),
@@ -348,7 +354,9 @@ export const useAppStore = create<AppStore>()(
           })
         },
 
-        importBackupText: async (text, confirmReplace) => {
+        importBackupText: async (text, confirmReplace, isCurrent = () => true) => {
+          const obsolete = { ok: false, msg: '' }
+          if (!isCurrent()) return obsolete
           if (!lease.canWrite) return { ok: false, msg: lease.message! }
           const s = currentState()
           let parsed
@@ -358,7 +366,9 @@ export const useAppStore = create<AppStore>()(
             return { ok: false, msg: "That file isn't a recognized backup" }
           }
 
-          if (!await incomingPhotosReadable(parsed)) {
+          const readable = await incomingPhotosReadable(parsed)
+          if (!isCurrent()) return obsolete
+          if (!readable) {
             return { ok: false, msg: 'A photo in this backup could not be read. No data was changed. Try a fresh backup or repair the image.' }
           }
 
@@ -366,10 +376,12 @@ export const useAppStore = create<AppStore>()(
             if (!confirmReplace('Replace all challenges, goals and photos with this backup?')) {
               return { ok: false, msg: 'Import canceled' }
             }
-            if (!await restore(parsed.state, parsed.photos)) {
+            if (!isCurrent()) return obsolete
+            const result = await restore(parsed.state, parsed.photos, isCurrent)
+            if (!result.saved) {
               return { ok: false, msg: get().storageError ?? 'Backup could not be restored.' }
             }
-            return { ok: true, msg: 'Backup restored' }
+            return { ok: true, msg: 'Backup restored', announce: result.announce }
           }
 
           // v1 → becomes/replaces the active 75 Hard instance
@@ -405,10 +417,12 @@ export const useAppStore = create<AppStore>()(
               daysCompleted: s.counters.daysCompleted + conv.daysCompleted,
             },
           }
-          if (!await restore(restored, { ...photos, ...conv.photos })) {
+          if (!isCurrent()) return obsolete
+          const result = await restore(restored, { ...photos, ...conv.photos }, isCurrent)
+          if (!result.saved) {
             return { ok: false, msg: get().storageError ?? 'Backup could not be restored.' }
           }
-          return { ok: true, msg: 'Old 75 Hard backup imported' }
+          return { ok: true, msg: 'Old 75 Hard backup imported', announce: result.announce }
         },
 
         exportBackupBlob: async () => {

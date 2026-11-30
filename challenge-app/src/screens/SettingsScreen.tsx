@@ -32,12 +32,23 @@ export function SettingsScreen() {
   }
 
   const pendingImport = useRef<FileReader | null>(null)
-  useEffect(() => () => {
-    const pending = pendingImport.current
-    pendingImport.current = null
-    pending?.abort()
+  const importSelection = useRef(0)
+  useEffect(() => {
+    const invalidate = () => {
+      importSelection.current++
+      const pending = pendingImport.current
+      pendingImport.current = null
+      pending?.abort()
+    }
+    // Subscribe to route transitions, including leave/return before a render.
+    const unsubscribe = useAppStore.subscribe((state) => {
+      if (state.route.tab !== 'settings') invalidate()
+    })
+    return () => { unsubscribe(); invalidate() }
   }, [])
   const onImportFile = (file: File) => {
+    const selection = ++importSelection.current
+    const isCurrent = () => importSelection.current === selection && useAppStore.getState().route.tab === 'settings'
     const previous = pendingImport.current
     pendingImport.current = null
     previous?.abort()
@@ -47,8 +58,10 @@ export function SettingsScreen() {
       if (pendingImport.current !== reader) return
       pendingImport.current = null
       if (useAppStore.getState().route.tab !== 'settings') return
-      const res = await importBackupText(String(reader.result), (msg) => useAppStore.getState().route.tab === 'settings' && confirm(msg))
-      showToast(res.msg)
+      const res = await importBackupText(String(reader.result), (msg) => isCurrent() && confirm(msg), isCurrent)
+      // A current successful restore navigates away itself; announce only the
+      // completion that was still current immediately before that navigation.
+      if (res.announce || isCurrent()) showToast(res.msg)
     }
     const fail = () => {
       if (pendingImport.current !== reader) return

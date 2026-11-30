@@ -217,3 +217,9 @@ Successful Edit goal deletion now returns focus to the stable My goals Add butto
 ## Pending photo chooser across midnight — 2026-11-30
 
 Confirmed a production wrong-day write when Add was activated on day 1 but its pending filechooser was fulfilled after Today and the badge rendered day 2. TaskRow now retains the activation date and passes it to the existing photo intent guard, rejecting stale selections with retry guidance. One focused chooser scenario, 10 photo-queue/canvas cases, nine daily-intent cases and 11 UI checks pass, plus build/typecheck/lint (five existing warnings). Verified label/keyboard activation, same-day selection, empty-selection/reopen proxy, exact prior/new photo bytes and reload/export. Run `node scripts/photo-chooser.mjs`; see DEVELOPMENT.md for event order and limits. Chromium interception is not physical iPhone Camera/Files evidence; that acceptance gate remains open.
+
+## Backup selection identity — 2026-11-30
+
+Settings now invalidates prior imports on a newer file selection or leaving the route, including quick leave/return. The identity guard extends beyond FileReader through queued validation and before confirmation/restore, covering legacy imports that need no prompt. Six production race/cancel/atomic-boundary cases pass with exact prompt/write/toast counts and export/reload bytes. Also passed: eight incoming-photo/recovery cases, 28 reliability checks, nine daily-intent cases, 11 UI checks, build/typecheck/lint (five existing warnings).
+
+An already-invoked durable restore finishes atomically; invalidation after that boundary suppresses obsolete completion navigation/toasts rather than rolling back accepted data. See DEVELOPMENT.md and `node scripts/import-selection.mjs` for precise reproduction and limits. Physical-device and other-browser gates remain open; no deployment or merge.

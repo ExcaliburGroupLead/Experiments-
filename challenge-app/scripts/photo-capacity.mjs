@@ -1,18 +1,35 @@
 // Real Chromium quota baseline; synthetic images enter through the UI compressor.
 import { chromium } from 'playwright-core'
 import { execFileSync, spawn } from 'node:child_process'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { CapacityFixture } from './capacity-fixture.mjs'
 import assert from 'node:assert/strict'
 import { snapshot, settled } from './browser-storage.mjs'
+const fixtureEnabled = process.env.CAPACITY_FIXTURE === '1'
+const fixtureRoot = '.smoke/capacity-fixtures'
+if(fixtureEnabled)execFileSync('git',['check-ignore','--quiet',fixtureRoot+'/probe'])
+const fixture = fixtureEnabled ? new CapacityFixture(fixtureRoot) : null
+const sourceCommit = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
+const sourceDirty = !!execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim()
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit' })
+const buildHash=createHash('sha256')
+for(const name of readdirSync('dist',{recursive:true}).sort()){
+  try{const bytes=readFileSync(join('dist',name));buildHash.update(name).update('\0').update(bytes).update('\0')}catch(error){if(error.code!=='EISDIR')throw error}
+}
+const buildSha256=buildHash.digest('hex')
+let transferServer
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4179', '--strictPort'], { stdio: 'pipe' })
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN ?? '/usr/bin/chromium' })
 const origin = 'http://127.0.0.1:4179'
-const report = { browser: browser.version(), mode: 'IndexedDB', uploads: [], checks: [] }
+const report = { browser: browser.version(), mode: 'IndexedDB', sourceCommit, sourceDirty, buildSha256, fixtureRequested:fixtureEnabled, uploads: [], checks: [] }
 async function settings(page) { await settled(page); await page.getByTestId('tab-settings').click(); try { await page.getByTestId('export-btn').waitFor() } catch(error) { console.log('SETTINGS FAILURE',await page.locator('body').innerText());await page.screenshot({path:'.smoke/photo-capacity-failure.png'});throw error } }
-async function backup(page) {
+async function backup(page, capture = false) {
   await settings(page); const pending = page.waitForEvent('download'); await page.getByTestId('export-btn').click()
-  const file = await pending; return JSON.parse(readFileSync(await file.path(), 'utf8'))
+  const file = await pending
+  if(capture && fixture)await fixture.capture(file)
+  return JSON.parse(readFileSync(await file.path(), 'utf8'))
 }
 async function restore(page, data) {
   await settings(page)
@@ -66,7 +83,7 @@ try {
     assert.equal(Object.keys((await snapshot(p)).photos).length,76+n)
     if((n+1)%25===0)console.log('Second round uploaded',n+1)
   }
-  const both=await backup(p);report.twoRoundBytes=JSON.stringify(both.photos).length
+  const both=await backup(p, true);report.twoRoundBytes=JSON.stringify(both.photos).length
   for(const [key,value] of Object.entries(saved.photos))assert.equal(both.photos[key],value)
   await p.reload();await settled(p);assert.deepEqual(await snapshot(p),{state:both.state,photos:both.photos})
   await restore(p,both);assert.deepEqual(await snapshot(p),{state:both.state,photos:both.photos});report.checks.push('150 real compressed photos: retained archive + second round, reload and replacement restore')
@@ -81,6 +98,32 @@ try {
   await settings(u);await u.getByRole('button',{name:/^Delete — 75 Hard/}).click();await u.getByTestId('empty-hero').waitFor();assert.deepEqual((await snapshot(u)).photos,{})
   report.checks.push('large legacy 75-photo archive upgrades, exports/reloads exactly, then deletes')
   await upgrade.close();await fresh.close();await ctx.close()
+  if(fixture){
+    // Every capacity assertion above has passed. Verify the saved UI file itself
+    // at a new origin, not a JSON reconstruction or the source browser's storage.
+    const transferOrigin='http://127.0.0.1:4192'
+    transferServer=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4192','--strictPort'],{stdio:'pipe'})
+    for(let n=0;;n++){try{if((await fetch(transferOrigin)).ok)break}catch{}if(n>100)throw Error('Transfer preview unavailable');await new Promise(r=>setTimeout(r,100))}
+    report.fixture=await fixture.verifyAndPublish(async path=>{
+      const transfer=await browser.newContext({timezoneId:'UTC',reducedMotion:'reduce'})
+      try{
+        const t=await transfer.newPage();let confirmations=0;t.on('dialog',d=>{confirmations++;void d.accept()})
+        await t.goto(transferOrigin);await settled(t)
+        const empty=await snapshot(t);assert.equal(Object.keys(empty.state?.instances??{}).length,0);assert.deepEqual(empty.photos,{})
+        await settings(t);await t.getByTestId('import-input').setInputFiles(path)
+        await t.getByTestId('toast').filter({hasText:'Backup restored'}).waitFor();assert.equal(confirmations,1)
+        await t.reload();await settled(t)
+        const expected={state:both.state,photos:both.photos};assert.equal(Object.keys(both.photos).length,150);assert.deepEqual(await snapshot(t),expected)
+        const reexported=await backup(t);assert.deepEqual({state:reexported.state,photos:reexported.photos},expected)
+        // Saved byte stream is still exactly the file parsed from the UI download.
+        const savedFile=JSON.parse(readFileSync(path,'utf8'));assert.deepEqual(savedFile,both)
+        report.checks.push('exact saved Settings download imports on separate empty origin: 150 photos, exact reload and re-export')
+        return {sourceCommit,sourceDirty,buildSha256,browser:browser.version(),photoCount:150,encodedPhotoMapBytes:Buffer.byteLength(JSON.stringify(both.photos)),sourceOrigin:origin,verifiedOrigin:transferOrigin,checks:[...report.checks]}
+      }finally{await transfer.close()}
+    })
+    console.log('VERIFIED FIXTURE',JSON.stringify(report.fixture))
+  }
 } finally {
+  fixture?.close();transferServer?.kill()
   mkdirSync('.smoke',{recursive:true});writeFileSync('.smoke/photo-capacity-idb.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser.close();server.kill()
 }

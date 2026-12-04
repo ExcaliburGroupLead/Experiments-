@@ -68,6 +68,28 @@ Use [the test-only comparison page](../scripts/iphone-backup-compare.html) from 
 
 A remote real-iPhone session is an alternative only if device access, session time, and both disposable HTTPS origins are approved and verified. The same session must retain Files across A and B; do not reset or switch devices. If the seed is not already in Files, serve the synthetic seed separately as a normal attachment on the approved test origin, verify its receipt, then use the native picker. Do not send the private checkout or real backups to a vendor. Record Camera and physical-keyboard coverage separately. A Linux Firefox 157 smoke test of the comparison page at 320 pixels passed seven checks with 150 synthetic payloads: missing selections, matching content despite key order/timestamp differences, changed photo, changed state, missing photo, malformed JSON, and wrong receipt hash. No requests followed page load. This tests the helper only; no iPhone run or deployment occurred.
 
+### Optional private Codespaces preflight
+
+If the owner already has an approved Codespace for this private repository,
+build once from the pinned revision. Serve only a disposable copy of the
+production output, not the checkout. Two static servers bound to loopback
+at ports 4177 and 4178 can use the same directory. Keep **both** forwarded
+ports private. GitHub gives each port a [distinct HTTPS address](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace?tool=webui)
+and limits [private port access to its creator](https://docs.github.com/en/codespaces/reference/security-in-github-codespaces#port-forwarding).
+Before opening any test file, confirm both the entry pages and direct asset
+URLs deny signed-out access. Open both addresses as top-level Safari pages
+on the same iPhone as the signed-in creator. On each, confirm secure context,
+editor mode, and a different synthetic check-in that survives reload without
+appearing on the other origin. Only then run the Files comparison above.
+
+Keep the synthetic seed and helper out of the production output. If needed,
+serve them from separate disposable private staging. Check Codespaces quota
+and idle timing beforehand; forwarded browser traffic alone is not a reason
+to assume the session will stay active. If either port cannot authenticate,
+save, or retain isolation, stop before importing. Remove the private forwards
+and disposable staging after the rehearsal. No Codespace, iPhone session, or
+forwarded endpoint has been verified for this project.
+
 ### Verified synthetic capacity seed (desktop evidence only)
 
 Run `CAPACITY_FIXTURE=1 npm run test:photo-capacity` to opt in. The ordinary command saves no fixture. Only after all capacity assertions and a Settings import of the exact saved download into a clean separate local origin pass does the harness publish a uniquely named folder under ignored `.smoke/capacity-fixtures/verified-*`. It retains `receipt.json`; generated backups are never committed. Failed verification removes staging; interrupted processes may leave only hidden `.pending-*` staging, which is not a verified fixture. Repeated runs never overwrite another fixture.

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 import { useAppStore } from './store/useAppStore'
 import { msToNextMidnight } from './lib/dates'
 import { TodayScreen } from './screens/TodayScreen'
@@ -12,10 +12,11 @@ import { Toast } from './components/Toast'
 const screenVariants = {
   initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -8 },
 }
 
 export default function App() {
+  const storageSaving = useAppStore((s) => s.storageSaving)
+  const storageError = useAppStore((s) => s.storageError)
   const route = useAppStore((s) => s.route)
   const refreshToday = useAppStore((s) => s.refreshToday)
 
@@ -23,17 +24,22 @@ export default function App() {
   // local midnight (visibilitychange covers throttled background timers).
   useEffect(() => {
     refreshToday()
-    const onVis = () => {
-      if (!document.hidden) refreshToday()
-    }
-    document.addEventListener('visibilitychange', onVis)
-    let timer: ReturnType<typeof setTimeout>
+    let timer: ReturnType<typeof setTimeout> | undefined
     const arm = () => {
+      clearTimeout(timer)
       timer = setTimeout(() => {
         refreshToday()
         arm()
       }, msToNextMidnight())
     }
+    const onVis = () => {
+      if (!document.hidden) {
+        refreshToday()
+        // Travel or clock changes can move midnight before the old timer.
+        arm()
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
     arm()
     return () => {
       document.removeEventListener('visibilitychange', onVis)
@@ -47,13 +53,16 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="ambient" aria-hidden />
       <main className="mx-auto min-h-dvh w-full max-w-md px-4 pb-32 pt-4">
-        <AnimatePresence mode="wait" initial={false}>
+        {storageSaving && <p role="status" className="mb-2 text-sm text-mute">Saving progress…</p>}
+        {storageError && <div role="alert" className="mb-4 rounded-xl border border-bad/50 bg-black/80 p-4 text-sm" data-testid="storage-error">
+          <p>{storageError}</p>
+          <button className="mt-2 underline" onClick={() => useAppStore.getState().navigate({ tab: 'settings' })}>Open Settings</button>
+        </div>}
           <motion.div
             key={key}
             variants={screenVariants}
             initial="initial"
             animate="animate"
-            exit="exit"
             transition={{ duration: 0.22, ease: 'easeOut' }}
           >
             {route.tab === 'today' && <TodayScreen />}
@@ -61,7 +70,6 @@ export default function App() {
             {route.tab === 'settings' && <SettingsScreen />}
             {route.tab === 'challenge' && <ChallengeDetailScreen instanceId={route.instanceId} />}
           </motion.div>
-        </AnimatePresence>
       </main>
       <TabBar />
       <Toast />

@@ -1,3 +1,4 @@
+import { RESTART_CONFIRMATION } from '../lib/runLabels'
 import { useEffect, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import type { ChallengeDef } from '../lib/challenges'
@@ -34,7 +35,7 @@ export function ChallengeSection({ def, inst, today }: Props) {
   const celebrating = useAppStore((s) => s.celebrating)
   const clearCelebrating = useAppStore((s) => s.clearCelebrating)
 
-  const dn = Math.min(dayNum(inst, today), def.durationDays)
+  const dn = Math.max(0, Math.min(dayNum(inst, today), def.durationDays))
   const rec = inst.days[today]
   const dayDone = isDayComplete(def, rec)
   const finished = isFinished(def, inst, today)
@@ -59,13 +60,13 @@ export function ChallengeSection({ def, inst, today }: Props) {
       {isCelebrating && <Confetti colors={[def.accent.from, def.accent.to, '#ffffff']} />}
 
       <button
-        className="flex w-full items-center gap-3 text-left"
+        className="flex w-full flex-wrap items-center gap-3 text-left"
         onClick={() => navigate({ tab: 'challenge', instanceId: inst.id })}
         data-testid={`open-detail-${def.id}`}
       >
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[10rem]">
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-base font-bold tracking-tight">{def.name}</h2>
+            <h2 className="break-words text-base font-bold tracking-tight">{def.name}</h2>
             {inst.softMode && def.failMode === 'reset' && (
               <span className="rounded-md border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-mute">
                 soft mode
@@ -83,14 +84,14 @@ export function ChallengeSection({ def, inst, today }: Props) {
           🔥 {challengeStreak(def, inst, today)}
         </div>
         <ProgressRing
-          progress={tasksSatisfiedCount(def, rec) / def.tasks.length}
+          progress={finished ? done / def.durationDays : tasksSatisfiedCount(def, rec) / def.tasks.length}
           size={46}
           stroke={5}
           glow={dayDone}
           testid={`today-ring-${def.id}`}
         >
           <span className="text-[10px] font-bold tabular-nums">
-            {tasksSatisfiedCount(def, rec)}/{def.tasks.length}
+            {finished ? `${done}/${def.durationDays}` : `${tasksSatisfiedCount(def, rec)}/${def.tasks.length}`}
           </span>
         </ProgressRing>
         <span className="text-mute">›</span>
@@ -106,14 +107,14 @@ export function ChallengeSection({ def, inst, today }: Props) {
         >
           <p className="font-bold">Day {missed} was incomplete.</p>
           <p className="mt-0.5 text-mute">
-            {def.name} rules are brutal: miss anything and you start over.
+            You can still log progress in this attempt. Restart to begin a new uninterrupted attempt, or choose soft mode to continue without strict reminders.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button
               className="accent-chip rounded-lg px-3 py-1.5 text-xs font-bold"
               data-testid={`restart-btn-${def.id}`}
               onClick={() => {
-                if (confirm('Restart at Day 1? Today becomes the new Day 1 and this log is cleared.'))
+                if (confirm(RESTART_CONFIRMATION))
                   restartInstance(inst.id)
               }}
             >
@@ -143,14 +144,14 @@ export function ChallengeSection({ def, inst, today }: Props) {
           </p>
           <p className="mt-1 text-mute">
             {won
-              ? `${def.durationDays} days, zero misses. That's mental toughness.`
-              : 'The reps still counted. Run it back stronger.'}
+              ? `${def.durationDays} complete days. Your progress is saved.`
+              : 'Your completed days are saved. Archive this run to keep its history.'}
           </p>
-          <div className="mt-2.5 flex gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-2">
             <button
               className="accent-chip rounded-lg px-3 py-1.5 text-xs font-bold"
               onClick={() => {
-                if (confirm('Start a fresh round from Day 1?')) restartInstance(inst.id)
+                if (confirm(RESTART_CONFIRMATION)) restartInstance(inst.id)
               }}
             >
               Start a new round
@@ -163,6 +164,8 @@ export function ChallengeSection({ def, inst, today }: Props) {
             </button>
           </div>
         </div>
+      ) : inst.startDate > today ? (
+        <p className="mt-3 text-sm text-mute">This run starts on {inst.startDate}. Daily tracking opens then.</p>
       ) : (
         <>
           <motion.ul
@@ -182,7 +185,7 @@ export function ChallengeSection({ def, inst, today }: Props) {
               animate={{ opacity: 1, scale: 1 }}
               data-testid={`day-complete-${def.id}`}
             >
-              🔥 Day {dn} complete — see you tomorrow
+              🔥 Day {dn} complete — {dn === def.durationDays ? "your round finishes at local midnight" : "see you tomorrow"}
             </motion.p>
           )}
         </>

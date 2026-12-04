@@ -1,77 +1,34 @@
 # Challenge Tracker
 
-A multi-challenge tracking app — pick your battle (75 Hard, 75 Soft, more presets
-coming), run several at once, and add your own daily goals with streaks. Built
-"midnight glass athletic": near-black glassmorphism, electric per-challenge
-accents, bold condensed numerals, and motion everywhere it earns its keep.
+A local-first tracker for 75 Hard, 75 Soft and custom daily goals. Start a preset, check in on Today, and review progress and photos in each run's history. Archive a run to keep its history; restart clears that run after confirmation.
 
-This replaces the old zero-dependency `75-hard/` app. Your old backups still
-work — see Migration below.
+Progress is stored only in this browser and site. There are no accounts or cloud sync. Export backups regularly in Settings, especially before switching devices, browsers or site addresses. Backups include photos and are unencrypted. Keep one editing tab open; close it and reload another tab to transfer editing access.
 
-## Stack
+## 75 Hard check-ins
 
-- Vite + React 19 + TypeScript
-- Tailwind CSS v4 (via `@tailwindcss/vite` — no config file)
-- framer-motion (springs, layout animations, screen transitions; respects
-  `prefers-reduced-motion`)
-- zustand + persist (localStorage) — no backend, no accounts
+The app groups check-ins by your device’s local calendar date, ending at midnight. Workout timing and reading are self-reported, not verified. The [organizer’s 75 Hard FAQ](https://help.andyfrisella.com/en-US/75-hard-154492) describes a wake-to-bedtime day and workout spacing; this tracker does not enforce those requirements. Check the FAQ for the organizer’s guidance.
 
-## Run it
+## Run locally
+
+Node 24 was used for validation.
 
 ```bash
-cd challenge-app
-npm install
-npm run dev        # http://localhost:5173
+npm ci
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
-Other scripts:
+Open http://127.0.0.1:4173. Development: `npm run dev`. Serve via localhost or HTTPS; file URLs and offline startup are unsupported. Clearing site data or using private browsing can lose progress.
 
-```bash
-npm run build      # production bundle in dist/ (opens from file:// too, base './')
-npm run preview    # serve the production bundle
-npm run typecheck  # tsc
-npm run smoke      # headless-Chromium E2E suite (12 flows) + screenshots in .smoke/
-```
+## Release and continuation
 
-## What's inside
+Current version: **1.0.0-rc.2**. The product goal remains open through browser/device acceptance and approved launch; no merge or deployment is implied.
 
-```
-src/
-  lib/          pure logic: date math, challenge catalog, completion rules,
-                photo store, backup import/export
-  store/        one zustand store: instances, goals, silent lifetime counters
-  components/   glass primitives + task rows, day grid, sheets, confetti
-  screens/      Today · Explore · Challenge Detail · Settings
-scripts/smoke.mjs   E2E verification (playwright-core)
-```
+- [Release contract, packaging, launch and rollback](docs/RELEASE.md)
+- [Acceptance checks and browser/device gates](docs/ACCEPTANCE.md)
+- [Development notes, decisions and regression evidence](docs/DEVELOPMENT.md)
+- [Draft PR11](https://github.com/ExcaliburGroupLead/Experiments-/pull/11)
 
-### The catalog is data
+Continue on `codex/challenge-app-reliability`: fetch/pull, read the notes, record each session's goal/current state/plan/blockers, make bounded changes, run relevant checks, then commit and push coherent checkpoints. Verify the remote SHA. Do not merge or deploy without approval. PR10's separate handoff branch must remain untouched.
 
-`src/lib/challenges.ts` defines challenges as plain objects (tasks, duration,
-accent colors, strictness, weekly recovery rules). Adding a new preset —
-30-day variants, whatever's next — is appending one object. Task types:
-`boolean`, `counter` (target/step/unit), `photo`.
-
-### Rules that are enforced
-
-- **75 Hard** is strict: any incomplete past day prompts a restart at Day 1
-  (with an optional "soft mode" escape hatch).
-- **75 Soft** is flexible: one rest day per Mon–Sun week satisfies the workout,
-  misses never reset you.
-- Challenges run **concurrently** and are judged independently.
-- Progress photos are downscaled to small JPEGs and stored locally.
-
-### Future RPG layer
-
-The store silently accrues lifetime counters (`tasksCompleted`,
-`daysCompleted`, `challengesFinished`) so an XP/level system can launch later
-with history already in place. Nothing is shown in the UI yet.
-
-## Migration & backups
-
-Data lives in the browser you use (localStorage). To move between laptops:
-**Settings → Export backup** on one machine, **Import backup** on the other.
-
-Backups from the old `75-hard/` app import too — the format is detected and
-converted into a 75 Hard challenge instance (photos included). If the old app
-ran on the same origin, its data migrates automatically on first load.
+React, TypeScript, Vite, Tailwind and Zustand power the static app. Existing preset rules and completion timing are preserved: the last day remains editable until local midnight. Backend/accounts, RPG expansion and custom preset building are outside v1.

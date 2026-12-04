@@ -1,9 +1,10 @@
+import { RESTART_CONFIRMATION, runLabel } from '../lib/runLabels'
 import { useEffect } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import { defById } from '../lib/challenges'
 import { challengeStreak, completedCount, dayNum } from '../lib/logic'
+import { keyForDayNum } from '../lib/dates'
 import { photosFor } from '../lib/photoStore'
-import { prettyDate } from '../lib/dates'
 import { ProgressRing } from '../components/ProgressRing'
 import { CountUp } from '../components/CountUp'
 import { DayGrid } from '../components/DayGrid'
@@ -23,24 +24,26 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
   }, [inst, def, navigate])
   if (!inst || !def) return null
 
-  const done = completedCount(def, inst, today)
-  const dn = Math.min(dayNum(inst, today), def.durationDays)
+  // Count the whole recorded round for archives, even when viewed on an earlier
+  // device date. The round's last day is a range bound, not an archive timestamp.
+  const done = completedCount(def, inst, inst.archived ? keyForDayNum(inst.startDate, def.durationDays) : today)
+  const dn = Math.max(0, Math.min(dayNum(inst, today), def.durationDays))
   const photos = photosFor(inst.id)
 
   return (
     <div className="grid gap-4" style={accentStyle(def)}>
       <header className="flex items-center gap-3 px-1 pt-2">
         <button
-          onClick={() => navigate({ tab: 'today' })}
-          className="glass-inset h-9 w-9 rounded-xl text-lg"
+          onClick={() => navigate({ tab: inst.archived ? 'settings' : 'today' })}
+          className="glass-inset h-9 w-9 shrink-0 rounded-xl text-lg"
           data-testid="detail-back"
           aria-label="Back"
         >
           ‹
         </button>
-        <div>
+        <div className="min-w-0 flex-1 break-words">
           <h1 className="display text-2xl uppercase leading-none">{def.name}</h1>
-          <p className="mt-0.5 text-xs text-mute">Started {prettyDate(inst.startDate)}</p>
+          <p data-testid="detail-run-label" className="mt-0.5 [overflow-wrap:anywhere] text-xs text-mute">{runLabel(def, inst, today)}</p>
         </div>
       </header>
 
@@ -53,15 +56,20 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
             <span className="text-xs font-semibold text-mute">of {def.durationDays} days</span>
           </span>
         </ProgressRing>
+        {inst.archived && <p className="text-xs font-semibold text-mute">Recorded completed days</p>}
         <div className="flex w-full justify-around text-center">
-          <div>
-            <p className="display text-xl leading-none">{dn}</p>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Day</p>
-          </div>
-          <div>
-            <p className="display text-xl leading-none">🔥 {challengeStreak(def, inst, today)}</p>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Streak</p>
-          </div>
+          {!inst.archived && (
+            <>
+              <div>
+                <p className="display text-xl leading-none">{dn}</p>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Day</p>
+              </div>
+              <div>
+                <p className="display text-xl leading-none">🔥 {challengeStreak(def, inst, today)}</p>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Streak</p>
+              </div>
+            </>
+          )}
           <div>
             <p className="display text-xl leading-none">{Math.round((done / def.durationDays) * 100)}%</p>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mute">Complete</p>
@@ -94,19 +102,21 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
         </section>
       )}
 
-      <div className="flex gap-2 px-1">
+      {inst.archived ? (
+        <p className="glass p-4 text-sm text-mute">Archived run · history and photos are kept here. Start another challenge from Explore.</p>
+      ) : <div className="flex flex-wrap gap-2 px-1">
         <button
-          className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold"
+          className="glass-inset min-w-0 flex-1 basis-32 rounded-xl px-4 py-3 text-sm font-semibold"
           data-testid="detail-restart"
           onClick={() => {
-            if (confirm('Restart at Day 1? Today becomes the new Day 1 and this log is cleared.'))
+            if (confirm(RESTART_CONFIRMATION))
               restartInstance(inst.id)
           }}
         >
           Restart
         </button>
         <button
-          className="glass-inset flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-mute"
+          className="glass-inset min-w-0 flex-1 basis-32 rounded-xl px-4 py-3 text-sm font-semibold text-mute"
           data-testid="detail-archive"
           onClick={() => {
             if (confirm(`Archive ${def.name}? It leaves Today but its history is kept.`))
@@ -115,7 +125,7 @@ export function ChallengeDetailScreen({ instanceId }: { instanceId: string }) {
         >
           Archive
         </button>
-      </div>
+      </div>}
     </div>
   )
 }

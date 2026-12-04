@@ -32,13 +32,13 @@ export const GOALS_ACCENT = { from: '#7c5cff', to: '#b18cff' }
 const HARD_75: ChallengeDef = {
   id: 'hard75',
   name: '75 Hard',
-  tagline: 'The mental toughness gauntlet. Miss anything, start over.',
+  tagline: 'Six daily tasks for 75 days, with strict restart rules.',
   durationDays: 75,
   accent: { from: '#ff4d2e', to: '#ff9a3d' },
   failMode: 'reset',
   tasks: [
     { id: 'diet', type: 'boolean', emoji: '🥗', label: 'Follow your diet', sub: 'No cheat meals, no alcohol' },
-    { id: 'workout1', type: 'boolean', emoji: '🏋️', label: 'Workout #1 — 45 min', sub: 'Any workout counts' },
+    { id: 'workout1', type: 'boolean', emoji: '🏋️', label: 'Workout #1 — 45 min', sub: 'Log after completing your workout' },
     { id: 'workout2', type: 'boolean', emoji: '🌳', label: 'Workout #2 — 45 min', sub: 'Must be outdoors' },
     { id: 'water', type: 'counter', emoji: '💧', label: 'Drink 1 gallon of water', sub: 'Plain water only', target: 128, step: 8, unit: 'oz' },
     { id: 'read', type: 'boolean', emoji: '📖', label: 'Read 10 pages', sub: 'Nonfiction or self-improvement' },
@@ -49,14 +49,15 @@ const HARD_75: ChallengeDef = {
     'Two 45-minute workouts — one of them outdoors.',
     'A full gallon (128 oz) of water. No substitutions.',
     'Miss any task on any day and you go back to Day 1.',
-    'A daily progress photo keeps you honest.',
+    'Record a progress photo each day.',
+    'This app groups check-ins by your device’s local calendar date, ending at midnight. Workout timing and reading are self-reported, not verified.',
   ],
 }
 
 const SOFT_75: ChallengeDef = {
   id: 'soft75',
   name: '75 Soft',
-  tagline: 'The sustainable sibling. Consistency over brutality.',
+  tagline: 'Four daily tasks with flexible progress and a weekly rest day.',
   durationDays: 75,
   accent: { from: '#2dd4bf', to: '#6ee7a8' },
   failMode: 'none',
@@ -68,7 +69,7 @@ const SOFT_75: ChallengeDef = {
     { id: 'read', type: 'boolean', emoji: '📖', label: 'Read 10 pages', sub: 'Any book that grows you' },
   ],
   rulesBlurb: [
-    'Four tasks a day for 75 days — firm, not brutal.',
+    'Four tasks a day for 75 days.',
     'One 45-minute workout daily, with one rest day a week.',
     '3 liters of water and 10 pages of reading, daily.',
     'Eat well; alcohol only on social occasions.',

@@ -71,7 +71,7 @@ export function ExploreScreen() {
         })}
 
         <motion.div variants={itemVariants} className="glass p-5 text-center text-sm text-mute">
-          More challenges are coming. Meanwhile, anything can be a{' '}
+          Make your own routine with a{' '}
           <span className="font-semibold text-ink">daily goal</span> — add your own from Today.
         </motion.div>
       </motion.div>
@@ -95,7 +95,7 @@ export function ExploreScreen() {
             </ul>
             {inProgress(selected.id) ? (
               <p className="glass-inset mt-5 px-4 py-3 text-center text-sm font-semibold text-mute">
-                Already in progress — go crush today's tasks ⚡
+                Already started — view this run on Today.
               </p>
             ) : (
               <button

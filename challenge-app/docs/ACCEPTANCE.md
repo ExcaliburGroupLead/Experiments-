@@ -62,6 +62,20 @@ Use synthetic challenges, goals and a test photo; preserve any existing browser 
 
 6. **Archived Progress photos keyboard/touch check (pending on Safari):** Generate the synthetic six- and two-photo JSON fixtures with `node scripts/photo-strip.mjs` (ignored `.smoke/photo-strip-six.json` and `.smoke/photo-strip-two.json`). On a disposable approved test origin, import the six-photo fixture through Settings, then open its archived run with **View history**. At a narrow portrait width, confirm the photo strip itself overflows horizontally while the page does not. With an attached keyboard and the device's normal keyboard-navigation settings recorded, use real Tab from Back to reach the strip without a mouse or script focus. Check visible focus; use Right Arrow until the sixth dated image and **Day 6** caption are fully visible, then Tab away without trapping focus. Record whether Safari provides this focus stop and its announced name; do not assume Chromium's automatic focus behavior. Also swipe horizontally to the last photo. Verify the six ordered dates/colors/captions and export/reload bytes. Repeat with the two-photo fitting fixture: it should need no extra strip focus stop and must retain ordinary browsing/touch behavior. Record exact iOS/Safari, keyboard/settings and any failing step; leave keyboard acceptance open if no keyboard is available.
 
+### Single-tab Back recovery (optional during the phone pass)
+
+On an approved disposable origin, close any other tabs for that origin. Save a
+synthetic check-in, navigate to a harmless page in the same tab, then tap
+**Back**. Record whether this is a fresh load or a back/forward cache restore
+(`pageshow.persisted` if inspecting the page). A fresh load should be editable.
+A cached restore should remain read-only until reload. Record the message
+verbatim, especially if it asks you to close an editing tab when none exists.
+Reload, confirm the first check-in is intact, save a second edit, then reload
+once more to verify both persist. If Safari does not restore from cache, leave
+that branch unverified. If the message is misleading, flag it as a copy issue;
+do not weaken the writer lease. This is separate from the two-tab writer check
+and does not add a release gate.
+
 ### Compare the four Safari test files on-device
 
 Use [the test-only comparison page](../scripts/iphone-backup-compare.html) from an approved disposable HTTPS origin, not from the release build. Choose the verified seed, A's original Safari download, B's export after the confirmed restore and reload, and A's repeat export after B is restored. A regenerated seed requires its own verified receipt and SHA-256. Record the comparison result along with the actual Safari Downloads location and stopwatch time. The page compares the full state and each of the 150 photo payload strings with the verified seed, ignoring exportedAt and JSON object key order. It shows each file's size and SHA-256. It does not upload files, access tracker storage, verify the cancellation step, or replace visual inspection of the restored history.

@@ -265,6 +265,26 @@ Archived detail now shows recorded completed days and percentage across the enti
 
 Production Chromium reproduction confirmed that visible return refreshed Today but left the old timezone's midnight timer armed. The timer now clears/re-arms on visible return, while retaining callback re-arming and effect cleanup. `node scripts/timezone-rollover.mjs` verifies actual Los Angeles→New York offsets with a simulated visibility cycle/clock, automatic local date rollover before any click, one scheduled successor despite repeated returns, and a real diet check saved/exported/reloaded only under the new date. Two focused cases, nine daily-intent cases, two archived-history/active-rollover checkpoints and 20 smoke checks pass, with build/typecheck/lint (four existing warnings). This is not physical sleep/travel or background-throttling validation. See DEVELOPMENT.md for exact baseline, commands and omissions; other browser/device release gates remain open.
 
+### Final-day correction after westward travel (browser check pending)
+
+Reuse the synthetic Settings backup pattern in `scripts/strict-attempt.mjs`
+and clock/timezone/visibility controls in `scripts/timezone-rollover.mjs`.
+Create a 75 Hard attempt starting 2027-01-01 with all 75 days complete and no
+win counted yet. At 2027-03-17 05:30 UTC, use America/Chicago (March 17, 00:30)
+to count the win. At the same instant switch to America/Denver (March 16,
+23:30), return to the app, and clear Diet on reopened Day 75. Return to
+Chicago. Compare the result card, `finishCounted`, and the Settings backup's
+`challengesFinished` before and after reload. Verify the correction persists.
+Use independent controls for a no-edit timezone bounce and restoring the
+Diet check before Day 75 closes again; each should preserve one count and
+never award a duplicate.
+
+Source tracing suggests the corrected card can show 74/75 while the saved
+count remains one. The browser and durable write path are unverified.
+If reproduced, clarify whether the counter records lifetime awards or
+currently valid completed rounds before changing it. Do not silently change
+the local-date rule, rewrite existing backups, or affect archived rounds.
+
 ## Goal creation-date eligibility — 2026-11-29
 
 Goals now appear/count on Today only on or after their stored creation date; the durable toggle independently rejects earlier-date mutation. No existing marks/counters/schema are rewritten. Production NY→LA reproduction confirmed pre-creation counting/marking; fixed UI checks verify exact preservation, automatic midnight eligibility and ordinary check/reload. Direct guard coverage includes existing old marks and calls with/without displayedDate. Passed: one westward goal scenario, 28 reliability checks, nine daily-intent cases, two archive/active checkpoints and two timezone controls, plus build/typecheck/lint (four inherited warnings). See DEVELOPMENT.md for commands and simulated-environment limits; other release gates remain open.

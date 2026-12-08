@@ -178,6 +178,24 @@ Verified through normal photo input: exact prior photo/state preservation on fai
 
 Reproduce sequentially: `node scripts/photo-queue.mjs` (or `CANVAS_ONLY=1 node scripts/photo-queue.mjs` for four canvas cases), `npm run test:reliability`, `npm run smoke`, `npm run lint`, using `CHROME_BIN=/usr/bin/chromium`. Failures are injected canvas API faults; actual GPU exhaustion, physical cameras/devices and Firefox/WebKit were not verified. Dedicated UI, full-capacity, daily-intent, unreadable-storage and two-origin suites were not rerun for this narrow helper correction; their prior evidence remains historical. No merge/deployment or PR metadata change. Scoped correction complete; existing broader acceptance/launch gates remain open.
 
+### Daily photo decode with no callback (browser check pending)
+
+A controlled helper/queue reproduction held both image callbacks; a queued
+check-in and export could not proceed until the test delivered an error.
+This is not an observed device failure. The daily photo helper has no decode
+deadline; backup import uses a separate bounded decoder.
+
+Extend `scripts/photo-queue.mjs` with a synthetic replacement for a saved
+photo. Hold both callbacks and queue a same-day check-in, then request Settings
+export without reloading. If controls prevent either request while saving,
+record that distinction. In a bounded-failure candidate, verify the existing
+retry message, untouched original photo bytes and checkmark, persisted task,
+and export of the committed snapshot. Deliver the obsolete callback afterward
+and confirm there is no extra canvas work, write, or URL cleanup. Retain success
+and midnight/restart/import controls. If confirmed, bound only the daily
+decoder; keep writer ownership, date guards, queue ordering and backup format
+unchanged. This does not add a physical-device gate.
+
 ## Revision repair terminal verification — 2026-11-26
 
 PASS: 8 production recovery cases (including string/NaN confirmed repair, real changed-token conflict and overflow), 27 reliability checks, 10 production photo-queue cases, 9 production daily-intent cases and 20 smoke checks. Zero failures in final runs. Build/typecheck and whitespace checks passed; lint passed with four inherited warnings. Production app source remained unchanged during the final sweep. Existing read-abort/version-mismatch/legacy recovery, writer ownership/takeover, queue composition and day/round guards all remain covered.

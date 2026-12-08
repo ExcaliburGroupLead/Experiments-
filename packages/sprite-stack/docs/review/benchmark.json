@@ -1,0 +1,121 @@
+{
+  "browser": "158.0.8127.0",
+  "environment": {
+    "detectedHost": {
+      "platform": "linux",
+      "release": "6.18.57",
+      "arch": "x64",
+      "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+      "logicalCpus": 9,
+      "memoryBytes": 10451427328
+    },
+    "harness": {
+      "browserEngine": "chromium",
+      "headless": true,
+      "cpuThrottleConfiguredByHarness": false
+    },
+    "unknowns": {
+      "deploymentType": "unknown",
+      "physicalDevice": "unknown",
+      "gpuAcceleration": "unknown",
+      "externalCpuThrottling": "unknown",
+      "hostContention": "unknown"
+    },
+    "operatorSupplied": {
+      "provenance": "Unverified operator-provided notes, not runtime detection",
+      "environment": null,
+      "device": null,
+      "throttling": null
+    },
+    "coverage": "Desktop and mobile-size viewports in headless Chromium; does not establish physical mobile-device validation"
+  },
+  "canvas": "1000x680",
+  "settings": {
+    "elevation": 35,
+    "rotation": "35 + 0.5 degrees/frame",
+    "pixelated": true,
+    "shadows": true,
+    "bridgeSlices": true,
+    "grid": true,
+    "warmupFrames": 30,
+    "sampledFrames": 120
+  },
+  "results": [
+    {
+      "instances": 1,
+      "zoom": 2,
+      "callbackFrames": 120,
+      "observedCallbackFps": 60.00300015000749,
+      "callbackIntervalP95Ms": 16.799999999999272,
+      "cpuSubmissionMedianMs": 0.19999999995343387,
+      "cpuSubmissionP95Ms": 0.30000000004656613,
+      "drawCalls": 40,
+      "slices": 14
+    },
+    {
+      "instances": 10,
+      "zoom": 2,
+      "callbackFrames": 120,
+      "observedCallbackFps": 60,
+      "callbackIntervalP95Ms": 16.799999999999272,
+      "cpuSubmissionMedianMs": 0.9000000000232831,
+      "cpuSubmissionP95Ms": 1.2000000000698492,
+      "drawCalls": 580,
+      "slices": 200
+    },
+    {
+      "instances": 50,
+      "zoom": 0.65,
+      "callbackFrames": 120,
+      "observedCallbackFps": 60,
+      "callbackIntervalP95Ms": 16.799999999999272,
+      "cpuSubmissionMedianMs": 2.199999999953434,
+      "cpuSubmissionP95Ms": 3.099999999976717,
+      "drawCalls": 1950,
+      "slices": 1000
+    },
+    {
+      "instances": 100,
+      "zoom": 0.65,
+      "callbackFrames": 120,
+      "observedCallbackFps": 52.55781359495443,
+      "callbackIntervalP95Ms": 33.30000000000109,
+      "cpuSubmissionMedianMs": 14.800000000046566,
+      "cpuSubmissionP95Ms": 18.599999999976717,
+      "drawCalls": 3900,
+      "slices": 2000
+    }
+  ],
+  "baseline": {
+    "instances": 1,
+    "callbackFrames": 120,
+    "observedCallbackFps": 60.0030001500075,
+    "callbackIntervalP95Ms": 16.799999999999727,
+    "canvas": "800x480",
+    "warmupFrames": 30,
+    "sampledFrames": 120,
+    "note": "Original fillRect baseline, default controls, one vehicle; callback cadence only, not the same resolution, controls or asset mix as optimized scenes."
+  },
+  "checks": [
+    "desktop screenshot",
+    "mobile390px no horizontal overflow and touch shadow toggle",
+    "camera controls",
+    "rotation wraps and sustains motion over 180 frames",
+    "stop and restart animation",
+    "inspection baseline asset",
+    "picker gated during pending sample load",
+    "valid RGBA upload and alpha via file input",
+    "invalid import error",
+    "real PNG decode",
+    "CLI-authored PNG stack via nested HTTP manifest and rendered pixels",
+    "original baseline vehicle visible, rotates, and returns to 35 degrees",
+    "idempotent dispose releases render resources and cancels animation",
+    "zero page errors"
+  ],
+  "timestamp": "2026-11-27T01:13:26.706Z",
+  "startedAt": "2026-11-27T01:13:07.633Z",
+  "source": {
+    "checkoutSha": null,
+    "dirty": null
+  }
+}

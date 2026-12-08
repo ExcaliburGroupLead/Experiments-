@@ -44,3 +44,22 @@ For example, with 32 px tiles, an origin at the first tile's center (100, 140), 
 Use a dedicated canvas with `{ background: '', grid: false }` to leave the board visible. Make the decorative canvas non-focusable, use `aria-hidden="true"` and `pointer-events: none`, and keep interactive unit and tile controls in the host. Read host snapshots without writing back to simulation or saves.
 
 For a first, opt-in integration check, render one original prop. Check its base at three non-collinear tile centers, including a far row, before and after resize. Replay the same move/end-turn sequence with the overlay off and on, separately for keyboard and touch; compare selected cells, turns, and final state. Verify reset and scene exit remove the overlay without changing host state. These are suggested host-side checks, not evidence that any campaign has been integrated.
+
+### Registering ground contact in authored slices
+
+Tile alignment and asset registration are separate. The PNG packer sets
+`asset.json`'s `pivot` to the full image center every time it runs. If an
+asymmetric prop's intended ground point is elsewhere, record its source-pixel
+coordinates on the bottom slice and apply that pivot to the manifest **after
+packing**. Keep the intended pivot with the art and recheck it on repack. Use a
+bottom layer anchored at ground height for this comparison.
+
+For a simple control, put a marker at (10, 23) on a 32 × 32 test slice. At
+35° elevation and zoom 2, the default (16, 16) pivot can move that marker up
+to 14 horizontal backing pixels from the target over four quarter turns.
+With pivot (10, 23), the same transform lands the marker on the target at
+all four turns. This is transform evidence, not a browser/device result.
+Disable the optional shadow during the check; it is not a registration
+marker. For a host review, repeat after resizing, then verify the same
+commands still produce identical game state with the decorative overlay
+off and on. No change to tile occupancy, input, or rules is required.

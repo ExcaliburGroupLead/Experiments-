@@ -1,10 +1,10 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, useRef, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { activeInstances, useAppStore } from '../store/useAppStore'
 import { defById, GOALS_ACCENT } from '../lib/challenges'
 import type { Goal } from '../lib/types'
 import { prettyDate } from '../lib/dates'
-import { goalStreak, isDayComplete, tasksSatisfiedCount } from '../lib/logic'
+import { goalStreak, isDayComplete, isFinished, tasksSatisfiedCount } from '../lib/logic'
 import { ChallengeSection } from '../components/ChallengeSection'
 import { CheckTile, itemVariants, listVariants } from '../components/TaskRow'
 import { GoalSheet } from '../components/GoalSheet'
@@ -25,37 +25,29 @@ function GoalRow({ goal, today, onEdit }: { goal: Goal; today: string; onEdit: (
       className="overflow-hidden"
       data-testid={`goal-row-${goal.id}`}
     >
-      <motion.button
-        whileTap={{ scale: 0.985 }}
-        onClick={() => toggleGoal(goal.id)}
-        className={
-          'glass-inset flex w-full items-center gap-3 p-3 text-left transition-colors duration-300' +
-          (checked ? ' bg-white/[.055]' : '')
-        }
-        data-testid={`goal-toggle-${goal.id}`}
-      >
-        <CheckTile done={checked} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">
-            {goal.emoji} {goal.name}
-          </span>
-        </span>
-        <span className="shrink-0 text-xs font-semibold text-mute" data-testid={`goal-streak-${goal.id}`}>
-          🔥 {goalStreak(goal, today)}
-        </span>
-        <span
-          role="button"
-          tabIndex={0}
-          onClick={(e) => {
-            e.stopPropagation()
-            onEdit()
-          }}
-          className="shrink-0 rounded-lg border border-white/10 px-2 py-1 text-xs text-mute"
-          aria-label={`Edit ${goal.name}`}
+      <div className={'glass-inset flex w-full flex-wrap items-center gap-3 p-3 transition-colors duration-300' + (checked ? ' bg-white/[.055]' : '')}>
+        <motion.button
+          whileTap={{ scale: 0.985 }}
+          onClick={() => toggleGoal(goal.id, today)}
+          className="flex min-w-0 flex-1 basis-[12rem] items-center gap-3 text-left"
+          data-testid={`goal-toggle-${goal.id}`}
+          aria-pressed={checked}
         >
-          ✎
-        </span>
-      </motion.button>
+          <CheckTile done={checked} />
+          <span className="min-w-0 flex-1">
+            <span className="block [overflow-wrap:anywhere] text-[15px] font-semibold">{goal.emoji} {goal.name}</span>
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-mute" data-testid={`goal-streak-${goal.id}`}>
+            🔥 {goalStreak(goal, today)}
+          </span>
+        </motion.button>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="h-11 w-11 shrink-0 rounded-lg border border-white/10 text-xs text-mute"
+          aria-label={`Edit ${goal.name}`}
+        >✎</button>
+      </div>
     </motion.li>
   )
 }
@@ -66,16 +58,17 @@ export function TodayScreen() {
   const today = useAppStore((s) => s.today)
   const navigate = useAppStore((s) => s.navigate)
 
+  const addGoalButton = useRef<HTMLButtonElement>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<Goal | null>(null)
 
   const active = activeInstances(instances)
-  const activeGoals = goals.filter((g) => !g.archived)
+  const activeGoals = goals.filter((g) => !g.archived && g.createdDate <= today)
 
   let left = 0
   for (const inst of active) {
     const def = defById(inst.defId)
-    if (!def) continue
+    if (!def || isFinished(def, inst, today) || inst.startDate > today) continue
     const rec = inst.days[today]
     if (!isDayComplete(def, rec)) left += def.tasks.length - tasksSatisfiedCount(def, rec)
   }
@@ -85,7 +78,7 @@ export function TodayScreen() {
 
   return (
     <div className="grid gap-4">
-      <header className="flex items-end justify-between px-1 pt-2">
+      <header className="flex flex-wrap items-end justify-between gap-3 px-1 pt-2">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-mute">Today</p>
           <h1 className="display mt-1 text-3xl uppercase leading-none">{prettyDate(today, { weekday: 'long' })}</h1>
@@ -111,7 +104,7 @@ export function TodayScreen() {
             Pick your <span className="accent-text">first challenge</span>
           </p>
           <p className="mx-auto mt-2 max-w-[26ch] text-sm text-mute">
-            75 Hard, 75 Soft, or start small with a daily goal of your own.
+            Choose 75 Hard or 75 Soft, or add a daily goal below. Check in here each day. Export backups from Settings to keep a separate copy.
           </p>
           <button
             className="accent-chip mt-5 rounded-xl px-5 py-3 text-sm font-bold"
@@ -143,6 +136,7 @@ export function TodayScreen() {
               setEditing(null)
               setSheetOpen(true)
             }}
+            ref={addGoalButton}
             data-testid="add-goal-btn"
           >
             + Add
@@ -171,7 +165,7 @@ export function TodayScreen() {
         )}
       </section>
 
-      <GoalSheet open={sheetOpen} editing={editing} onClose={() => setSheetOpen(false)} />
+      <GoalSheet deleteFocusRef={addGoalButton} open={sheetOpen} editing={editing} onClose={() => setSheetOpen(false)} />
     </div>
   )
 }

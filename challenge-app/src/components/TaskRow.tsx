@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { motion } from 'framer-motion'
 import type { ChallengeDef, TaskDef } from '../lib/challenges'
 import { formatAmount } from '../lib/challenges'
@@ -65,12 +66,13 @@ export function TaskRow({ def, inst, task, today }: Props) {
   const bumpCounter = useAppStore((s) => s.bumpCounter)
   const toggleRest = useAppStore((s) => s.toggleRest)
   const attachPhoto = useAppStore((s) => s.attachPhoto)
+  const photoChooserDay = useRef<string | null>(null)
 
   const ts: TaskState | undefined = inst.days[today]?.[task.id]
   const sat = isTaskSatisfied(def, task, ts)
   const rowTestId = `task-${def.id}-${task.id}`
   const rowClass =
-    'glass-inset flex w-full items-center gap-3 p-3 text-left transition-colors duration-300' +
+    'glass-inset flex w-full flex-wrap items-center gap-3 p-3 text-left transition-colors duration-300' +
     (sat ? ' bg-white/[.055]' : '')
 
   if (task.type === 'counter') {
@@ -84,7 +86,7 @@ export function TaskRow({ def, inst, task, today }: Props) {
         }
         data-testid={rowTestId}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <CheckTile done={sat} />
           <Labels task={task} />
           <span
@@ -106,19 +108,19 @@ export function TaskRow({ def, inst, task, today }: Props) {
           </span>
           <motion.button
             whileTap={{ scale: 0.88 }}
-            onClick={() => bumpCounter(inst.id, task.id, -1)}
-            className="h-9 w-9 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
+            onClick={() => bumpCounter(inst.id, task.id, -1, today)}
+            className="h-[44px] w-[44px] shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-minus-${def.id}-${task.id}`}
-            aria-label="decrease"
+            aria-label={`Decrease ${task.label} for ${def.name}`}
           >
             −
           </motion.button>
           <motion.button
             whileTap={{ scale: 0.88 }}
-            onClick={() => bumpCounter(inst.id, task.id, 1)}
-            className="h-9 w-9 shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
+            onClick={() => bumpCounter(inst.id, task.id, 1, today)}
+            className="h-[44px] w-[44px] shrink-0 rounded-xl border border-white/10 bg-white/5 text-lg font-bold"
             data-testid={`counter-plus-${def.id}-${task.id}`}
-            aria-label="increase"
+            aria-label={`Increase ${task.label} for ${def.name}`}
           >
             +
           </motion.button>
@@ -132,8 +134,9 @@ export function TaskRow({ def, inst, task, today }: Props) {
     return (
       <motion.li variants={itemVariants} className={rowClass} data-testid={rowTestId}>
         <button
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-          onClick={() => toggleTask(inst.id, task.id)}
+          className="flex min-w-0 flex-1 basis-[10rem] items-center gap-3 text-left"
+          onClick={() => toggleTask(inst.id, task.id, today)}
+          aria-pressed={sat}
           data-testid={`${rowTestId}-toggle`}
         >
           <CheckTile done={sat} />
@@ -141,23 +144,28 @@ export function TaskRow({ def, inst, task, today }: Props) {
         </button>
         <label
           htmlFor={inputId}
-          className="shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold"
+          className="file-control shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold"
         >
           📷 Add
+          <input
+            id={inputId}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            data-testid={`photo-input-${def.id}`}
+            aria-label={`Add progress photo for ${def.name}`}
+            onClick={() => { photoChooserDay.current = today }}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              // The page may roll over while the native chooser remains open.
+              const selectedDay = photoChooserDay.current ?? today
+              photoChooserDay.current = null
+              if (f) void attachPhoto(inst.id, task.id, f, selectedDay)
+              e.target.value = ''
+            }}
+          />
         </label>
-        <input
-          id={inputId}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          data-testid={`photo-input-${def.id}`}
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) void attachPhoto(inst.id, task.id, f)
-            e.target.value = ''
-          }}
-        />
       </motion.li>
     )
   }
@@ -169,26 +177,26 @@ export function TaskRow({ def, inst, task, today }: Props) {
 
   return (
     <motion.li variants={itemVariants}>
-      <motion.button
-        whileTap={{ scale: 0.985 }}
-        onClick={() => toggleTask(inst.id, task.id)}
-        className={rowClass}
-        data-testid={rowTestId}
-      >
-        <CheckTile done={sat} />
-        <Labels task={task} />
+      <div className={rowClass}>
+        <motion.button
+          whileTap={{ scale: 0.985 }}
+          onClick={() => toggleTask(inst.id, task.id, today)}
+          className="flex min-w-0 flex-1 basis-[10rem] items-center gap-3 text-left"
+          data-testid={rowTestId}
+          aria-pressed={sat}
+        >
+          <CheckTile done={sat} />
+          <Labels task={task} />
+        </motion.button>
         {isRecovery && !ts?.done && (
-          <span
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             data-testid={`rest-${def.id}`}
+            aria-pressed={!!ts?.rest}
             aria-disabled={restBlocked && !ts?.rest}
-            onClick={(e) => {
-              e.stopPropagation()
-              toggleRest(inst.id, task.id)
-            }}
+            onClick={() => toggleRest(inst.id, task.id, today)}
             className={
-              'shrink-0 rounded-xl px-3 py-2 text-xs font-semibold ' +
+              'min-h-11 shrink-0 rounded-xl px-3 py-2 text-xs font-semibold ' +
               (ts?.rest
                 ? 'accent-chip'
                 : restBlocked
@@ -197,9 +205,9 @@ export function TaskRow({ def, inst, task, today }: Props) {
             }
           >
             {ts?.rest ? '😴 Resting' : restBlocked ? 'Rest used' : 'Rest day'}
-          </span>
+          </button>
         )}
-      </motion.button>
+      </div>
     </motion.li>
   )
 }

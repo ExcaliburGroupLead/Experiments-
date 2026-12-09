@@ -1,16 +1,18 @@
+import { snapshot, fixture, settled } from './browser-storage.mjs'
 // End-to-end smoke suite: builds the app, serves the production bundle with
 // `vite preview`, and drives it in headless Chromium. Nonzero exit on failure.
 // Screenshots land in challenge-app/.smoke/ (gitignored).
 
 import { execSync, spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SHOTS = path.join(ROOT, '.smoke')
-const CHROME = process.env.CHROME_BIN ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'
+const CHROME = process.env.CHROME_BIN ?? '/usr/bin/chromium'
 const PORT = 4173
 const URL_BASE = `http://127.0.0.1:${PORT}/`
 
@@ -22,7 +24,7 @@ execSync('npx vite build', { cwd: ROOT, stdio: 'pipe' })
 // spawn vite's bin directly (no npx wrapper) so preview.kill() actually kills it
 const preview = spawn(
   process.execPath,
-  [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--port', String(PORT), '--strictPort'],
+  [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
   { cwd: ROOT, stdio: 'pipe' },
 )
 preview.on('error', (e) => {
@@ -128,6 +130,7 @@ const run = async () => {
       await $(`task-hard75-${t}`).click()
     }
     for (let i = 0; i < 16; i++) await $('counter-plus-hard75-water').click()
+    await page.waitForFunction(() => document.querySelector('[data-testid="counter-amount-hard75-water"]')?.textContent.includes('128 / 128'))
     const amount = await $('counter-amount-hard75-water').textContent()
     if (!amount.includes('128 / 128')) throw new Error('water: ' + amount)
     await $('photo-input-hard75').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: TINY_PNG })
@@ -146,6 +149,7 @@ const run = async () => {
     await $('goal-emoji-🧘').click()
     await $('goal-save').click()
     await page.locator('[data-testid^="goal-toggle-"]').first().click()
+    await page.waitForFunction(() => document.querySelector('[data-testid^="goal-toggle-"]')?.getAttribute('aria-pressed') === 'true')
     const streak = await page.locator('[data-testid^="goal-streak-"]').first().textContent()
     if (!streak.includes('1')) throw new Error('streak: ' + streak)
   })
@@ -160,13 +164,13 @@ const run = async () => {
   })
 
   await check('8 strict fail banners only the strict challenge', async () => {
-    await page.evaluate((startKey) => {
-      const raw = JSON.parse(localStorage.getItem('challenges.v2'))
+    const changed = await page.evaluate(({startKey,raw}) => {
       for (const inst of Object.values(raw.state.instances)) {
         if (inst.defId === 'hard75') inst.startDate = startKey
       }
-      localStorage.setItem('challenges.v2', JSON.stringify(raw))
-    }, dateKeyOffset(-3))
+      return raw
+    }, {startKey:dateKeyOffset(-3),raw:await snapshot(page)})
+    await fixture(page,changed)
     await page.reload()
     await $('fail-banner-hard75').waitFor()
     if ((await page.locator('[data-testid="fail-banner-soft75"]').count()) !== 0) {
@@ -185,16 +189,16 @@ const run = async () => {
     console.log('SKIP 9 rest-day weekly limit (today is Monday — no earlier day in this week)')
   } else {
     await check('9 rest day is limited to one per week', async () => {
-      await page.evaluate((yesterdayKey) => {
-        const raw = JSON.parse(localStorage.getItem('challenges.v2'))
+      const changed = await page.evaluate(({yesterdayKey,raw}) => {
         for (const inst of Object.values(raw.state.instances)) {
           if (inst.defId !== 'soft75') continue
           const today = Object.keys(inst.days).sort().at(-1)
           if (today && inst.days[today]?.workout) delete inst.days[today].workout
           inst.days[yesterdayKey] = { ...(inst.days[yesterdayKey] ?? {}), workout: { rest: true } }
         }
-        localStorage.setItem('challenges.v2', JSON.stringify(raw))
-      }, dateKeyOffset(-1))
+        return raw
+      }, {yesterdayKey:dateKeyOffset(-1),raw:await snapshot(page)})
+      await fixture(page,changed)
       await page.reload()
       await page.locator('[data-testid="rest-soft75"]', { hasText: 'Rest used' }).waitFor()
       // the chip is aria-disabled; force the click — the blocked-tap toast IS the assertion
@@ -236,29 +240,154 @@ const run = async () => {
     await $('detail-back').click()
   })
 
-  await check('11 same-origin auto-migration from the old app', async () => {
-    const v1 = await page.evaluate(() => {
-      const migrated = localStorage.getItem('seventyFiveHard.v1.migrated')
-      localStorage.clear()
-      return migrated
+  const saved = await snapshot(page)
+  const backup = { format: 'challenge-app-backup', version: 2, ...saved }
+  const importFile = async (data) => {
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="toast"]').length === 0)
+    await $('tab-settings').click()
+    await $('import-input').setInputFiles({ name: 'backup.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(data)) })
+  }
+  const assertUnchanged = async () => {
+    const actual = await snapshot(page)
+    assert.deepEqual(actual, saved, 'Existing data changed')
+  }
+
+  await check('13 malformed backups leave all data unchanged', async () => {
+    const variants = [
+      { instances: null }, { instances: [] }, { counters: null },
+      { counters: { ...saved.state.counters, tasksCompleted: -1 } },
+      { goals: [null] },
+      { instances: { broken: { ...Object.values(saved.state.instances)[0], id: 'broken', startDate: '2026-02-30' } } },
+      { instances: { broken: { ...Object.values(saved.state.instances)[0], id: 'broken', days: { '2026-01-01': { diet: null } } } } },
+    ]
+    for (const patch of variants) {
+      await importFile({ ...backup, state: { ...saved.state, ...patch } })
+      await page.locator('[data-testid="toast"]', { hasText: "isn't a recognized backup" }).last().waitFor()
+      await assertUnchanged()
+    }
+    await importFile({ ...backup, photos: { bad: 42 } })
+    await page.locator('[data-testid="toast"]', { hasText: "isn't a recognized backup" }).last().waitFor()
+    await assertUnchanged()
+  })
+
+  await check('14 cancel replacement preserves progress and photos', async () => {
+    page.removeAllListeners('dialog')
+    page.once('dialog', (dialog) => dialog.dismiss())
+    await importFile(backup)
+    await page.locator('[data-testid="toast"]', { hasText: 'Import canceled' }).waitFor()
+    await assertUnchanged()
+    page.on('dialog', (dialog) => dialog.accept())
+  })
+
+  await check('15 simulated photo transaction failure rejects restore without replacing progress', async () => {
+    await page.evaluate(() => {
+      window.originalSetItem = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'photos') throw new DOMException('Full', 'QuotaExceededError')
+        return window.originalSetItem.call(this, value, key)
+      }
     })
-    void v1
-    await page.evaluate((fixture) => {
-      localStorage.setItem('seventyFiveHard.v1', JSON.stringify(fixture))
-    }, {
-      startDate: dateKeyOffset(-2),
-      softMode: false,
-      days: { [dateKeyOffset(-2)]: { diet: true, waterOz: 64 } },
+    try {
+      await importFile({ ...backup, state: { ...saved.state, goals: [] }, photos: {} })
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).last().waitFor()
+      await assertUnchanged()
+      await importFile({ startDate: dateKeyOffset(-1), days: {} })
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).last().waitFor()
+      await assertUnchanged()
+    } finally {
+      await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalSetItem })
+    }
+  })
+
+  await check('18 simulated metadata transaction failure leaves photos and progress unchanged', async () => {
+    await page.evaluate(() => {
+      window.originalSetItem = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'meta' && value.state.counters.tasksCompleted === 123456) {
+          throw new DOMException('Full', 'QuotaExceededError')
+        }
+        return window.originalSetItem.call(this, value, key)
+      }
     })
+    try {
+      await importFile({ ...backup, state: { ...saved.state,
+        counters: { ...saved.state.counters, tasksCompleted: 123456 } }, photos: {} })
+      await page.locator('[data-testid="toast"]', { hasText: 'Changes were not saved' }).last().waitFor()
+      await assertUnchanged()
+    } finally {
+      await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalSetItem })
+    }
+  })
+
+  await check('16 v2 round trip preserves data and cannot overwrite store actions', async () => {
+    await importFile({ ...backup, state: { ...saved.state, navigate: null, today: '1900-01-01' } })
+    await page.locator('[data-testid="toast"]', { hasText: 'Backup restored' }).waitFor()
+    await assertUnchanged()
     await page.reload()
     await $('section-hard75').waitFor()
-    const keys = await page.evaluate(() => ({
-      old: localStorage.getItem('seventyFiveHard.v1'),
-      moved: localStorage.getItem('seventyFiveHard.v1.migrated'),
-      v2: localStorage.getItem('challenges.v2'),
-    }))
-    if (keys.old !== null) throw new Error('old key not renamed')
-    if (!keys.moved || !keys.v2) throw new Error('migration missing keys')
+    await $('tab-explore').click()
+    await $('tab-today').click()
+    await assertUnchanged()
+  })
+
+  await check('17 mobile screens fit narrow viewports', async () => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const tab of ['today', 'explore', 'settings']) {
+        await $(`tab-${tab}`).click()
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+        if (overflow) throw new Error(`${tab} overflows at ${width}px`)
+      }
+    }
+  })
+
+  await check('19 export downloads a restorable backup with photos', async () => {
+    await $('tab-settings').click()
+    const downloadPromise = page.waitForEvent('download')
+    await $('export-btn').click()
+    const download = await downloadPromise
+    const exported = JSON.parse(readFileSync(await download.path(), 'utf8'))
+    if (exported.format !== backup.format || exported.version !== 2) throw new Error('Wrong export format')
+    if (JSON.stringify(exported.state) !== JSON.stringify(saved.state) ||
+      JSON.stringify(exported.photos) !== JSON.stringify(saved.photos)) throw new Error('Export lost data')
+    await importFile(exported)
+    await page.locator('[data-testid="toast"]', { hasText: 'Backup restored' }).last().waitFor()
+    await assertUnchanged()
+  })
+
+  await check('20 strict restart clears only the selected run and its photos', async () => {
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="toast"]').length === 0)
+    const changed = await page.evaluate((raw) => {
+      Object.values(raw.state.instances).find((i) => i.defId === 'hard75').softMode = false
+      return raw
+    }, await snapshot(page))
+    await fixture(page,changed)
+    await page.reload()
+    await $('restart-btn-hard75').click()
+    await $('fail-banner-hard75').waitFor({state:'detached'})
+    await page.reload()
+    await settled(page)
+    const actual = await snapshot(page)
+    const hard = Object.values(actual.state.instances).find((i) => i.defId === 'hard75')
+    if (hard.startDate !== dateKeyOffset(0) || Object.keys(hard.days).length) throw new Error('Run was not reset')
+    if (Object.keys(actual.photos).some((key) => key.startsWith(hard.id + ':'))) throw new Error('Old photos remain')
+    const soft = Object.values(saved.state.instances).find((i) => i.defId === 'soft75')
+    if (JSON.stringify(actual.state.instances[soft.id]) !== JSON.stringify(soft) ||
+      JSON.stringify(actual.state.goals) !== JSON.stringify(saved.state.goals)) throw new Error('Unrelated progress changed')
+  })
+
+  await check('11 same-origin auto-migration from the old app', async () => {
+    const mctx=await browser.newContext()
+    await mctx.addInitScript((data)=>localStorage.setItem('seventyFiveHard.v1',JSON.stringify(data)),{startDate:dateKeyOffset(-2),softMode:false,days:{[dateKeyOffset(-2)]:{diet:true,waterOz:64}}})
+    const mp=await mctx.newPage()
+    try {
+      await mp.goto(URL_BASE);await mp.getByTestId('section-hard75').waitFor()
+      const saved=await snapshot(mp);assert.equal(Object.keys(saved.state.instances).length,1)
+      const run=Object.values(saved.state.instances)[0];assert.equal(run.days[dateKeyOffset(-2)].water.count,64)
+      assert.equal(await mp.evaluate(()=>JSON.parse(localStorage.getItem('challenges.v2')).version),3)
+    }finally{await mctx.close()}
+
   })
 
   await check('12 reduced motion still functions', async () => {

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Tracker backup test comparison</title>
+<style>
+  body { font: 1rem/1.5 system-ui; margin: 1.25rem auto; padding: 0 1rem; max-width: 38rem; }
+  label { display: block; margin-block: 0.9rem; }
+  input { display: block; max-width: 100%; width: 100%; font: inherit; }
+  button { font: inherit; min-height: 44px; padding: 0.25rem 1rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>Tracker backup test comparison</h1>
+<p>Use synthetic test files only. This page reads the selected files on this device and sends nothing.</p>
+<label>Seed SHA-256 from its verification receipt
+  <input id="expected" type="text" spellcheck="false" autocapitalize="off" autocomplete="off"
+    value="096f04dd656a33dc34e89e15fc2b202dc4e48a39d94905d7c78d82d72406e2e5">
+</label>
+<label>Verified seed <input id="seed" type="file" accept=".json,application/json"></label>
+<label>Origin A: original Safari download <input id="original" type="file" accept=".json,application/json"></label>
+<label>Origin B: export after confirmed restore and reload <input id="restored" type="file" accept=".json,application/json"></label>
+<label>Origin A: export after origin B is restored <input id="unchanged" type="file" accept=".json,application/json"></label>
+<button id="compare" type="button">Compare backups</button>
+<pre id="result" role="status" aria-live="polite"></pre>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  function equal(left, right) {
+    if (left === right) return true;
+    if (Array.isArray(left)) {
+      return Array.isArray(right) && left.length === right.length && left.every((v, i) => equal(v, right[i]));
+    }
+    if (!record(left) || !record(right)) return false;
+    const keys = Object.keys(left);
+    return keys.length === Object.keys(right).length &&
+      keys.every((k) => Object.hasOwn(right, k) && equal(left[k], right[k]));
+  }
+  async function read(file, label) {
+    if (file.size > 10_000_000) throw new Error(label + ": exceeds the synthetic fixture size limit.");
+    const bytes = await file.arrayBuffer();
+    let data;
+    try {
+      data = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));
+    } catch {
+      throw new Error(label + ": cannot read UTF-8 backup JSON.");
+    }
+    if (data?.format !== "challenge-app-backup" || data.version !== 2 ||
+        !record(data.state) || !record(data.photos) ||
+        Object.keys(data.photos).length !== 150 ||
+        !Object.values(data.photos).every((value) => typeof value === "string" && value.length > 0)) {
+      throw new Error(label + ": expected a version 2 Tracker backup with exactly 150 nonempty photo payloads.");
+    }
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    const sha = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+    return {data, sha, size: bytes.byteLength};
+  }
+  byId("compare").addEventListener("click", async () => {
+    const result = byId("result");
+    const ids = ["seed", "original", "restored", "unchanged"];
+    const labels = ["Verified seed", "A: original", "B: after reload", "A: unchanged"];
+    const expected = byId("expected").value.trim().toLowerCase();
+    const files = ids.map((id) => byId(id).files[0]);
+    if (files.some((file) => !file)) {
+      result.textContent = "Select all four files.";
+      return;
+    }
+    byId("compare").disabled = true;
+    byId("expected").disabled = true;
+    ids.forEach((id) => { byId(id).disabled = true; });
+    result.textContent = "Comparing…";
+    try {
+      if (!crypto.subtle) throw new Error("Use a trusted HTTPS test origin to calculate SHA-256.");
+      if (!/^[0-9a-f]{64}$/.test(expected)) throw new Error("Enter the full seed SHA-256 from its receipt.");
+      const seed = await read(files[0], labels[0]);
+      if (seed.sha !== expected) throw new Error("Seed SHA-256 does not match the verification receipt.");
+      const lines = [labels[0] + ": " + seed.size + " bytes, SHA-256 " + seed.sha];
+      let ok = true;
+      for (let i = 1; i < files.length; i++) {
+        const backup = await read(files[i], labels[i]);
+        const state = equal(seed.data.state, backup.data.state);
+        const photos = equal(seed.data.photos, backup.data.photos);
+        ok = ok && state && photos;
+        lines.push(labels[i] + ": " + backup.size + " bytes, SHA-256 " + backup.sha +
+          "\nState: " + (state ? "match" : "DIFFERENT") +
+          "; 150 photo payloads: " + (photos ? "match" : "DIFFERENT"));
+      }
+      result.textContent = (ok ? "PASS: state and all photo payloads match the verified seed." :
+        "FAIL: state or photo payload mismatch.") + "\n\n" + lines.join("\n\n");
+    } catch (error) {
+      result.textContent = "No comparison recorded. " + error.message;
+    } finally {
+      byId("compare").disabled = false;
+      byId("expected").disabled = false;
+      ids.forEach((id) => { byId(id).disabled = false; });
+    }
+  });
+  document.querySelectorAll("input").forEach((input) => input.addEventListener("input", () => {
+    byId("result").textContent = "";
+  }));
+</script>
+</html>

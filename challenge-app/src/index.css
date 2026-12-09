@@ -102,3 +102,15 @@ body {
   background: rgba(255, 255, 255, 0.12);
   border-radius: 99px;
 }
+
+/* Keep keyboard focus visible on both native controls and clipped file inputs. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+.file-control:focus-within {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}

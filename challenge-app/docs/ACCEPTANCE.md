@@ -238,6 +238,11 @@ Reproduce sequentially: `node scripts/import-photos.mjs`, `npm run test:reliabil
 
 Separate follow-up remains open: repeat legacy-import task/day counter inflation. Its calculation is unchanged and outside this commit's scope. Dedicated UI, daily/photo queue, unreadable-storage, BFCache and two-origin suites were not rerun here; relevant older results remain historical. Firefox/WebKit, physical devices, and slow/resource-constrained decoding were not verified. No real data, merge, deployment, hosting setup, PR metadata edit or external communication. Scoped incoming-photo fix complete; broader acceptance and the explicit counter follow-up remain open.
 
+## Completed legacy backup re-import — browser check pending (2026-12-09 UTC)
+
+A synthetic source-level run at `8c05efc` found that repeating a legacy import can also double the completed-round counter. Start with an empty profile at fixed local date 2026-11-01. Use a v1 backup starting 2026-08-01 with all six tasks completed on each of 75 days (through 2026-10-14). Keep one generated photo payload in the fixture. The first import and reconciliation produced **450 tasks / 75 days / 1 completed round**. The identical import with replacement accepted, then reconciliation, left one attempt but produced **900 / 150 / 2**. Conversion gives each new record a new ID and clears `finishCounted`, so the next reconciliation can award the same round again. These observations used synthetic data and stubbed storage, not the production Settings UI or a physical device.
+
+In the production Settings import harness, import, reload, and export after each accepted replacement. Require one retained attempt with the expected dated history and matching generated photo bytes, and unchanged counters on the second export. Compare the full snapshot around **Cancel**; also verify repeat v2 replacement preserves that backup's counters and that a genuinely new attempt can still start. Keep this separate from iPhone Files acceptance and from deciding how lifetime counters should behave on deletion or replacement with a different legacy file. No runtime change in this documentation update.
 
 ## Earlier workspace checkpoint: Firefox availability and portable harness — 2026-11-27
 

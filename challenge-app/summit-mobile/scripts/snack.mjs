@@ -1,3 +1,4 @@
+import { snackIcons } from './snack-icons.mjs'
 import { build } from 'esbuild'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { basename } from 'node:path'
@@ -19,7 +20,7 @@ const built = await build({
   conditions: ['react-native', 'import'],
   mainFields: ['module', 'main'],
   treeShaking: true,
-  external: Object.keys(project.dependencies).filter((x) => !inlined.includes(x)),
+  external: Object.keys(project.dependencies).filter((x) => !inlined.includes(x) && x !== 'react-native-svg'),
   jsx: 'transform',
   tsconfigRaw: { compilerOptions: { jsx: 'react' } },
   inject: ['scripts/react-shim.js'],
@@ -31,6 +32,7 @@ const built = await build({
   metafile: true,
   write: false,
   plugins: [
+    await snackIcons(),
     {
       name: 'public-assets',
       setup(b) {

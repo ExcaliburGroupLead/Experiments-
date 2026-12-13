@@ -1,13 +1,38 @@
 {
- "expo":{
-  "name":"Summit","slug":"summit-habits-2027","scheme":"summithabits","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"dark","platforms":["ios","android"],"icon":"./assets/icon.png",
-  "ios":{"supportsTablet":false,"bundleIdentifier":"com.excaliburgroup.summithabits"},
-  "android":{"package":"com.excaliburgroup.summithabits","allowBackup":false,"adaptiveIcon":{"foregroundImage":"./assets/foreground.png","backgroundColor":"#0b0c0e"},"blockedPermissions":["android.permission.RECORD_AUDIO"]},
-  "plugins":[
-    ["expo-splash-screen",{"image":"./assets/foreground.png","imageWidth":190,"backgroundColor":"#0b0c0e"}],
-    ["expo-image-picker",{"cameraPermission":"Take a private progress photo on this phone.","photosPermission":"Choose a progress photo for your daily log.","microphonePermission":false}],
-    ["expo-notifications",{"color":"#c0f949","defaultChannel":"summit-local"}],
-    "expo-sqlite","expo-font","expo-document-picker","@react-native-community/datetimepicker"
-  ]
- }
+  "expo": {
+    "name": "Summit",
+    "slug": "summit-habits-2027",
+    "scheme": "summithabits",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "platforms": ["ios", "android"],
+    "icon": "./assets/icon.png",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.excaliburgroup.summithabits" },
+    "android": {
+      "package": "com.excaliburgroup.summithabits",
+      "allowBackup": false,
+      "adaptiveIcon": { "foregroundImage": "./assets/foreground.png", "backgroundColor": "#0b0c0e" },
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        { "image": "./assets/foreground.png", "imageWidth": 190, "backgroundColor": "#0b0c0e" }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a private progress photo on this phone.",
+          "photosPermission": "Choose a progress photo for your daily log.",
+          "microphonePermission": false
+        }
+      ],
+      ["expo-notifications", { "color": "#c0f949", "defaultChannel": "summit-local" }],
+      "expo-sqlite",
+      "expo-font",
+      "expo-document-picker",
+      "@react-native-community/datetimepicker"
+    ]
+  }
 }

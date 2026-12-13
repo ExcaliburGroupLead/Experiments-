@@ -1,0 +1,40 @@
+# Summit
+
+Summit extends the Challenge Tracker in the parent directory with a private, signed-in dashboard. The original app remains usable. This version includes the existing challenge definitions, date arithmetic, scoring and v1/v2 import logic, adapted for a configurable cutoff, practice days and a separate local photo vault.
+
+## Daily use
+
+- Practice starts December 13, 2026. January 1 through March 16, 2027 is the default 75-day attempt. Use Challenge details to change it.
+- Confirm each task with the circle. Tap water to enter an exact amount or use the side buttons to adjust it incrementally. Workout timers run against the device clock. They do not verify exercise or enforce workout separation.
+- A missed 75 Hard day shows a restart prompt. Correct a missing log or explicitly restart. A restart preserves the old attempt. A strict win requires all 75 complete days. 75 Soft includes one recovery day per Monday–Sunday week. Practice days are excluded from official progress.
+- Add personal habits with weekday schedules or create cumulative goals. Goals can count manual contributions, linked habits, or official 75 Hard logs. One completed reading task contributes ten pages. A workout contributes one session or 45 minutes. A restarted day uses the highest contribution recorded for that date.
+- Calendar supports corrections and read-only future days. Insights covers 7, 30 or 90 days and the full 2027 calendar. Journal holds reflections and the local photo gallery.
+
+## Data and migration
+
+The production app expects a trusted gateway that supplies authenticated user identity and removes client-supplied identity headers. The private deployment uses managed authentication. The development server uses an isolated local identity and database. Do not expose the dev server on a network.
+
+The records API stores one versioned JSON record per user in D1. It serializes updates, detects conflicting writes and supports retry after a disconnect. Keep the tab open until sync is confirmed. If two devices conflict, export local changes before loading the other copy. The record size limit is 1.8 MB. Progress photos are compressed locally into IndexedDB and are excluded from sync. Clearing browser data can remove them. Saved timers are local.
+
+To migrate, export a JSON backup in the original tracker, then use Settings → Import backup. Review the counts before confirming replacement. Existing Summit progress will be replaced. The original app is unchanged. Summit exports are readable JSON, with an option to include local photos. Keep backups and CSV logs out of Git.
+
+## Local review
+
+Use Node 24. From this directory, install dependencies, run tests, then prepare the local database on first setup.
+
+```sh
+npm ci
+node --test tests/*.ts tests/*.mjs
+npx tsc --noEmit
+npm run build
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_records.sql
+npm run dev
+```
+
+The GitHub copy uses direct Vite commands for local development. The private host uses its own build wrapper. Hosted credentials, project identity, personal records, photos and generated builds are excluded from the GitHub copy.
+
+## Verification
+
+The test suite exercises challenge boundaries, DST, practice separation, recovery limits, restarts, goal math, backup conversion, and record sync using SQLite and simulated requests. Browser checks use a separate local database. Physical iPhone Safari and signed-in cross-device behavior require device testing.
+
+The bundled DM Sans and Barlow Condensed typefaces have their respective OFL licenses in public/fonts. Icons use Lucide. The mountain banner is original generated artwork.

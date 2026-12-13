@@ -50,7 +50,9 @@ const imports = [...new Set(built.metafile.outputs['preview/App.js'].imports.map
 if (imports.some((i) => !(i in project.dependencies)) || /\brequire\(|Dynamic require of /.test(output))
   throw Error('Unresolved module, inspect the build')
 writeFileSync('preview/App.js', output)
-const deps = imports.filter((i) => !['react', 'react-native', 'expo'].includes(i)).sort()
+const deps = [...new Set([...imports, 'expo-asset', 'expo-constants'])]
+  .filter((i) => !['react', 'react-native', 'expo'].includes(i))
+  .sort()
 const ref = process.argv[2] || 'codex/summit-mobile'
 const params = new URLSearchParams({
   name: 'Summit',

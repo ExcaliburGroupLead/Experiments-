@@ -55,7 +55,7 @@ export const weekDays=(d:string)=>range(7).map(i=>addDays(mondayOf(d),i))
 export const pct=(n:number,total:number)=>!total?0:n>=total?100:Math.min(99,Math.round(n/total*100))
 export const within=(d:string,from:string,to?:string)=>d>=from&&(!to||d<=to)
 export const scheduled=(h:Habit,d:string)=>within(d,h.start,h.end)&&h.weekdays.includes(dayOf(d))&&(!h.archived||!!h.logs[d])
-export const activeRun=(r:Run,d:string)=> within(d,r.practice??r.startDate,r.end??addDays(r.startDate,74)) && (!r.archived||!!r.days[d])
+export const activeRun=(r:Run,d:string)=> within(d,r.practice??r.startDate,r.end??addDays(r.startDate,74)) && (!r.archived||(!!r.days[d]&&d<(r.end??"2199-01-01")))
 export const definition=(r:Run)=>defById(r.defId)!
 export function runStats(r:Run,d:string){
   const def=definition(r), day=dayNumFor(r.startDate,d)
@@ -106,14 +106,15 @@ export function record(s:State,d:string,item:Item,value:number,rest=false):State
   const x=rounded(value)
   if(item.habit) return logHabit(s,d,item.habit.id,x)
   return {...s,runs:s.runs.map(r=>{
-    if(r.id!==item.run?.id||!item.task||!activeRun(r,d))return r
+    if(r.archived||r.id!==item.run?.id||!item.task||!activeRun(r,d))return r
     if(rest && (!item.canRest||restUsedInWeek(r,item.task,d)))return r
     const days={...r.days,[d]:{...r.days[d],[item.task]:item.count?{count:x}:rest?{rest:true}:{done:!!x}}}
     return {...r,days}
   })}
 }
 export function logHabit(s:State,d:string,id:string,value:number):State{
-  return {...s,habits:s.habits.map(h=>h.id===id&&scheduled(h,d)?{...h,logs:{...h.logs,[d]:rounded(value)}}:h)}
+  if(!Number.isFinite(value)||value<0||value>1e12)return s
+  return {...s,habits:s.habits.map(h=>!h.archived&&h.id===id&&scheduled(h,d)?{...h,logs:{...h.logs,[d]:rounded(value)}}:h)}
 }
 export function summary(s:State,d:string){
   const rows=items(s,d)

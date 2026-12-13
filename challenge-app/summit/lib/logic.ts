@@ -58,7 +58,7 @@ export function challengeStreak(def: ChallengeDef, inst: ChallengeInstance, toda
 export function restUsedInWeek(inst: ChallengeInstance, recoveryTaskId: string, refKey: string): string | null {
   const week = mondayOf(refKey)
   for (const [key, rec] of Object.entries(inst.days)) {
-    if (rec[recoveryTaskId]?.rest && mondayOf(key) === week) return key
+    if ((key < inst.startDate) === (refKey < inst.startDate) && rec[recoveryTaskId]?.rest && mondayOf(key) === week) return key
   }
   return null
 }

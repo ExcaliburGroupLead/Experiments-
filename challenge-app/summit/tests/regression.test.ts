@@ -3,8 +3,14 @@ import assert from 'node:assert/strict'
 import { defById } from '../lib/challenges.ts'
 import { addDays, dayNumFor, keyForDayNum, mondayOf, toDateKey } from '../lib/dates.ts'
 import {
-  challengeStreak, completedCount, firstFailDay, goalStreak, isDayComplete,
-  isFinished, restUsedInWeek, tasksSatisfiedCount,
+  challengeStreak,
+  completedCount,
+  firstFailDay,
+  goalStreak,
+  isDayComplete,
+  isFinished,
+  restUsedInWeek,
+  tasksSatisfiedCount,
 } from '../lib/logic.ts'
 import { buildBackup, convertV1, parseBackup } from '../lib/backup.ts'
 import { emptyState } from '../lib/types.ts'
@@ -14,17 +20,32 @@ const hard = defById('hard75')!
 const soft = defById('soft75')!
 const start = '2027-01-01'
 const fullyLogged = (): DayRecord => ({
-  diet: { done: true }, workout1: { done: true }, workout2: { done: true },
-  water: { count: 128 }, read: { done: true }, photo: { done: true },
+  diet: { done: true },
+  workout1: { done: true },
+  workout2: { done: true },
+  water: { count: 128 },
+  read: { done: true },
+  photo: { done: true },
 })
 const attempt = (defId = hard.id): ChallengeInstance => ({
-  id: 'first', defId, startDate: start, softMode: false, finishCounted: false, archived: false, days: {},
+  id: 'first',
+  defId,
+  startDate: start,
+  softMode: false,
+  finishCounted: false,
+  archived: false,
+  days: {},
 })
 const goal = (): Goal => ({
-  id: 'a', name: 'Sketch', emoji: '🎨', createdDate: start, archived: false,
+  id: 'a',
+  name: 'Sketch',
+  emoji: '🎨',
+  createdDate: start,
+  archived: false,
   days: { '2026-12-31': true, '2027-01-01': true, '2027-01-02': true },
 })
-const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kLioAAAAASUVORK5CYII='
+const pixel =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kLioAAAAASUVORK5CYII='
 
 test('local calendar math crosses DST, leap day and the new year', () => {
   const prior = process.env.TZ
@@ -32,9 +53,12 @@ test('local calendar math crosses DST, leap day and the new year', () => {
     for (const tz of ['America/Chicago', 'America/Los_Angeles', 'Asia/Kolkata', 'Pacific/Auckland']) {
       process.env.TZ = tz
       for (const [before, after] of [
-        ['2027-03-13', '2027-03-15'], ['2027-11-06', '2027-11-08'],
-        ['2027-04-03', '2027-04-05'], ['2027-09-25', '2027-09-27'],
-        ['2028-02-28', '2028-03-01'], ['2026-12-31', '2027-01-02'],
+        ['2027-03-13', '2027-03-15'],
+        ['2027-11-06', '2027-11-08'],
+        ['2027-04-03', '2027-04-05'],
+        ['2027-09-25', '2027-09-27'],
+        ['2028-02-28', '2028-03-01'],
+        ['2026-12-31', '2027-01-02'],
       ]) {
         assert.equal(addDays(before, 2), after, tz)
         assert.equal(addDays(after, -2), before, tz)
@@ -96,7 +120,12 @@ test('day 75 stays open until midnight and elapsed time cannot erase a miss', ()
 
 test('75 Soft detects a workout rest within its Monday–Sunday week', () => {
   const run = attempt(soft.id)
-  const rest = { diet: { done: true }, read: { done: true }, water: { count: 3 }, workout: { rest: true } }
+  const rest = {
+    diet: { done: true },
+    read: { done: true },
+    water: { count: 3 },
+    workout: { rest: true },
+  }
   run.days['2027-01-03'] = rest
   assert.equal(soft.failMode, 'none')
   assert.equal(soft.recovery?.perWeek, 1)
@@ -115,12 +144,24 @@ test('daily goal streak excludes pre-creation records and allows today to be pen
 })
 
 test('v1 migrates check-ins, partial water, photo and independent counter totals', () => {
-  const parsed = parseBackup(JSON.stringify({
-    startDate: start, softMode: true, days: {
-      [start]: { diet: true, workout1: true, workout2: true, read: true, waterOz: 128, photoDone: true, photo: pixel },
-      '2027-01-02': { diet: true, waterOz: 24 },
-    },
-  }))
+  const parsed = parseBackup(
+    JSON.stringify({
+      startDate: start,
+      softMode: true,
+      days: {
+        [start]: {
+          diet: true,
+          workout1: true,
+          workout2: true,
+          read: true,
+          waterOz: 128,
+          photoDone: true,
+          photo: pixel,
+        },
+        '2027-01-02': { diet: true, waterOz: 24 },
+      },
+    }),
+  )
   assert.equal(parsed.kind, 'v1')
   const result = convertV1(parsed.v1)
   assert.equal(result.instance.defId, hard.id)
@@ -153,11 +194,19 @@ test('malformed or unsupported backups fail before restore', () => {
   state.instances[run.id] = run
   const v2 = buildBackup(state, {})
   for (const sample of [
-    null, {}, { startDate: '2027-02-29', days: {} }, { startDate: start, days: { [start]: { waterOz: -1 } } },
-    { ...v2, version: 3 }, { ...v2, photos: { x: 'data:text/html;base64,QQ==' } },
+    null,
+    {},
+    { startDate: '2027-02-29', days: {} },
+    { startDate: start, days: { [start]: { waterOz: -1 } } },
+    { ...v2, version: 3 },
+    { ...v2, photos: { x: 'data:text/html;base64,QQ==' } },
     { ...v2, state: { ...state, goals: [goal(), goal()] } },
     { ...v2, state: { ...state, counters: { ...state.counters, daysCompleted: 1.5 } } },
     { ...v2, state: { ...state, instances: { first: { ...run, defId: 'unknown' } } } },
-    { ...v2, state: { ...state, instances: { first: { ...run, days: { [start]: { water: { count: -1 } } } } } } },
-  ]) assert.throws(() => parseBackup(JSON.stringify(sample)))
+    {
+      ...v2,
+      state: { ...state, instances: { first: { ...run, days: { [start]: { water: { count: -1 } } } } } },
+    },
+  ])
+    assert.throws(() => parseBackup(JSON.stringify(sample)))
 })

@@ -1,8 +1,23 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  backup, closeRun, dayComplete, initial, items, localDay, logHabit, newRun,
-  pct, record, runStats, scheduled, streak, summary, total, validate, week,
+  backup,
+  closeRun,
+  dayComplete,
+  initial,
+  items,
+  localDay,
+  logHabit,
+  newRun,
+  pct,
+  record,
+  runStats,
+  scheduled,
+  streak,
+  summary,
+  total,
+  validate,
+  week,
 } from '../lib/model.ts'
 import type { Habit, Run, State } from '../lib/model.ts'
 import { addDays } from '../lib/dates.ts'
@@ -18,11 +33,21 @@ const finalDay = '2027-03-16'
 const after = '2027-03-17'
 const plan = (...runs: Run[]): State => ({ ...initial(), runs })
 const habit = (part: Partial<Habit> = {}): Habit => ({
-  id: 'walk', title: 'Walk', start, kind: 'count', icon: 'move',
-  target: 3, unit: 'miles', step: 0.25, weekdays: week, archived: false, logs: {}, ...part,
+  id: 'walk',
+  title: 'Walk',
+  start,
+  kind: 'count',
+  icon: 'move',
+  target: 3,
+  unit: 'miles',
+  step: 0.25,
+  weekdays: week,
+  archived: false,
+  logs: {},
+  ...part,
 })
 const task = (state: State, date: string, key: string) => {
-  const item = items(state, date).find(row => row.task === key)
+  const item = items(state, date).find((row) => row.task === key)
   assert.ok(item, key + ' missing on ' + date)
   return item
 }
@@ -109,7 +134,7 @@ test('restarting preserves the previous run and check-ins with a fresh instance 
   const fresh = newRun(second, 'hard75', second)
   const next = closeRun(state, original.id, second, fresh)
   assert.equal(next.runs.length, 2)
-  const archived = next.runs.find(run => run.id === original.id)!
+  const archived = next.runs.find((run) => run.id === original.id)!
   assert.equal(archived.archived, true)
   assert.equal(archived.end, second)
   assert.deepEqual(archived.days, original.days)
@@ -150,10 +175,23 @@ test('invalid log values and writes to archived habits leave history unchanged',
 })
 
 test('linked yearly goals include only the requested window and stay out of the daily checklist', () => {
-  const h = habit({ start: practice, logs: { [practice]: 50, [start]: 1.25, [second]: 2.5, [monday]: 7 } })
-  const goal = habit({ id: 'year', kind: 'total', target: 100, end: second, linked: h.id, logs: { [start]: 0.2 } })
+  const h = habit({
+    start: practice,
+    logs: { [practice]: 50, [start]: 1.25, [second]: 2.5, [monday]: 7 },
+  })
+  const goal = habit({
+    id: 'year',
+    kind: 'total',
+    target: 100,
+    end: second,
+    linked: h.id,
+    logs: { [start]: 0.2 },
+  })
   const state = { ...plan(), habits: [h, goal] }
-  assert.deepEqual(items(state, start).map(i => i.key), [h.id])
+  assert.deepEqual(
+    items(state, start).map((i) => i.key),
+    [h.id],
+  )
   assert.equal(total(goal, state, practice), 0)
   assert.equal(total(goal, state, start), 1.45)
   assert.equal(total(goal, state), 3.95)
@@ -163,14 +201,23 @@ test('linked yearly goals include only the requested window and stay out of the 
 })
 
 test('old 75 Hard v1 and multi-challenge v2 backups migrate into a usable Summit plan', () => {
-  const old = backup(JSON.stringify({ startDate: start, days: { [start]: { workout1: true, waterOz: 40 } } }))
+  const old = backup(
+    JSON.stringify({ startDate: start, days: { [start]: { workout1: true, waterOz: 40 } } }),
+  )
   assert.equal(old.data.version, 3)
   assert.equal(task(old.data, start, 'water').value, 40)
   assert.equal(task(old.data, start, 'workout1').done, true)
   const v2 = emptyState()
   const run = newRun(start, 'soft75', start)
   v2.instances[run.id] = run
-  v2.goals.push({ id: 'a', name: 'Read', emoji: '📚', createdDate: start, archived: false, days: { [start]: true } })
+  v2.goals.push({
+    id: 'a',
+    name: 'Read',
+    emoji: '📚',
+    createdDate: start,
+    archived: false,
+    days: { [start]: true },
+  })
   const { data } = backup(JSON.stringify(buildBackup(v2, {})))
   assert.equal(data.runs.length, 1)
   assert.equal(data.runs[0].defId, 'soft75')
@@ -184,14 +231,53 @@ test('Summit backups round-trip history and reject invalid schedules, identifier
   state.habits.push(habit())
   state.journal[start] = { note: 'A good start', mood: 4 }
   const key = state.runs[0].id + ':' + start
-  const photos = { [key]: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kLioAAAAASUVORK5CYII=' }
+  const photos = {
+    [key]:
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+kLioAAAAASUVORK5CYII=',
+  }
   const raw = { format: 'summit-3', data: state, photos }
   assert.deepEqual(backup(JSON.stringify(raw)), { data: validate(state), photos })
-  assert.throws(() => backup(JSON.stringify({ ...raw, photos: { [key]: 'data:text/html;base64,QQ==' } })))
+  assert.throws(() =>
+    backup(JSON.stringify({ ...raw, photos: { [key]: 'data:text/html;base64,QQ==' } })),
+  )
   for (const bad of [
-    { rollover: 7 }, { habits: [habit(), habit()] }, { habits: [habit({ id: state.runs[0].id })] },
-    { habits: [habit({ weekdays: [] })] }, { habits: [habit({ start: '2027-02-29' })] },
-    { habits: [habit({ end: practice })] }, { habits: [habit({ target: 0 })] },
-    { habits: [habit({ logs: { [start]: -1 } })] }, { habits: [habit({ id: '__proto__' })] },
-  ]) assert.throws(() => backup(JSON.stringify({ ...raw, data: { ...state, ...bad } })))
+    { rollover: 7 },
+    { habits: [habit(), habit()] },
+    { habits: [habit({ id: state.runs[0].id })] },
+    { habits: [habit({ weekdays: [] })] },
+    { habits: [habit({ start: '2027-02-29' })] },
+    { habits: [habit({ end: practice })] },
+    { habits: [habit({ target: 0 })] },
+    { habits: [habit({ logs: { [start]: -1 } })] },
+    { habits: [habit({ id: '__proto__' })] },
+  ])
+    assert.throws(() => backup(JSON.stringify({ ...raw, data: { ...state, ...bad } })))
+})
+
+test('year targets can link to challenge tasks without counting practice or duplicate attempts', () => {
+  const state = finish(finish(plan(newRun(start, 'hard75', practice)), practice), start)
+  const retry = finish(closeRun(state, state.runs[0].id, start, newRun(start, 'hard75', start)), start)
+  for (const [field, n] of Object.entries({
+    workouts: 2,
+    minutes: 90,
+    outdoor: 1,
+    diet: 1,
+    read: 10,
+    water: 128,
+    complete: 1,
+  })) {
+    const g = habit({ id: 'count', kind: 'total', start: practice, linked: '75:' + field })
+    assert.equal(total(g, retry, practice), 0)
+    assert.equal(total(g, retry, start), n)
+  }
+})
+
+test('the 2027 plan starts with an empty practice log, no custom goals, and a fixed 75-day window', () => {
+  const s = validate(initial())
+  assert.equal(s.habits.length, 0)
+  assert.equal(s.runs[0].startDate, start)
+  assert.equal(runStats(s.runs[0], finalDay).day, 75)
+  assert.equal(summary(s, '2026-12-13').n, 6)
+  assert.equal(summary(s, '2026-12-13').done, 0)
+  assert.equal(summary(s, start).n, 6)
 })

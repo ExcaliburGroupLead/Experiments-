@@ -50,7 +50,7 @@ const HARD_75: ChallengeDef = {
     'A full gallon (128 oz) of water. No substitutions.',
     'Miss any task on any day and you go back to Day 1.',
     'Record a progress photo each day.',
-    'This app groups check-ins by your device’s local calendar date, ending at midnight. Workout timing and reading are self-reported, not verified.',
+    'Check-ins use your local day cutoff. Timing and reading are self-reported.',
   ],
 }
 

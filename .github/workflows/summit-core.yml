@@ -1,0 +1,34 @@
+name: Summit checks
+on:
+  pull_request:
+    paths:
+      - 'challenge-app/summit/**'
+      - 'challenge-app/summit-mobile/**'
+      - '.github/workflows/summit-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node challenge-app/summit-mobile/scripts/copy-core.mjs --check
+      - name: Check both clients
+        run: |
+          for package in summit-mobile summit; do
+            (
+              cd "challenge-app/$package"
+              npm ci --no-audit --no-fund
+              npm run typecheck
+              npm test
+            )
+          done
+        env:
+          TZ: America/Chicago

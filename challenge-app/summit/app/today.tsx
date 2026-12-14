@@ -1,4 +1,5 @@
 'use client'
+import { PlanPanel } from './plan-panel'
 import { useState } from 'react'
 import {
   CalendarDays,
@@ -20,7 +21,8 @@ import {
   type Item,
   type Run,
   type Habit,
-  items,
+  historyItems,
+  historySummary,
   label,
   fullDate,
   definition,
@@ -28,7 +30,6 @@ import {
   streak,
   fmt,
   weekDays,
-  summary,
   pct,
   total,
 } from '../lib/model'
@@ -95,11 +96,11 @@ function Hero({ run: r }: { run: Run }) {
 }
 function Score() {
   const { d, now, s } = useUI(),
-    { rate, done, n } = summary(s, d),
+    { rate, done, n } = historySummary(s, d),
     count = streak(s, d > now ? now : d)
   return (
     <section className="panel score">
-      <h2>Daily progress</h2>
+      <h2>{s.challenges ? 'Daily checklist' : 'Daily progress'}</h2>
       <div className="score-layout">
         <Ring rate={rate} n={n}>
           <strong>
@@ -227,13 +228,17 @@ function TaskRow({ item: x }: { item: Item }) {
 function Checklist() {
   const { s, d, now, open } = useUI()
   const [filter, set] = useState<'All' | 'To do' | 'Done'>('All')
-  const list = items(s, d)
+  const list = historyItems(s, d)
   const filtered = list.filter((x) => filter === 'All' || x.done === (filter === 'Done'))
   const groups = [
     ...s.runs
       .filter((r) => filtered.some((t) => t.run === r))
-      .map((r) => ({ name: definition(r).name, id: r.id })),
-    ...(filtered.some((x) => x.habit) ? [{ name: 'Personal habits', id: '' }] : []),
+      .map((r) => ({
+        name: definition(r).name + (r.archived ? ' · Archived · Read only' : ''),
+        id: r.id,
+        archived: r.archived,
+      })),
+    ...(filtered.some((x) => x.habit) ? [{ name: 'Personal habits', id: '', archived: false }] : []),
   ]
   return (
     <section className="panel checklist">
@@ -262,7 +267,7 @@ function Checklist() {
       )}
       {groups.map((g) => (
         <div key={g.id}>
-          {(groups.length > 1 || !g.id) && <div className="caption group">{g.name}</div>}
+          {(groups.length > 1 || !g.id || g.archived) && <div className="caption group">{g.name}</div>}
           {filtered
             .filter((x) => (x.run?.id || '') === g.id)
             .map((x) => (
@@ -279,7 +284,7 @@ function Checklist() {
 function Week() {
   const { now, d, pick, s, go } = useUI()
   const days = weekDays(d)
-  const marks = days.map((day) => summary(s, day))
+  const marks = days.map((day) => historySummary(s, day))
   const n = marks.reduce((n, m, i) => (days[i] <= now ? n + m.n : n), 0),
     done = marks.reduce((n, m, i) => (days[i] <= now ? n + m.done : n), 0)
   return (
@@ -376,11 +381,7 @@ function GoalsQuick() {
             ? 'My goals'
             : '2027 goals'}
         </h2>
-        <button
-          className="icon"
-          aria-label="Add goal"
-          onClick={() => open({ type: 'habit', kind: 'total' })}
-        >
+        <button className="icon" aria-label="Add goal" onClick={() => open({ type: 'habit', kind: 'total' })}>
           <Plus size={21} />
         </button>
       </div>
@@ -406,11 +407,7 @@ function NoteQuick() {
     <section className="panel quick-note">
       <div className="line">
         <h2>Daily reflection</h2>
-        <button
-          className="icon"
-          aria-label="Write a reflection"
-          onClick={() => open({ type: 'journal' })}
-        >
+        <button className="icon" aria-label="Write a reflection" onClick={() => open({ type: 'journal' })}>
           <Pencil size={17} />
         </button>
       </div>
@@ -456,7 +453,14 @@ export function Today() {
         )}
       </div>
       <Score />
-      <Checklist />
+      {s.challenges ? (
+        <div className="stack">
+          <PlanPanel mode="today" />
+          <Checklist />
+        </div>
+      ) : (
+        <Checklist />
+      )}
       <aside>
         <Week />
         <GoalsQuick />

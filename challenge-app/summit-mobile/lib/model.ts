@@ -1,3 +1,4 @@
+import { bookSchema, verifyBook, goalAmount, disconnectOutdoor } from './core/activity.ts'
 import { newId } from './uuid.ts'
 import { z } from 'zod'
 import { addDays, dayNumFor, todayKey, toDateKey, mondayOf } from './dates.ts'
@@ -17,22 +18,26 @@ const id = z
   .regex(/^[\w-]+$/)
   .refine((x) => !Object.prototype.hasOwnProperty.call(Object.prototype, x))
 const amount = z.number().finite().nonnegative().max(1e12)
-const task = z.object({
-  done: z.boolean().optional(),
-  count: amount.optional(),
-  rest: z.boolean().optional(),
-})
-const runShape = z.object({
-  id,
-  defId: z.enum(['hard75', 'soft75']),
-  startDate: date,
-  practice: date.optional(),
-  archived: z.boolean(),
-  softMode: z.boolean(),
-  finishCounted: z.boolean(),
-  days: z.record(date, z.record(id, task)),
-  end: date.optional(),
-})
+const task = z
+  .object({
+    done: z.boolean().optional(),
+    count: amount.optional(),
+    rest: z.boolean().optional(),
+  })
+  .strict()
+const runShape = z
+  .object({
+    id,
+    defId: z.enum(['hard75', 'soft75']),
+    startDate: date,
+    practice: date.optional(),
+    archived: z.boolean(),
+    softMode: z.boolean(),
+    finishCounted: z.boolean(),
+    days: z.record(date, z.record(id, task)),
+    end: date.optional(),
+  })
+  .strict()
 export const icons = [
   'star',
   'move',
@@ -68,29 +73,35 @@ const habitShape = z
     linked: z.string().max(100).optional(),
     notes: z.string().max(500).optional(),
   })
+  .strict()
   .refine((x) => !x.end || x.end >= x.start)
 const stateShape = z
   .object({
-    version: z.literal(3),
+    version: z.union([z.literal(3), z.literal(4)]),
+    challenges: bookSchema.optional(),
     profile: z.string().max(60),
     runs: z.array(runShape),
     habits: z.array(habitShape),
     journal: z.record(
       date,
-      z.object({ note: z.string().max(3000), mood: z.number().int().min(0).max(5) }),
+      z.object({ note: z.string().max(3000), mood: z.number().int().min(0).max(5) }).strict(),
     ),
     rollover: z.number().int().min(0).max(6),
     diet: z.string().max(220),
     book: z.string().max(120),
   })
-  .refine(
-    (s) => new Set([...s.habits, ...s.runs].map((a) => a.id)).size === s.runs.length + s.habits.length,
-  )
+  .strict()
+  .refine((s) => (s.version === 4) === !!s.challenges)
+  .refine((s) => new Set([...s.habits, ...s.runs].map((a) => a.id)).size === s.runs.length + s.habits.length)
 export type State = z.infer<typeof stateShape>
 export type Habit = State['habits'][number]
 export type Run = State['runs'][number]
 export type IconName = (typeof icons)[number]
-export const validate = (x: unknown): State => stateShape.parse(x)
+export function validate(x: unknown): State {
+  const data = stateShape.parse(x)
+  verifyBook(data)
+  return data
+}
 export const uid = () => newId()
 export const week = [1, 2, 3, 4, 5, 6, 0]
 export function newRun(startDate: string, defId: Run['defId'] = 'hard75', now = todayKey()): Run {
@@ -136,15 +147,31 @@ export const pct = (n: number, total: number) =>
 export const within = (d: string, from: string, to?: string) => d >= from && (!to || d <= to)
 export const scheduled = (h: Habit, d: string) =>
   within(d, h.start, h.end) && h.weekdays.includes(dayOf(d)) && (!h.archived || !!h.logs[d])
-export const activeRun = (r: Run, d: string) =>
-  within(d, r.practice ?? r.startDate, r.end ?? addDays(r.startDate, 74)) &&
-  (!r.archived || (!!r.days[d] && d < (r.end ?? '2199-01-01')))
 export const definition = (r: Run) => defById(r.defId)!
+const lastScheduledDay = (r: Run) => addDays(r.startDate, definition(r).durationDays - 1)
+const inSchedule = (r: Run, d: string) => within(d, r.practice ?? r.startDate, lastScheduledDay(r))
+export const activeRun = (r: Run, d: string) => !r.archived && inSchedule(r, d) && (!r.end || d <= r.end)
+
+// The closure date belongs to the replacement. A prior log on that day stays in
+// the old attempt's detail, but must never be counted again on the calendar.
+export function inHistory(r: Run, d: string): boolean {
+  if (!r.archived) return activeRun(r, d)
+  if (!inSchedule(r, d)) return false
+  if (r.end) return d < r.end
+  // Legacy archives have no reliable end. Only explicit entries are evidence.
+  return definition(r).tasks.some(({ id }) => {
+    const task = r.days[d]?.[id]
+    return task?.count !== undefined || task?.done !== undefined || task?.rest !== undefined
+  })
+}
+
+export const hasPartialHistory = (s: State, from: string, to: string) =>
+  s.runs.some((r) => r.archived && !r.end && (r.practice ?? r.startDate) <= to && lastScheduledDay(r) >= from)
 export function runStats(r: Run, d: string) {
   const def = definition(r),
     day = dayNumFor(r.startDate, d)
   const done = completedCount(def, r, d),
-    fail = firstFailDay(def, r, d)
+    fail = r.archived && !r.end ? null : firstFailDay(def, r, d)
   return {
     day,
     done,
@@ -173,9 +200,12 @@ export type Item = {
   count: boolean
 }
 const order = ['workout1', 'workout2', 'workout', 'water', 'diet', 'read', 'photo']
-export function items(s: State, d: string): Item[] {
+export const items = (s: State, d: string) => projectItems(s, d, activeRun)
+export const historyItems = (s: State, d: string) => projectItems(s, d, inHistory)
+
+function projectItems(s: State, d: string, eligible: (r: Run, d: string) => boolean): Item[] {
   const rows: Item[] = []
-  for (const r of s.runs.filter((r) => activeRun(r, d))) {
+  for (const r of s.runs.filter((r) => eligible(r, d))) {
     const def = definition(r),
       hard = r.defId === 'hard75'
     for (const t of [...def.tasks].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))) {
@@ -268,8 +298,7 @@ export function total(h: Habit, s: State, until = '2199-12-31') {
     (v, a) =>
       v +
       Object.entries(a.logs).reduce(
-        (n, [d, x]) =>
-          n + (include(d) && within(d, a.start, a.end) && a.weekdays.includes(dayOf(d)) ? x : 0),
+        (n, [d, x]) => n + (include(d) && within(d, a.start, a.end) && a.weekdays.includes(dayOf(d)) ? x : 0),
         0,
       ),
     0,
@@ -294,12 +323,13 @@ export function total(h: Habit, s: State, until = '2199-12-31') {
       }
     for (const n of values.values()) sum += n
   }
-  return rounded(sum)
+  return rounded(sum + goalAmount(s, h.id, until))
 }
 export function record(s: State, d: string, item: Item, value: number, rest = false): State {
   if (!Number.isFinite(value) || value < 0 || value > 1e12) return s
   const x = rounded(value)
   if (item.habit) return logHabit(s, d, item.habit.id, x)
+  if (item.task === 'workout2' && item.run && activeRun(item.run, d)) s = disconnectOutdoor(s, item.run.id, d)
   return {
     ...s,
     runs: s.runs.map((r) => {
@@ -321,14 +351,14 @@ export function logHabit(s: State, d: string, id: string, value: number): State 
   return {
     ...s,
     habits: s.habits.map((h) =>
-      !h.archived && h.id === id && scheduled(h, d)
-        ? { ...h, logs: { ...h.logs, [d]: rounded(value) } }
-        : h,
+      !h.archived && h.id === id && scheduled(h, d) ? { ...h, logs: { ...h.logs, [d]: rounded(value) } } : h,
     ),
   }
 }
-export function summary(s: State, d: string) {
-  const rows = items(s, d)
+export const summary = (s: State, d: string) => summarize(items(s, d))
+export const historySummary = (s: State, d: string) => summarize(historyItems(s, d))
+
+function summarize(rows: Item[]) {
   const done = rows.filter((x) => x.done).length
   return {
     done,
@@ -348,7 +378,7 @@ export function streak(s: State, d: string, h?: Habit) {
     const date = addDays(d, -i)
     if (date < earliest) break
     if (h && (!scheduled(h, date) || h.kind === 'total')) continue
-    const day = h ? { n: 1, full: (h.logs[date] || 0) >= h.target } : summary(s, date)
+    const day = h ? { n: 1, full: (h.logs[date] || 0) >= h.target } : historySummary(s, date)
     if (!day.n) continue
     if (day.full) result++
     else if (i > 0) break
@@ -356,20 +386,38 @@ export function streak(s: State, d: string, h?: Habit) {
   return result
 }
 export function closeRun(s: State, id: string, now: string, next?: Run): State {
+  if (!s.runs.some((r) => r.id === id && !r.archived)) return s
   const runs = s.runs.map((r) => (r.id === id ? { ...r, archived: true, end: now } : r))
   return { ...s, runs: next ? [next, ...runs] : runs }
 }
 export function backup(text: string): { data: State; photos: Record<string, string> } {
-  const raw = JSON.parse(text)
-  if (raw.format === 'summit-3') {
+  const raw = JSON.parse(text, (key, value) => {
+    if (key === '__proto__') throw Error('Invalid backup key.')
+    return value
+  })
+  if (raw.format === 'summit-3' || raw.format === 'summit-4') {
+    if (
+      raw.format !== 'summit-' + raw.data?.version ||
+      Object.keys(raw).some((k) => !['format', 'data', 'photos'].includes(k))
+    )
+      throw Error('Unexpected backup format.')
     const photos = z
       .record(
         z.string().regex(/^[\w-]+:\d{4}-\d\d-\d\d$/),
         z.string().regex(/^data:image\/(jpeg|png|webp|gif);base64,[a-zA-Z0-9+/]+=*$/),
       )
       .parse(raw.photos || {})
-    return { data: validate(raw.data), photos }
+    const data = validate(raw.data)
+    for (const k of Object.keys(photos)) {
+      if (
+        !data.runs.some((r) => r.id === k.slice(0, -11) && r.defId === 'hard75') ||
+        !date.safeParse(k.slice(-10)).success
+      )
+        throw Error('Photo does not match a 75 Hard attempt.')
+    }
+    return { data, photos }
   }
+  if (raw.format && raw.format !== 'challenge-app-backup') throw Error('Update Summit to read this file.')
   const parsed = parseBackup(text)
   const legacy = parsed.kind === 'v1' ? convertV1(parsed.v1) : null
   const runs: ChallengeInstance[] =

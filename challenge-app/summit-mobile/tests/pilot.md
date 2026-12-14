@@ -1,0 +1,27 @@
+# Summit challenge pilot
+
+This is an opt-in build for disposable records. The regular tracker has no automatic upgrade. Starting the first parallel challenge saves the old record before writing version 4. The standalone preview opens a separate SQLite database. Use **Settings → Backups & transfer** for recovery. A recovery export contains the old tracker records only. Use the regular backup with photos to transfer images.
+
+## Test run
+
+Start with `npm run preview -- --challenges` or the pinned Snack in the README. Use test data. For the official dates below, use an isolated simulator clock or a disposable test fixture. Do not change a daily phone's clock.
+
+| Check | Result on the review branch |
+| --- | --- |
+| Open Goals and cancel a new plan before Start. Reopen the existing 75 program. | Passed in a simulated mobile layout and a browser. No saved draft or version change. |
+| Make Walk 28, then its own copy. Reject a 29-day weekly plan. Build a weekday plan with an optional quota. | Passed with synthetic records. The first week and inclusive end date are reviewable. |
+| With January 1 selected, add a manual goal for 100 sessions. Enter 47 minutes in Walk 28 and select the goal and outdoor confirmation. | Passed. One goal session, one day in the walking block, one outdoor credit and the other workout open. A value of 44 cannot create the outdoor credit. |
+| Undo the change. Re-enter it, unlink a destination and archive one of the plans. | Passed. Check the other destinations and earlier history. |
+| Review a strict missed requirement. Confirm the miss, undo the decision and enter a correction on the original day. | Passed in a simulated layout. An optional task cannot fail a plan. |
+| Close January 1 and leave January 2 blank. Restart January 3. Test March 16 and March 17 as the original inclusive end and first ineligible day. | Automated date tests passed. January 1 and 2 still have 12 scheduled tasks together. |
+| Preview, restore, undo and interrupt a backup transaction. Try a stale format against a migrated account. | SQLite, web API and sync checks passed. Recovery export downloaded from a local web database after a reload. |
+| Compare the 320 and 393 point mobile layout. Verify semantic control names and that the editor fits. | Simulated with React Native Web, fixed test dates and mocked native modules. |
+| Physical iPhone and Android, VoiceOver, TalkBack, largest text, camera, notification delivery, share sheet and offline relaunch | Pending hardware testing. |
+| Device permissions and Apple Health readings | Not included. Only isolated step, time-window and workout matching tests use synthetic input. |
+
+## Scope
+
+- The outdoor option applies to a compatible Walk 28 task during an official 75 Hard day. Practice is excluded. Timings, conditions and spacing require human confirmation. A manually completed workout is never silently claimed by a walk.
+- Use a manual cumulative goal with unit `sessions`, `minutes` or a matching unit. Goals that already derive from a routine or program are excluded to prevent duplicate totals. Enter the total for each task and date. Revising that amount updates its selected destinations.
+- The one-step undo is available until the next edit or reload. The version snapshot and restore undo are separate recovery actions. The regular checklist and streak cover 75 programs and personal habits. Insights presents custom obligations separately and counts each weekly target once when the block closes.
+- The parallel plans use manual date attribution and the app's day cutoff. The stored zone and cutoff are available for subsequent device integration. Full travel automation, adaptive reminders, account sync between phone and web, live groups and Apple Health permissions are outside this pilot.

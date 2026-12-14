@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react'
 import { Archive, ChevronRight, Download, Flag, RotateCcw } from 'lucide-react'
 import { addDays } from '../lib/dates'
+import { applyMove, checkMove, previewMove } from '../lib/core/schedule'
 import { defById, CATALOG } from '../lib/challenges'
 import { challengeStreak, tasksSatisfiedCount } from '../lib/logic'
 import {
@@ -16,11 +17,15 @@ import {
   runStats,
   closeRun,
   dayComplete,
+  inHistory,
   backup,
 } from '../lib/model'
 import { useUI, Sheet, Bar, moods, feels, type Modal } from './ui'
 import { downscaleToDataUrl } from '../lib/image'
 import { verifyPhotos, download } from '../lib/photos'
+import { PlanBuilder } from './plan-builder'
+import { challengeCsv, startPlan } from '../lib/core/tracker'
+import { promote } from '../lib/core/archive'
 import { GoalDetail, HabitForm, Entry } from './habits'
 
 const dates = { min: '1900-01-01', max: '2199-12-31' }
@@ -59,36 +64,42 @@ function DatePicker() {
 function Challenge({ run: r }: { run?: Run }) {
   const { now, update, open, pick, s, toast } = useUI()
   const available = CATALOG.filter((def) => !s.runs.some((r) => !r.archived && r.defId === def.id))
-  const [kind, setKind] = useState<Run['defId']>(
-    r?.defId || (available[0]?.id as Run['defId']) || 'hard75',
-  )
+  const [kind, setKind] = useState<Run['defId']>(r?.defId || (available[0]?.id as Run['defId']) || 'hard75')
   const [start, set] = useState(r?.startDate || now)
   const [action, ask] = useState<'restart' | 'archive' | ''>('')
   const [detail, view] = useState('')
   const def = defById(kind)!
   const stat = r ? runStats(r, r.end || now) : null
+  const duration = def.durationDays
+  const { error, impact } = previewMove(r, start, duration, fullDate)
   const edit = (e: FormEvent) => {
     e.preventDefault()
+    if (error || r?.archived || start === r?.startDate) return
     if (
       r &&
-      start !== r.startDate &&
       Object.keys(r.days).length &&
       !confirm(
-        'Moving the start date reclassifies logs before it as practice. All dates stay saved. Continue?',
+        'Move Day 1 to ' + fullDate(start) + '?\n\n' + (impact || 'Check-ins stay on their original dates.'),
       )
     )
       return
-    const next = newRun(start, kind, now)
-    update((v) => ({
-      ...v,
-      runs: r
-        ? v.runs.map((a) =>
-            a.id === r.id
-              ? { ...a, startDate: start, practice: [a.practice || a.startDate, now, start].sort()[0] }
-              : a,
-          )
-        : [next, ...v.runs],
-    }))
+    let saved = false
+    update((v) => {
+      if (r) {
+        const next = applyMove(v, r, start, duration, now)
+        saved = next !== v
+        return next
+      }
+      if (checkMove(undefined, start, duration).error || v.runs.some((a) => !a.archived && a.defId === kind))
+        return v
+      saved = true
+      return { ...v, runs: [newRun(start, kind, now), ...v.runs] }
+    })
+    if (!saved) {
+      open(null)
+      toast('This attempt changed. Reopen it to review the dates.')
+      return
+    }
     pick(now)
     toast('Challenge scheduled for ' + fullDate(start))
   }
@@ -130,15 +141,28 @@ function Challenge({ run: r }: { run?: Run }) {
       )}
       <label>
         Start date
-        <input type="date" required {...dates} value={start} onChange={(e) => set(e.target.value)} />
+        <input
+          type="date"
+          required
+          min={dates.min}
+          max={addDays(dates.max, 1 - duration)}
+          value={start}
+          onChange={(e) => set(e.target.value)}
+        />
       </label>
-      {start && (
+      {start && !error && (
         <p>
-          Day 75 falls on {fullDate(addDays(start, 74))}.{' '}
+          Day {duration} falls on {fullDate(addDays(start, duration - 1))}.{' '}
           {start > now ? 'Check-ins before the start date count as practice only.' : ''}
         </p>
       )}
-      <button className="primary" disabled={!!r && r.startDate === start}>
+      {impact && <p role="status">{impact}</p>}
+      {error && (
+        <p className="problem" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="primary" disabled={!!error || r?.startDate === start}>
         {r ? 'Save start date' : 'Add challenge'}
       </button>
     </form>
@@ -165,10 +189,10 @@ function Challenge({ run: r }: { run?: Run }) {
           <p>
             {fullDate(r.startDate)} – {fullDate(addDays(r.startDate, 74))}
           </p>
-          {stat.practice ? (
-            <p>
-              Practice logs stay separate. The official counter starts at Day 1 on {label(r.startDate)}.
-            </p>
+          {r.archived && !r.end ? (
+            <p>Partial history · The end date is unknown. Only logged days count.</p>
+          ) : stat.practice ? (
+            <p>Practice logs stay separate. The official counter starts at Day 1 on {label(r.startDate)}.</p>
           ) : (
             <p>
               {challengeStreak(def, r, r.end || now)} consecutive challenge days ·{' '}
@@ -185,17 +209,19 @@ function Challenge({ run: r }: { run?: Run }) {
           <div className="run-days">
             {range(75).map((i) => {
               const k = addDays(r.startDate, i),
-                met = dayComplete(r, k)
+                met = dayComplete(r, k),
+                eligible = inHistory(r, k),
+                missed = eligible && !met && k < (r.end || now),
+                disabled = !eligible && !(r.end === k && r.days[k])
+              const state = met ? 'complete' : missed ? 'missed' : disabled ? 'unavailable' : 'open'
               return (
                 <button
                   key={k}
                   title={fullDate(k)}
-                  aria-label={'Day ' + (i + 1) + ', ' + fullDate(k) + (met ? ', complete' : '')}
+                  aria-label={'Day ' + (i + 1) + ', ' + fullDate(k) + ', ' + state}
+                  disabled={disabled}
                   onClick={() => (r.archived ? view(k) : pick(k))}
-                  className={
-                    (met ? 'success' : k < (r.end || now) ? 'missed' : '') +
-                    (k === now ? ' current' : '')
-                  }
+                  className={(met ? 'success' : missed ? 'missed' : '') + (k === now ? ' current' : '')}
                 >
                   {i + 1}
                 </button>
@@ -236,22 +262,18 @@ function Challenge({ run: r }: { run?: Run }) {
         {kind === 'hard75' ? (
           <>
             <p>
-              Follow your diet with no cheat meals or alcohol. Complete two uninterrupted 45-minute
-              workouts, at least one outside. Leave at least 3–4 hours between workouts.
+              Follow your diet with no cheat meals or alcohol. Complete two uninterrupted 45-minute workouts,
+              at least one outside. Leave at least 3–4 hours between workouts.
             </p>
             <p>
-              Drink a gallon of plain water, read 10 pages of a nonfiction personal development book, and
-              take a progress photo. The photo can stay in your camera roll.
+              Drink a gallon of plain water, read 10 pages of a nonfiction personal development book, and take
+              a progress photo. The photo can stay in your camera roll.
             </p>
             <p>
-              Missing any task means starting again on Day 1. Check-ins use your local day cutoff. Set it
-              in Settings to match your sleep schedule.
+              Missing any task means starting again on Day 1. Check-ins use your local day cutoff. Set it in
+              Settings to match your sleep schedule.
             </p>
-            <a
-              href="https://help.andyfrisella.com/en-US/75-hard-154492"
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href="https://help.andyfrisella.com/en-US/75-hard-154492" target="_blank" rel="noreferrer">
               Official 75 Hard FAQ
             </a>
           </>
@@ -332,8 +354,8 @@ function Timer({ x }: { x: Item }) {
       <Bar rate={100 - left / 27} />
       {x.run?.defId === 'hard75' && (
         <p>
-          Keep sessions continuous and allow 3–4 hours between workouts. Reopen this timer on this device
-          to check the time remaining.
+          Keep sessions continuous and allow 3–4 hours between workouts. Reopen this timer on this device to
+          check the time remaining.
         </p>
       )}
       {d === now &&
@@ -455,8 +477,8 @@ function Photo({ x, id }: { x?: Item; id?: string }) {
     <Sheet title="Progress photo" sub={fullDate(key.slice(-10))}>
       {image && <img className="photo-big" src={image} alt="Progress" />}
       <p>
-        Photos stay in this browser on this device. Only the checkmark syncs. You can keep your photo in
-        your camera roll and just check it off here.
+        Photos stay in this browser on this device. Only the checkmark syncs. You can keep your photo in your
+        camera roll and just check it off here.
       </p>
       {error && <p className="problem">{error}</p>}
       {x && d <= now && !x.run?.archived && (
@@ -508,7 +530,7 @@ function Photo({ x, id }: { x?: Item; id?: string }) {
 }
 
 function Settings() {
-  const { s, now, name, status, open, toast, exportFile, savePhotos, pick, update } = useUI()
+  const { s, now, name, status, open, toast, exportFile, savePhotos, pick, update, pilot, recovery } = useUI()
   const [profile, setName] = useState(s.profile),
     [diet, setDiet] = useState(s.diet),
     [book, setBook] = useState(s.book)
@@ -533,14 +555,18 @@ function Settings() {
     try {
       if (file.size > 150000000) throw Error()
       const parsed = backup(await file.text())
+      if (parsed.data.version === 4 && !pilot) {
+        if (current === token.current)
+          fail('Custom challenges are disabled on this account. Keep the file for the pilot.')
+        return
+      }
+      if (s.version === 4) parsed.data = promote(parsed.data)
       if (new Blob([JSON.stringify(parsed.data)]).size > 1799900) throw Error()
       await verifyPhotos(parsed.photos)
       if (current === token.current) load(parsed)
     } catch {
       if (current === token.current)
-        fail(
-          'Unable to read this backup. Check its format, size and images. Your records are unchanged.',
-        )
+        fail('Unable to read this backup. Check its format, size and images. Your records are unchanged.')
     } finally {
       if (current === token.current) wait(false)
     }
@@ -550,7 +576,10 @@ function Settings() {
     wait(true)
     try {
       if (Object.keys(pending.photos).length) await savePhotos(pending.photos)
-      update(() => pending.data)
+      if (!update(() => pending.data)) {
+        fail('Unable to restore records. Wait for sync and check your backup size.')
+        return
+      }
       pick(localDay(pending.data.rollover))
       toast('Backup imported. Check the sync status before closing.')
     } catch {
@@ -574,11 +603,7 @@ function Settings() {
             String(x.count ?? Number(x.done || x.rest || false)),
             t.type === 'counter' ? t.unit : '',
             String(t.type === 'counter' ? t.target : 1),
-            x.rest
-              ? 'Rest'
-              : (t.type === 'counter' ? (x.count || 0) >= t.target : x.done)
-                ? 'Done'
-                : 'Open',
+            x.rest ? 'Rest' : (t.type === 'counter' ? (x.count || 0) >= t.target : x.done) ? 'Done' : 'Open',
           ])
         }
     }
@@ -595,8 +620,8 @@ function Settings() {
         ]),
       ),
     )
-    const escape = (x: string) =>
-      '"' + (/^[\s]*[=+@-]/.test(x) ? "'" : '') + x.replaceAll('"', '""') + '"'
+    rows.push(...challengeCsv(s))
+    const escape = (x: string) => '"' + (/^[\s]*[=+@-]/.test(x) ? "'" : '') + x.replaceAll('"', '""') + '"'
     download(
       'Summit-logs-' + now + '.csv',
       rows.map((row) => row.map(escape).join(',')).join('\r\n'),
@@ -639,8 +664,7 @@ function Settings() {
             ))}
           </select>
           <span>
-            Choose a later cutoff for after-midnight sessions. You can also correct earlier dates in
-            Calendar.
+            Choose a later cutoff for after-midnight sessions. You can also correct earlier dates in Calendar.
           </span>
         </label>
         <label>
@@ -684,6 +708,20 @@ function Settings() {
       )}
       <hr />
       <h3>Privacy & backups</h3>
+      {s.version === 4 && (
+        <button
+          className="secondary"
+          onClick={async () => {
+            try {
+              download('Summit-before-challenges.json', await recovery())
+            } catch (e) {
+              fail(e instanceof Error ? e.message : 'Unable to export the recovery copy.')
+            }
+          }}
+        >
+          Export pre-upgrade records without photos
+        </button>
+      )}
       <p>
         Habits, reflections and goals sync privately when you’re online. Photos and timers stay in this
         browser. Keep this tab open until your changes sync.
@@ -724,11 +762,11 @@ function Settings() {
         <div className="inset stack">
           <h3>Replace current progress?</h3>
           <p>
-            This will replace synced records across your devices with {pending.data.runs.length}{' '}
-            challenges, {pending.data.habits.length} habits and goals, and{' '}
-            {Object.keys(pending.data.journal).length} journal entries.{' '}
-            {Object.keys(pending.photos).length} photos will be imported on this device. Export a backup
-            first.
+            This will replace synced records across your devices with{' '}
+            {pending.data.runs.length + (pending.data.challenges?.attempts.length ?? 0)} challenges,{' '}
+            {pending.data.habits.length} habits and goals, and {Object.keys(pending.data.journal).length}{' '}
+            journal entries. {Object.keys(pending.photos).length} photos will be imported on this device.
+            Export a backup first.
           </p>
           <button className="danger" disabled={busy || status !== 'saved'} onClick={confirmRestore}>
             Replace and sync
@@ -741,8 +779,45 @@ function Settings() {
     </Sheet>
   )
 }
+function BuildChallenge({ m }: { m: Extract<Modal, { type: 'builder' }> }) {
+  const { s, now, update, pick, toast, open, status, pilot } = useUI()
+  const [error, fail] = useState('')
+  return (
+    <Sheet title="Challenge builder">
+      {pilot && (
+        <PlanBuilder
+          draft={m.draft}
+          now={now}
+          cutoff={s.rollover}
+          willUpgrade={s.version === 3}
+          onCancel={() => open(null)}
+          onStart={(a) => {
+            if (status !== 'saved') return fail('Wait for sync to finish and try again.')
+            try {
+              if (!update((before) => startPlan(before, a)))
+                return fail('Unable to start. Check sync and backup size before retrying.')
+              pick(now < a.start ? a.start : now > a.lastDay ? a.lastDay : now)
+              toast('Challenge added')
+            } catch {
+              fail('Check the rules and try again.')
+            }
+          }}
+        />
+      )}
+      {!pilot && <p>Custom challenges are disabled for this account.</p>}
+      {error && (
+        <p role="alert" className="problem">
+          {error}
+        </p>
+      )}
+    </Sheet>
+  )
+}
+
 export function Modals({ m }: { m: Modal }) {
   switch (m.type) {
+    case 'builder':
+      return <BuildChallenge m={m} />
     case 'date':
       return <DatePicker />
     case 'habit':

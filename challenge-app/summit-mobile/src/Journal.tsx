@@ -15,7 +15,7 @@ import {
 import * as ImagePicker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { File } from 'expo-file-system'
-import { fullDate, items, label, localDay, record, summary, type State } from '../lib/model'
+import { fullDate, items, label, localDay, record, historySummary, type State } from '../lib/model'
 import { useSummit, Button, Card, Field, Txt, C } from './ui'
 
 const moods = [Frown, Annoyed, Meh, Smile, Laugh]
@@ -142,7 +142,7 @@ export function Journal() {
           {results.slice(0, count).map((date) => {
             const entry = s.journal[date]
             const Mood = moods[entry.mood - 1] ?? NotebookPen
-            const stats = summary(s, date)
+            const stats = historySummary(s, date)
             return (
               <Card key={date} style={{ gap: 6 }}>
                 <Pressable

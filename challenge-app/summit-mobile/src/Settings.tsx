@@ -7,7 +7,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import { backup, range } from '../lib/model'
-import { csv } from '../lib/device'
+import { backupPrefix, csv, restoreSummary } from '../lib/device'
 import { device } from './store'
 import { Button, C, Card, Field, styles, Txt, useSummit } from './ui'
 
@@ -309,12 +309,18 @@ function removeCopy(file: File) {
 }
 
 function Records() {
-  const { s, photos, now, restore, undo } = useSummit()
+  const { s, photos, now, restore, undo, pilot } = useSummit()
   const [include, setInclude] = useState(false)
   const [pending, setPending] = useState(false)
   const mounted = useRef(true)
   const count = Object.keys(photos).length
   const hasPrior = !!device().get('prior')
+  const hasRecovery = device().hasRecovery()
+  const needsPilot = () =>
+    Alert.alert(
+      'Custom challenges required',
+      'Open this backup in a Summit build with the challenge pilot enabled. Your records are unchanged.',
+    )
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -322,20 +328,24 @@ function Records() {
     }
   }, [])
 
-  async function share(format: 'json' | 'csv') {
+  async function share(format: 'json' | 'csv' | 'recovery') {
     if (pending) return
     setPending(true)
-    const json = format === 'json'
-    const file = new File(Paths.cache, 'Summit-' + now + '-' + Date.now() + '.' + format)
+    const json = format !== 'csv'
+    const recovery = format === 'recovery'
+    const prefix = recovery ? 'Summit-before-upgrade-' : 'Summit-'
+    const file = new File(Paths.cache, prefix + now + '-' + Date.now() + (json ? '.json' : '.csv'))
     try {
       if (!(await Sharing.isAvailableAsync())) {
         Alert.alert('Sharing is unavailable on this device.')
         return
       }
       file.create()
-      if (json) {
+      if (recovery) {
+        await file.write(device().recoveryBackup())
+      } else if (json) {
         // Read one image at a time from SQLite, without duplicating the entire album in memory.
-        await file.write('{"format":"summit-3","data":' + JSON.stringify(s) + ',"photos":{')
+        await file.write(backupPrefix(s))
         if (include) {
           let separator = ''
           for (const id of Object.keys(photos)) {
@@ -356,7 +366,11 @@ function Records() {
       await Sharing.shareAsync(file.uri, {
         mimeType: json ? 'application/json' : 'text/csv',
         UTI: json ? 'public.json' : 'public.comma-separated-values-text',
-        dialogTitle: json ? 'Save Summit backup' : 'Save activity log',
+        dialogTitle: recovery
+          ? 'Save pre-upgrade records'
+          : json
+            ? 'Save Summit backup'
+            : 'Save activity log',
       })
     } catch {
       Alert.alert('Couldn’t export the file', 'Check the free space on this phone and try again.')
@@ -381,15 +395,15 @@ function Records() {
       file = new File(result.assets[0].uri)
       const parsed = backup((await file.text()).replace(/^\uFEFF/, ''))
       if (!mounted.current) return
-      const details = [
-        parsed.data.runs.length + ' challenges',
-        parsed.data.habits.length + ' goals and habits',
-        Object.keys(parsed.data.journal).length + ' journal entries',
-        Object.keys(parsed.photos).length + ' photos',
-      ].join(' · ')
+      const details = restoreSummary(parsed.data, Object.keys(parsed.photos).length, pilot)
+      if (details === null) return needsPilot()
+      const downgrade = s.version === 4 && parsed.data.version === 3
       Alert.alert(
         'Replace this phone’s records?',
         details +
+          (downgrade
+            ? '\n\nThis older backup will remove custom challenges. Export a current backup first.'
+            : '') +
           '\n\nImported data replaces your current records. Photos for matching attempts are kept unless replaced. Summit saves one undo point, replacing any earlier one.',
         [
           { text: 'Cancel', style: 'cancel' },
@@ -422,6 +436,12 @@ function Records() {
   }
 
   function confirmUndo() {
+    try {
+      if (!pilot && JSON.parse(device().get('prior') ?? '{}').version === 4) return needsPilot()
+    } catch {
+      Alert.alert('Couldn’t read the restore point', 'Your current records are unchanged.')
+      return
+    }
     Alert.alert(
       'Undo the last restore?',
       'This returns all records and photos to the moment before your last import. Changes made since then will be lost. This can’t be undone.',
@@ -480,6 +500,24 @@ function Records() {
         disabled={pending}
         onPress={() => void share('csv')}
       />
+      {hasRecovery && (
+        <>
+          <View style={{ height: 1, backgroundColor: C.line }} />
+          <Txt bold size={16}>
+            Before the upgrade
+          </Txt>
+          <Txt size={14} color={C.muted}>
+            This separate copy includes your records and journal from before the latest upgrade to custom
+            challenges. It excludes photos and later changes. Exporting it leaves today’s records in place.
+          </Txt>
+          <Button
+            title="Export pre-upgrade JSON"
+            variant="secondary"
+            disabled={pending}
+            onPress={() => void share('recovery')}
+          />
+        </>
+      )}
       <View style={{ height: 1, backgroundColor: C.line }} />
       <Txt size={14} color={C.muted}>
         Restore a JSON backup from Summit on the web or another phone. You’ll review the contents before

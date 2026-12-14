@@ -49,6 +49,7 @@ export const C = {
 export type Sheet =
   | { type: 'habit'; id?: string; kind?: Habit['kind']; preset?: Partial<Habit> }
   | { type: 'goal'; id: string }
+  | { type: 'builder'; draft?: import('../lib/core/plan').Plan }
   | { type: 'challenge'; id?: string }
   | { type: 'reflection'; date: string }
   | { type: 'settings' | 'date' }
@@ -57,6 +58,7 @@ export type Sheet =
 export type Tab = 'Today' | 'Calendar' | 'Goals' | 'Insights' | 'Journal'
 export type SummitUI = {
   s: State
+  pilot: boolean
   now: string
   day: string
   update: (fn: (s: State) => State) => boolean

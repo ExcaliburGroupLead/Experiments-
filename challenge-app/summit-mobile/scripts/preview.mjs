@@ -21,7 +21,12 @@ if (!existsSync(cli)) {
     : command('npm', ['ci', '--no-audit', '--no-fund'], { shell: process.platform === 'win32' })
   if (init.status !== 0) process.exit(1)
 }
-const args = process.argv.slice(2)
+const args = process.argv.slice(2).filter((arg) => arg !== '--challenges')
+if (process.argv.includes('--challenges')) {
+  process.env.EXPO_PUBLIC_SUMMIT_V4_WRITE = '1'
+  process.env.EXPO_PUBLIC_SUMMIT_SANDBOX = '1'
+  console.log('Challenge pilot · separate test database. Use Goals → Build a challenge.')
+}
 if (!args.includes('--offline')) {
   const signed = expo(['whoami'], { stdio: 'pipe', encoding: 'utf8' })
   if (signed.status === 0 && signed.stdout?.trim() && !/not logged in/i.test(signed.stdout))

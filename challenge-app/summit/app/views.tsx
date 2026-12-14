@@ -1,5 +1,7 @@
 'use client'
-import { useState } from 'react'
+import { PlanPanel } from './plan-panel'
+import { useMemo, useState } from 'react'
+import { planDetail, planInsights, plansInRange, scoreCaption } from '../lib/core/insights'
 import {
   ChevronRight,
   ChevronLeft,
@@ -18,8 +20,9 @@ import {
   label,
   pct,
   fullDate,
-  summary,
-  items,
+  hasPartialHistory,
+  historyItems,
+  historySummary,
   fmt,
   definition,
   runStats,
@@ -28,6 +31,10 @@ import {
   weekDays,
 } from '../lib/model'
 import { addDays, toDateKey, dayNumFor } from '../lib/dates'
+
+function PartialHistory() {
+  return <p className="hint">Partial history · For attempts without an end date, only logged days count.</p>
+}
 
 function CalendarView() {
   const { s, d, now, pick } = useUI()
@@ -40,6 +47,7 @@ function CalendarView() {
   const start = weekDays(month)[0]
   const next = addDays(month, 32).slice(0, 7) + '-01'
   const days = range(Math.ceil((dayNumFor(start, next) - 1) / 7) * 7).map((i) => addDays(start, i))
+  const plans = plansInRange(s.challenges, month, addDays(next, -1))
   return (
     <section className="panel stack calendar">
       <div className="line">
@@ -61,9 +69,10 @@ function CalendarView() {
           <small key={v}>{v}</small>
         ))}
         {days.map((k) => {
-          const { n, done, rate, full } = summary(s, k),
+          const { n, done, rate, full } = historySummary(s, k),
             inMonth = k >= month && k < next
-          const first = s.runs.some((a) => a.startDate === k && !a.archived)
+          const starts = plans.filter((a) => a.start === k).map((a) => a.plan.title + ' starts')
+          const first = !!starts.length || s.runs.some((a) => a.startDate === k && !a.archived)
           return (
             <button
               key={k}
@@ -71,7 +80,8 @@ function CalendarView() {
                 (!inMonth ? 'muted ' : '') + (full ? 'full ' : '') + (k === now ? 'current' : '')
               }
               onClick={() => pick(k)}
-              aria-label={fullDate(k) + (n ? ', ' + done + ' of ' + n : '')}
+              title={starts.join(' · ') || undefined}
+              aria-label={[fullDate(k), n ? done + ' of ' + n : '', ...starts].filter(Boolean).join(', ')}
             >
               <div className="line">
                 <b>{Number(k.slice(-2))}</b>
@@ -99,6 +109,12 @@ function CalendarView() {
         <Flag size={15} color="var(--acid)" /> Challenge start <PenLine size={15} /> Reflection{' '}
         <span>Choose any day to open its checklist.</span>
       </div>
+      {!!plans.length && (
+        <p className="hint">
+          Daily totals cover 75 programs and recurring habits. Other challenge scores appear in Insights.
+        </p>
+      )}
+      {hasPartialHistory(s, month, addDays(next, -1)) && <PartialHistory />}
     </section>
   )
 }
@@ -182,6 +198,7 @@ function Goals() {
       <div className="stack">
         <section className="panel stack">
           <h2>Challenges</h2>
+          <PlanPanel mode="goals" />
           {s.runs
             .filter((r) => !r.archived)
             .map((r) => {
@@ -215,7 +232,7 @@ function Goals() {
           {s.runs.filter((r) => !r.archived).length < 2 && (
             <button className="secondary" onClick={() => open({ type: 'challenge' })}>
               <Plus size={18} />
-              Add challenge
+              Add a 75-day program
             </button>
           )}
         </section>
@@ -271,9 +288,14 @@ function Insights() {
   const year = mode === '2027',
     length = year ? 365 : parseInt(mode),
     start = year ? '2027-01-01' : addDays(now, 1 - length)
+  const end = addDays(start, length - 1)
+  const report = useMemo(
+    () => planInsights(s.challenges, start, end, now),
+    [s.challenges, start, end, now],
+  )
   const series = range(length).map((i) => {
     const date = addDays(start, i)
-    return { date, ...summary(s, date) }
+    return { date, ...historySummary(s, date) }
   })
   const due = series.filter((a) => a.n && a.date <= now)
   const n = due.reduce((v, x) => v + x.n, 0),
@@ -284,7 +306,7 @@ function Insights() {
   for (const row of due) {
     seq = row.full ? seq + 1 : 0
     best = Math.max(seq, best)
-    for (const x of items(s, row.date)) {
+    for (const x of historyItems(s, row.date)) {
       const key = x.run ? x.run.defId + '-' + x.task : 'custom-' + x.key
       const entry = (breakdown[key] ??= {
         n: 0,
@@ -305,9 +327,34 @@ function Insights() {
         </h2>
         <Tabs choices={['7 days', '30 days', '90 days', '2027'] as const} chosen={mode} onChange={set} />
       </div>
+      {report && (
+        <>
+          <section className="panel stack">
+            <div className="line">
+              <h2>Challenge plans</h2>
+              {report.required > 0 && <h2 className="accent">{pct(report.earned, report.required)}%</h2>}
+            </div>
+            <p>{scoreCaption(report)}</p>
+            {report.rows.map((row) => (
+              <div key={row.id} className="metric">
+                <Flag size={19} color="var(--acid)" />
+                <div>
+                  <div className="line">
+                    <b>{row.title}</b>
+                    {row.required > 0 && <small>{row.earned} / {row.required}</small>}
+                  </div>
+                  {row.required > 0 && <Bar rate={pct(row.earned, row.required)} />}
+                  <p className="small" style={{ whiteSpace: 'pre-line', marginTop: 5 }}>{planDetail(row, now)}</p>
+                </div>
+              </div>
+            ))}
+          </section>
+          <h2>75 programs & recurring habits</h2>
+        </>
+      )}
       <div className="stats-grid">
         {[
-          ['Completion', pct(done, n) + '%'],
+          ['Completion', n ? pct(done, n) + '%' : '—'],
           ['Habits done', fmt(done)],
           ['Perfect days', due.filter((x) => x.full).length],
           ['Best streak', best],
@@ -377,6 +424,7 @@ function Insights() {
             Choose a day to see the log.
           </p>
         )}
+        {hasPartialHistory(s, start, series.at(-1)!.date) && <PartialHistory />}
       </section>
       <section className="panel stack">
         <h2>By habit</h2>

@@ -28,7 +28,7 @@ import {
   Target,
   X,
 } from 'lucide-react-native'
-import { localDay, summary, type State } from './lib/model'
+import { localDay, historySummary, type State } from './lib/model'
 import { setUuidProvider } from './lib/uuid'
 import { changeTask } from './lib/device'
 import { device } from './src/store'
@@ -51,6 +51,8 @@ import { CalendarScreen, Insights } from './src/History'
 import { Journal, Photo, Reflection } from './src/Journal'
 import { Today, Entry, Workout } from './src/Today'
 import { Settings } from './src/Settings'
+import { PlanBuilder } from './src/PlanBuilder'
+import { startPlan } from './lib/core/tracker'
 import { Challenge } from './src/Challenge'
 setUuidProvider(randomUUID)
 
@@ -65,6 +67,7 @@ const titles = {
   habit: 'New habit or goal',
   goal: 'Goal progress',
   challenge: 'Challenge',
+  builder: 'Challenge builder',
   settings: 'Settings',
   date: 'Jump to date',
   entry: 'Log progress',
@@ -85,8 +88,26 @@ function ChooseDate() {
   )
 }
 
-function Content({ sheet: x }: { sheet: Sheet }) {
+function Content({ sheet: x, top }: { sheet: Sheet; top: () => void }) {
+  const { now, s, pilot, show, update, toast, pick } = useSummit()
   switch (x.type) {
+    case 'builder':
+      if (!pilot) return null
+      return (
+        <PlanBuilder
+          draft={x.draft}
+          now={now}
+          cutoff={s.rollover}
+          onStep={top}
+          onCancel={() => show(null)}
+          onStart={(a) => {
+            if (update((before) => startPlan(before, a))) {
+              pick(now < a.start ? a.start : now > a.lastDay ? a.lastDay : now)
+              toast('Challenge added')
+            }
+          }}
+        />
+      )
     case 'challenge':
       return <Challenge id={x.id} />
     case 'habit':
@@ -136,12 +157,17 @@ function Dashboard({ start }: { start: State }) {
   const [photos, setAlbum] = useState(() => device().photos())
   const [message, banner] = useState(''),
     timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const sheetRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
+  const [undoEdit, remember] = useState<{ before: State; after: State }>()
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null)
   const toast = (msg: string) => {
     clearTimeout(timeout.current)
     banner(msg)
     timeout.current = setTimeout(() => banner(''), 2500)
   }
+  useEffect(() => {
+    if (sheet) banner('')
+  }, [sheet])
   const midnight = () => setNow(localDay(live.current.rollover))
   useEffect(() => {
     const observer = AppState.addEventListener('change', (v) => {
@@ -184,14 +210,20 @@ function Dashboard({ start }: { start: State }) {
       const before = live.current,
         next = fn(before)
       if (next === before) return false
-      apply(device().save(next))
+      const stored = device().save(next)
+      remember(
+        before.version === 4 && before.challenges !== next.challenges ? { before, after: stored } : undefined,
+      )
+      apply(stored)
       return true
-    } catch {
+    } catch (error) {
       clearTimeout(timeout.current)
       banner('')
       Alert.alert(
         'Couldn’t save changes',
-        'Your previous records are intact. Check the entry and available storage, then try again.',
+        error instanceof Error && error.message.startsWith('Unlink')
+          ? error.message
+          : 'Your previous records are intact. Check the entry and available storage, then try again.',
       )
       return false
     }
@@ -202,6 +234,7 @@ function Dashboard({ start }: { start: State }) {
     go('Today')
   }
   const ctx: SummitUI = {
+    pilot: process.env.EXPO_PUBLIC_SUMMIT_V4_WRITE === '1' || s.version === 4,
     s,
     now,
     day,
@@ -230,7 +263,7 @@ function Dashboard({ start }: { start: State }) {
       }
       update((before) => changeTask(before, d, key, action, rest))
       if (previous === live.current) return false
-      if (!summary(previous, d).full && summary(live.current, d).full) {
+      if (!historySummary(previous, d).full && historySummary(live.current, d).full) {
         toast('All tasks complete for this day')
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
       } else void Haptics.selectionAsync().catch(() => {})
@@ -289,6 +322,23 @@ function Dashboard({ start }: { start: State }) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={css.body}
         >
+          {undoEdit?.after === s && (
+            <View style={styles.line}>
+              <Txt size={14} color={C.muted}>
+                Last challenge change
+              </Txt>
+              <Button
+                title="Undo"
+                variant="link"
+                onPress={() => {
+                  if (update((before) => (before === undoEdit.after ? undoEdit.before : before))) {
+                    remember(undefined)
+                    toast('Challenge change undone')
+                  }
+                }}
+              />
+            </View>
+          )}
           {tab === 'Today' ? (
             <Today key={day} />
           ) : tab === 'Calendar' ? (
@@ -353,12 +403,13 @@ function Dashboard({ start }: { start: State }) {
                 </Pressable>
               </View>
               <ScrollView
+                ref={sheetRef}
                 key={sheet.type}
                 contentContainerStyle={[css.body, { paddingBottom: bottom + 28 }]}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
               >
-                <Content sheet={sheet} />
+                <Content sheet={sheet} top={() => sheetRef.current?.scrollTo({ y: 0, animated: false })} />
               </ScrollView>
               <Toast message={message} />
             </KeyboardAvoidingView>

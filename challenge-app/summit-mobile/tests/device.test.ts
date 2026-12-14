@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test, type TestContext } from 'node:test'
-import { changeTask, connect, csv, localDates } from '../lib/device.ts'
-import { backup, initial, items, newRun, week, type State } from '../lib/model.ts'
+import { backupPrefix, changeTask, connect, csv, localDates, restoreSummary } from '../lib/device.ts'
+import { freezePlan, template } from '../lib/core/plan.ts'
+import { emptyBook } from '../lib/core/activity.ts'
+import { backup, closeRun, initial, items, newRun, week, type State } from '../lib/model.ts'
 
 // Exercise the production SQL and its transactions on a real SQLite file.
 // The device store uses positional text bindings only.
@@ -111,9 +113,7 @@ test('local CSV collects logged dates once and escapes custom goal titles', () =
   assert.deepEqual(localDates(logged), [first, second])
   const output = csv(logged)
   assert.ok(output.includes('"2020-01-01","75 Hard","Read 10 pages","1","","1","Done"'))
-  assert.ok(
-    output.includes(`"2020-01-02","Goal","'=Save ""more"", monthly","25","USD","200","Manual entry"`),
-  )
+  assert.ok(output.includes(`"2020-01-02","Goal","'=Save ""more"", monthly","25","USD","200","Manual entry"`))
   assert.ok(!output.includes('Private note'))
 })
 
@@ -246,4 +246,102 @@ test('a different attempt exports only its own photos and undo restores the prev
   assert.deepEqual({ ...copied.photos() }, { [newId]: black })
   assert.deepEqual(imported.undo(), original)
   assert.deepEqual({ ...imported.photos() }, { [oldId]: white })
+})
+
+const upgraded = (s: State): State => ({
+  ...s,
+  version: 4,
+  challenges: {
+    ...emptyBook(),
+    attempts: [freezePlan(template('walk28'), first, 'walk-attempt', 'America/Chicago', 0)],
+    activities: [
+      {
+        id: 'walk-log',
+        day: second,
+        metric: 'walk',
+        unit: 'min',
+        amount: 47,
+        tasks: [{ attemptId: 'walk-attempt', taskId: 'walk' }],
+        goals: [],
+      },
+    ],
+  },
+})
+
+test('upgrading preserves original v3 bytes independently of restore undo and rejects stale saves', (t) => {
+  const { store, reopen } = device(t)
+  const original = store.save(plan())
+  const id = original.runs[0].id + ':' + first
+  store.savePhoto(original, id, white)
+  const imported = store.restore({ ...original, profile: 'Renée 🏔️' }, { [id]: black })
+  const raw = JSON.stringify(imported, null, 2) + '\n'
+  store.set('state', raw)
+  const promoted = store.save(upgraded(imported))
+  const updated = store.save({ ...promoted, profile: 'Later change' })
+  assert.throws(() => store.save(imported), /older/i)
+  assert.throws(() => store.savePhoto(imported, id, white), /older/i)
+  const after = reopen()
+  assert.deepEqual(after.load(), updated)
+  assert.deepEqual({ ...after.photos() }, { [id]: black })
+  const recovery = after.recoveryBackup()
+  assert.ok(recovery.includes(raw))
+  assert.deepEqual(backup(recovery), { data: imported, photos: {} })
+  assert.deepEqual(after.undo(), original)
+  assert.deepEqual({ ...after.photos() }, { [id]: white })
+  assert.equal(after.recoveryBackup(), recovery)
+})
+
+test('an interrupted upgrade rolls back its snapshot, photo and state, then retries in one transaction', (t) => {
+  const { store, exec, reopen } = device(t)
+  const initial = store.save(plan())
+  const id = initial.runs[0].id + ':' + first
+  const current = store.restore({ ...initial, profile: 'Before' }, { [id]: white })
+  const candidate = upgraded(current)
+  exec(`CREATE TEMP TRIGGER abort_upgrade BEFORE INSERT ON values_local
+    WHEN NEW.name = 'state' BEGIN SELECT RAISE(ABORT, 'upgrade aborted'); END;`)
+  assert.throws(() => store.save(candidate), /upgrade aborted/)
+  assert.throws(() => store.savePhoto(candidate, id, black), /upgrade aborted/)
+  assert.throws(() => store.restore(candidate, { [id]: black }), /upgrade aborted/)
+  assert.equal(store.hasRecovery(), false)
+  assert.throws(() => store.recoveryBackup(), /no saved/i)
+  assert.deepEqual(store.load(), current)
+  assert.deepEqual({ ...store.photos() }, { [id]: white })
+  assert.deepEqual(JSON.parse(store.get('prior')!), initial)
+  const retry = reopen()
+  retry.savePhoto(candidate, id, black)
+  assert.deepEqual(retry.load(), candidate)
+  assert.deepEqual({ ...retry.photos() }, { [id]: black })
+  assert.deepEqual(backup(retry.recoveryBackup()).data, current)
+  assert.deepEqual(retry.undo(), initial)
+})
+
+test('v4 restore previews all attempts, respects the pilot and retains a return path', (t) => {
+  const { store } = device(t)
+  const old = store.save(plan())
+  const v4 = upgraded(old)
+  for (const s of [old, v4]) {
+    const text = backupPrefix(s) + '}}'
+    assert.equal(JSON.parse(text).format, 'summit-' + s.version)
+    assert.deepEqual(backup(text), { data: s, photos: {} })
+  }
+  assert.equal(restoreSummary(v4, 0, false), null)
+  assert.match(restoreSummary(v4, 0, true)!, /2 challenge attempts .*1 custom/)
+  assert.match(restoreSummary(old, 1, false)!, /1 challenge attempt/)
+  store.restore(v4)
+  assert.equal(store.hasRecovery(), true)
+  assert.deepEqual(backup(store.recoveryBackup()), { data: old, photos: {} })
+  assert.deepEqual(store.undo(), old)
+})
+
+test('CSV includes earlier archived check-ins and custom challenge activity', () => {
+  const state = plan()
+  const logged = changeTask(state, first, state.runs[0].id + ':read', 'toggle', false, first)
+  const previous = closeRun(logged, state.runs[0].id, second)
+  const combined = upgraded(previous)
+  assert.deepEqual(localDates(combined), [first, second])
+  const output = csv(combined)
+  assert.ok(output.includes('"2020-01-01","75 Hard","Read 10 pages","1","","1","Done"'))
+  const walk = output.split('\r\n').filter((row) => row.includes('Walk 28'))
+  assert.equal(walk.length, 1)
+  assert.ok(walk[0].includes('"47","min"'))
 })

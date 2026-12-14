@@ -3,15 +3,17 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ChevronLeft, ChevronRight, Flag, PenLine, Check } from 'lucide-react-native'
 import { Art, Bar, C, Card, Txt, useSummit } from './ui'
 import { addDays, dayNumFor, mondayOf } from '../lib/dates'
+import { planDetail, planInsights, plansInRange, scoreCaption } from '../lib/core/insights'
 import {
   definition,
   fmt,
   fullDate,
-  items,
+  hasPartialHistory,
+  historyItems,
+  historySummary,
   label,
   pct,
   range,
-  summary,
   type IconName,
   type State,
 } from '../lib/model'
@@ -48,7 +50,7 @@ function periodStats(s: State, now: string, period: Period) {
     sequence = 0
   const days: Day[] = range(count).map((i) => {
     const date = addDays(start, i)
-    const rows = items(s, date)
+    const rows = historyItems(s, date)
     const day: Day = { date, n: rows.length, done: 0, rate: 0 }
     if (date > now || !rows.length) return day
     for (const row of rows) {
@@ -98,6 +100,11 @@ function calendarMonth(s: State, month: string, now: string) {
     mark(r.startDate, definition(r).name + ' starts')
     mark(addDays(r.startDate, 74), definition(r).name + ' day 75')
   }
+  const plans = plansInRange(s.challenges, month, addDays(end, -1))
+  for (const a of plans) {
+    mark(a.start, a.plan.title + ' starts')
+    if (!s.challenges?.retired?.[a.id]) mark(a.lastDay, a.plan.title + ' ends')
+  }
   let logged = 0,
     due = 0,
     perfect = 0
@@ -105,7 +112,7 @@ function calendarMonth(s: State, month: string, now: string) {
     range(7).map((i): CalendarDay => {
       const date = addDays(start, 7 * w + i)
       const inMonth = date >= month && date < end
-      const row = summary(s, date)
+      const row = historySummary(s, date)
       if (inMonth && date <= now) {
         logged += row.done
         due += row.n
@@ -114,13 +121,24 @@ function calendarMonth(s: State, month: string, now: string) {
       return { date, inMonth, reflection: Boolean(s.journal[date]), marker: markers.get(date), ...row }
     }),
   )
-  return { weeks, logged, due, perfect }
+  return { weeks, logged, due, perfect, hasPlans: plans.length > 0 }
+}
+
+function PartialHistory() {
+  return (
+    <Txt size={14} color={C.muted} style={css.description}>
+      Partial history · For attempts without an end date, only logged days count.
+    </Txt>
+  )
 }
 
 export function CalendarScreen() {
   const { s, now, day, pick } = useSummit()
   const [month, show] = useState(() => startOfMonth(day))
-  const { weeks, logged, due, perfect } = useMemo(() => calendarMonth(s, month, now), [s, month, now])
+  const { weeks, logged, due, perfect, hasPlans } = useMemo(
+    () => calendarMonth(s, month, now),
+    [s, month, now],
+  )
   const monthName = label(month, { month: 'long', year: 'numeric' })
   const milestones = weeks.flat().filter((row) => row.inMonth && !!row.marker)
   return (
@@ -231,6 +249,12 @@ export function CalendarScreen() {
             </Txt>
           </Pressable>
         </View>
+        {hasPlans && (
+          <Txt color={C.muted} size={14} style={{ paddingHorizontal: 8 }}>
+            Checkmarks cover 75 programs and recurring habits. Tap a date for all tasks. Other challenge
+            scores appear in Insights.
+          </Txt>
+        )}
         {milestones.map((row) => (
           <Pressable
             key={row.date}
@@ -253,8 +277,8 @@ export function CalendarScreen() {
       </Card>
       <Card>
         <View style={css.between}>
-          <Txt size={18} bold>
-            Month summary
+          <Txt size={18} bold style={css.flex}>
+            {hasPlans ? '75 programs & habits' : 'Month summary'}
           </Txt>
           <Txt bold color={C.acid} size={22}>
             {due ? pct(logged, due) + '%' : '—'}
@@ -268,6 +292,7 @@ export function CalendarScreen() {
               ? 'Choose a date to preview your planned habits.'
               : 'No habits due this month.'}
         </Txt>
+        {hasPartialHistory(s, month, addDays(nextMonth(month), -1)) && <PartialHistory />}
       </Card>
     </>
   )
@@ -424,6 +449,7 @@ export function Insights() {
   )
   const start = days[0].date
   const end = days[days.length - 1].date
+  const report = useMemo(() => planInsights(s.challenges, start, end, now), [s.challenges, start, end, now])
   return (
     <>
       <View style={css.segments}>
@@ -441,6 +467,46 @@ export function Insights() {
           </Pressable>
         ))}
       </View>
+      {report && (
+        <>
+          <Card>
+            <View style={css.between}>
+              <Txt size={19} bold style={css.flex}>
+                Challenge plans
+              </Txt>
+              {report.required > 0 && (
+                <Txt size={22} bold color={C.acid}>
+                  {pct(report.earned, report.required)}%
+                </Txt>
+              )}
+            </View>
+            <Txt size={14} color={C.muted}>
+              {scoreCaption(report)}
+            </Txt>
+            {report.rows.map((row) => (
+              <View key={row.id} style={[css.rule, { gap: 6 }]}>
+                <View style={[css.between, { flexWrap: 'wrap' }]}>
+                  <Txt bold size={16} style={css.flex}>
+                    {row.title}
+                  </Txt>
+                  {row.required > 0 && (
+                    <Txt bold size={15} color={C.acid}>
+                      {row.earned} / {row.required}
+                    </Txt>
+                  )}
+                </View>
+                {row.required > 0 && <Bar rate={pct(row.earned, row.required)} />}
+                <Txt color={C.muted} size={14} style={css.description}>
+                  {planDetail(row, now)}
+                </Txt>
+              </View>
+            ))}
+          </Card>
+          <Txt bold size={19}>
+            75 programs & recurring habits
+          </Txt>
+        </>
+      )}
       <View style={{ gap: 10 }}>
         <View style={css.rowSpace}>
           <Metric title="Completion" value={due ? pct(done, due) + '%' : '—'} primary />
@@ -472,6 +538,7 @@ export function Insights() {
               ? 'Practice stays in December. Your 2027 stats start January 1.'
               : 'No habits due in this period.'}
         </Txt>
+        {hasPartialHistory(s, start, end) && <PartialHistory />}
       </Card>
       <Card>
         <Txt bold size={19}>

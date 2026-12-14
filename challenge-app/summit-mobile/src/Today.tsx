@@ -1,3 +1,4 @@
+import { PlanPanel } from './PlanPanel'
 import React, { useEffect, useState } from 'react'
 import { Alert, ImageBackground, Pressable, StyleSheet, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -20,13 +21,14 @@ import {
   definition,
   fmt,
   fullDate,
+  historyItems,
+  historySummary,
   items,
   label,
   localDay,
   pct,
   runStats,
   streak,
-  summary,
   weekDays,
   type Item,
 } from '../lib/model'
@@ -162,7 +164,7 @@ function Week() {
       </View>
       <View style={[styles.line, { gap: 5 }]}>
         {weekDays(day).map((d) => {
-          const a = summary(s, d),
+          const a = historySummary(s, d),
             active = d === day
           return (
             <Pressable
@@ -205,7 +207,7 @@ function Week() {
 
 function Progress() {
   const { s, day, go, now } = useSummit(),
-    a = summary(s, day)
+    a = historySummary(s, day)
   const count = streak(s, day > now ? now : day)
   return (
     <Pressable
@@ -244,7 +246,7 @@ function Progress() {
           </Display>
         </View>
         <Txt size={12} color={C.muted}>
-          Tasks done
+          {s.challenges ? 'Checklist' : 'Tasks done'}
         </Txt>
       </View>
       <View style={{ width: 1, height: 42, backgroundColor: C.line }} />
@@ -361,7 +363,7 @@ function Task({ item: x }: { item: Item }) {
 export function Today() {
   const { s, day, now, show, go } = useSummit(),
     [filter, set] = useState(0)
-  const list = items(s, day),
+  const list = historyItems(s, day),
     rows = list.filter((t) => !filter || t.done === (filter === 2)),
     goals = s.habits.filter((h) => h.kind === 'total' && !h.archived)
   const note = s.journal[day]
@@ -375,6 +377,7 @@ export function Today() {
       ) : null}
       <Hero />
       <Week />
+      <PlanPanel mode="today" />
       <Progress />
       {day > now && (
         <Txt size={14} color={C.muted}>
@@ -406,6 +409,11 @@ export function Today() {
         {rows.length ? (
           rows.map((x, i) => (
             <View key={x.key} style={i ? { borderTopColor: C.line, borderTopWidth: 1 } : undefined}>
+              {x.run?.archived && rows[i - 1]?.run?.id !== x.run.id && (
+                <Txt size={13} bold color={C.muted} style={{ paddingTop: 12 }}>
+                  {definition(x.run).name} · Archived · Read only
+                </Txt>
+              )}
               <Task item={x} />
             </View>
           ))

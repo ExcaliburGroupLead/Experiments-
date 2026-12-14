@@ -1,0 +1,160 @@
+.panel {
+  overflow-wrap: anywhere;
+  --gap: 14px;
+}
+.head,
+.actions,
+.summary,
+.miss {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+}
+.head,
+.miss {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.head em {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.actions button:not(:global(.primary), :global(.secondary), :global(.danger)) {
+  font-size: 0.9rem;
+  min-height: 40px;
+  gap: 6px;
+}
+.actions button:not(:global(.link), :global(.primary), :global(.secondary), :global(.danger)) {
+  color: var(--sub);
+}
+.card,
+.day,
+.editor,
+.form,
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.card {
+  background: #101113;
+  border: 1px solid var(--line);
+  padding: 15px 16px 10px;
+  border-radius: 14px;
+}
+.day > button {
+  justify-self: start;
+  min-height: 36px;
+}
+.day + .day {
+  margin-top: 10px;
+}
+.entry {
+  border-top: 1px solid var(--line);
+}
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(36%) auto;
+  width: 100%;
+  text-align: left;
+  min-height: 68px;
+  padding: 12px 0;
+  gap: 10px;
+}
+.summary:disabled {
+  opacity: 1;
+}
+.summary > svg {
+  color: var(--mid);
+}
+.summary[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.tick {
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid #565962;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.tick[data-met='true'] {
+  background: var(--acid);
+  color: var(--bg);
+  border-color: var(--acid);
+}
+.text {
+  display: grid;
+  gap: 3px;
+}
+.text small {
+  line-height: 1.4;
+}
+.text svg {
+  vertical-align: middle;
+  color: var(--acid);
+}
+.value {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--sub);
+}
+.value[data-met='true'] {
+  color: var(--acid);
+}
+.value[data-miss='true'] {
+  color: var(--red);
+}
+.editor {
+  padding: 14px;
+  border-radius: 14px;
+  background: #1b1d21;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.options {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.options legend {
+  font-size: 0.89rem;
+  font-weight: 700;
+  color: var(--mid);
+  margin-bottom: 5px;
+  padding: 0;
+}
+.options label {
+  min-height: 40px;
+  line-height: 1.4;
+}
+.form {
+  gap: 16px;
+}
+.miss button {
+  min-height: 40px;
+}
+@media (max-width: 440px) {
+  .summary {
+    gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .summary > svg {
+    grid-area: 1/3/3/4;
+  }
+  .summary .tick {
+    grid-row: 1/3;
+  }
+  .summary .value {
+    grid-area: 2/2;
+    text-align: left;
+  }
+  .editor .actions button {
+    width: 100%;
+  }
+}

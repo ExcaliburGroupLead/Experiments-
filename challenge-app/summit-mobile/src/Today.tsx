@@ -1,3 +1,4 @@
+import { PlanPanel } from './PlanPanel'
 import React, { useEffect, useState } from 'react'
 import { Alert, ImageBackground, Pressable, StyleSheet, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -245,7 +246,7 @@ function Progress() {
           </Display>
         </View>
         <Txt size={12} color={C.muted}>
-          Tasks done
+          {s.challenges ? 'Checklist' : 'Tasks done'}
         </Txt>
       </View>
       <View style={{ width: 1, height: 42, backgroundColor: C.line }} />
@@ -376,6 +377,7 @@ export function Today() {
       ) : null}
       <Hero />
       <Week />
+      <PlanPanel mode="today" />
       <Progress />
       {day > now && (
         <Txt size={14} color={C.muted}>

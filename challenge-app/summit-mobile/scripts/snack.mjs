@@ -14,6 +14,11 @@ mkdirSync('preview', { recursive: true })
 const built = await build({
   entryPoints: ['App.tsx'],
   bundle: true,
+  // Snack always has a disposable database separate from the regular tracker.
+  define: {
+    'process.env.EXPO_PUBLIC_SUMMIT_V4_WRITE': JSON.stringify('1'),
+    'process.env.EXPO_PUBLIC_SUMMIT_SANDBOX': JSON.stringify('1'),
+  },
   format: 'esm',
   target: 'es2019',
   platform: 'neutral',
@@ -53,9 +58,9 @@ writeFileSync('preview/App.js', output)
 const deps = [...new Set([...imports, 'expo-asset', 'expo-constants'])]
   .filter((i) => !['react', 'react-native', 'expo'].includes(i))
   .sort()
-const ref = process.argv[2] || 'codex/summit-mobile'
+const ref = process.argv[2] || 'codex/summit-challenges'
 const params = new URLSearchParams({
-  name: 'Summit',
+  name: 'Summit Challenges',
   platform: 'mydevice',
   sdkVersion: '58.0.0',
   theme: 'dark',

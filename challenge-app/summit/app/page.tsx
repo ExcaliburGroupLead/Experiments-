@@ -14,7 +14,7 @@ import {
   Settings,
   CloudOff,
 } from 'lucide-react'
-import { initial, validate, localDay, label, record, historySummary, items } from '../lib/model'
+import { type State, initial, validate, localDay, label, record, historySummary, items } from '../lib/model'
 import { useSync } from '../lib/useSync'
 import { getPhotos, storePhotos, download } from '../lib/photos'
 import { type Tab, type Modal, type UI, Logo, Add, DateSwitch, Context } from './ui'
@@ -37,6 +37,7 @@ const captions = {
 }
 export default function Home() {
   const sync = useSync(initial, validate)
+  const [undoEdit, remember] = useState<{ before: State; after: State }>()
   const { data: s, account, status, update } = sync
   const [tab, setTab] = useState<Tab>('Today'),
     [date, setDate] = useState(''),
@@ -139,7 +140,7 @@ export default function Home() {
     )
     download(
       'Summit-' + now + '.json',
-      JSON.stringify({ format: 'summit-3', data: s, photos: withPhotos ? pics : {} }),
+      JSON.stringify({ format: 'summit-' + s!.version, data: s, photos: withPhotos ? pics : {} }),
     )
   }
   const change: UI['change'] = (x, n, rest = false) => {
@@ -166,6 +167,8 @@ export default function Home() {
   }
   const view: UI = {
     s,
+    pilot: sync.pilot || s.version === 4,
+    recovery: sync.recovery,
     account,
     name,
     now,
@@ -173,7 +176,16 @@ export default function Home() {
     photos,
     status,
     savePhotos,
-    update,
+    update(fn) {
+      let pair: { before: State; after: State } | undefined
+      const ok = update((before) => {
+        const after = fn(before)
+        if (before.version === 4 && before.challenges !== after.challenges && !m) pair = { before, after }
+        return after
+      })
+      if (ok) remember(pair)
+      return ok
+    },
     toast,
     go,
     open,
@@ -284,15 +296,27 @@ export default function Home() {
             )}
           </div>
         </div>
+        {undoEdit?.after === s && (
+          <div className="line inset">
+            <span>Last challenge change</span>
+            <button
+              className="secondary"
+              onClick={() => {
+                if (update((v) => (v === undoEdit.after ? undoEdit.before : v))) {
+                  remember(undefined)
+                  toast('Challenge change undone')
+                }
+              }}
+            >
+              Undo
+            </button>
+          </div>
+        )}
         {tab === 'Today' ? <Today key={d} /> : <Views tab={tab} key={tab} />}
         <footer>
           <button onClick={() => open({ type: 'settings' })}>
             <span className={'lamp ' + status} />
-            {status === 'saving'
-              ? 'Saving…'
-              : status === 'saved'
-                ? 'Synced privately'
-                : 'Unsaved changes'}
+            {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Synced privately' : 'Unsaved changes'}
           </button>
           <span>Summit · {now.slice(0, 4)}</span>
         </footer>

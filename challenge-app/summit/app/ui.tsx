@@ -54,6 +54,7 @@ export const feels = ['Rough', 'Low', 'Okay', 'Good', 'Great']
 export type Tab = 'Today' | 'Calendar' | 'Goals' | 'Insights' | 'Journal'
 export type Modal =
   | { type: 'habit'; habit?: Habit; kind?: Habit['kind']; suggest?: Partial<Habit> }
+  | { type: 'builder'; draft?: import('../lib/core/plan').Plan }
   | { type: 'challenge'; run?: Run }
   | { type: 'settings' }
   | { type: 'entry'; item: Item }
@@ -64,7 +65,9 @@ export type Modal =
   | { type: 'date' }
 export type UI = {
   s: State
-  update: (fn: (s: State) => State) => void
+  pilot: boolean
+  recovery: () => Promise<string>
+  update: (fn: (s: State) => State) => boolean
   now: string
   d: string
   pick: (day: string) => void
@@ -104,9 +107,7 @@ export function Art({ icon }: { icon: IconName }) {
 }
 export function Checkmark({ done }: { done: boolean }) {
   return (
-    <span className={'tick' + (done ? ' checked' : '')}>
-      {done && <Check size={17} strokeWidth={3} />}
-    </span>
+    <span className={'tick' + (done ? ' checked' : '')}>{done && <Check size={17} strokeWidth={3} />}</span>
   )
 }
 export function Ring({ rate, n = 1, children }: { rate: number; n?: number; children?: ReactNode }) {

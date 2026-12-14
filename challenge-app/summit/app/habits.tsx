@@ -1,4 +1,5 @@
 'use client'
+import { goalAmount, goalPace } from '../lib/core/activity'
 import { useState, type FormEvent } from 'react'
 import { Archive } from 'lucide-react'
 import {
@@ -56,10 +57,8 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
     e.preventDefault()
     if (!form.title.trim()) return fail('Give it a name first.')
     if (!goal && !form.weekdays.length) return fail('Choose at least one day.')
-    if (form.end && form.end < form.start)
-      return fail('The end date must be on or after the start date.')
-    if (count && !(form.target > 0 && form.step > 0))
-      return fail('Choose a positive target and increment.')
+    if (form.end && form.end < form.start) return fail('The end date must be on or after the start date.')
+    if (count && !(form.target > 0 && form.step > 0)) return fail('Choose a positive target and increment.')
     const clean = {
       ...form,
       title: form.title.trim(),
@@ -77,12 +76,17 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
       )
     )
       return
-    update((v) => ({
-      ...v,
-      habits: h
-        ? v.habits.map((a) => (a.id === h.id ? { ...clean, logs: a.logs } : a))
-        : [...v.habits, clean],
-    }))
+    if (
+      !update((v) => ({
+        ...v,
+        habits: h
+          ? v.habits.map((a) => (a.id === h.id ? { ...clean, logs: a.logs } : a))
+          : [...v.habits, clean],
+      }))
+    )
+      return fail(
+        'Check your sync status. Unlink challenge credits before changing the unit, dates or progress source.',
+      )
     open(null)
     toast(
       (goal ? 'Goal' : 'Habit') +
@@ -298,6 +302,7 @@ export function GoalDetail({ habit: h }: { habit: Habit }) {
   )
   const [value, set] = useState(''),
     [edit, toggle] = useState(false)
+  const credited = goalAmount(s, h.id, now)
   const done = total(h, s, now),
     current = h.logs[day] || 0,
     rate = pct(done, h.target)
@@ -334,12 +339,17 @@ export function GoalDetail({ habit: h }: { habit: Habit }) {
               : 'Goal period ended'}
       </p>
       {source && <small>Includes logs from {source.title}.</small>}
+      {credited > 0 && (
+        <small>
+          From challenges · {fmt(credited)} {h.unit}. Edit the original entry on Today.
+        </small>
+      )}
       {left > 0 && now >= h.start && rate < 100 && (
         <div className="inset stack">
           <h3>Weekly pace</h3>
           <p>
-            Average {fmt(Math.ceil((((h.target - done) * Math.min(left, 7)) / left) * 100) / 100)}{' '}
-            {h.unit} {left > 7 ? 'per week' : 'over the remaining days'} to finish by {fullDate(h.end!)}.
+            Average {fmt(left > 7 ? goalPace(h.target - done, left, h.unit)! : h.target - done)} {h.unit}{' '}
+            {left > 7 ? 'per week' : 'over the remaining days'} to finish by {fullDate(h.end!)}.
           </p>
         </div>
       )}

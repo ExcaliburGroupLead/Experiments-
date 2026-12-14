@@ -1,3 +1,4 @@
+import { goalAmount, goalPace } from '../lib/core/activity'
 import { useState } from 'react'
 import { Alert, Pressable, StyleSheet, View } from 'react-native'
 import { addDays, dayNumFor } from '../lib/dates'
@@ -488,7 +489,8 @@ function Progress({ h }: { h: Habit }) {
   const left = h.end ? dayNumFor(now, h.end) : 0
   const current = h.logs[entry] || 0
   const source = sources(s).find((x) => x.id === h.linked)
-  const manual = total({ ...h, linked: undefined }, s, now)
+  const credited = goalAmount(s, h.id, now)
+  const manual = total({ ...h, linked: undefined }, s, now) - credited
   const entries = Object.keys(h.logs)
     .filter((k) => h.logs[k] > 0)
     .sort()
@@ -556,7 +558,12 @@ function Progress({ h }: { h: Habit }) {
         </Txt>
         {left > 7 && now >= h.start && rate < 100 && (
           <Txt size={14} color={C.muted}>
-            Weekly pace to finish · {fmt(Math.ceil(((h.target - done) * 700) / left) / 100)} {h.unit}
+            Weekly pace to finish · {fmt(goalPace(h.target - done, left, h.unit)!)} {h.unit}
+          </Txt>
+        )}
+        {credited > 0 && (
+          <Txt size={14} color={C.acid}>
+            From challenges · {fmt(credited)} {h.unit}. Edit the original entry on Today.
           </Txt>
         )}
         {!!h.notes && <Txt>{h.notes}</Txt>}

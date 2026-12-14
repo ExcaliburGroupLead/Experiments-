@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ChevronLeft, ChevronRight, Flag, PenLine, Check } from 'lucide-react-native'
 import { Art, Bar, C, Card, Txt, useSummit } from './ui'
 import { addDays, dayNumFor, mondayOf } from '../lib/dates'
+import { planDetail, planInsights, plansInRange, scoreCaption } from '../lib/core/insights'
 import {
   definition,
   fmt,
@@ -99,6 +100,11 @@ function calendarMonth(s: State, month: string, now: string) {
     mark(r.startDate, definition(r).name + ' starts')
     mark(addDays(r.startDate, 74), definition(r).name + ' day 75')
   }
+  const plans = plansInRange(s.challenges, month, addDays(end, -1))
+  for (const a of plans) {
+    mark(a.start, a.plan.title + ' starts')
+    if (!s.challenges?.retired?.[a.id]) mark(a.lastDay, a.plan.title + ' ends')
+  }
   let logged = 0,
     due = 0,
     perfect = 0
@@ -115,7 +121,7 @@ function calendarMonth(s: State, month: string, now: string) {
       return { date, inMonth, reflection: Boolean(s.journal[date]), marker: markers.get(date), ...row }
     }),
   )
-  return { weeks, logged, due, perfect }
+  return { weeks, logged, due, perfect, hasPlans: plans.length > 0 }
 }
 
 function PartialHistory() {
@@ -129,7 +135,10 @@ function PartialHistory() {
 export function CalendarScreen() {
   const { s, now, day, pick } = useSummit()
   const [month, show] = useState(() => startOfMonth(day))
-  const { weeks, logged, due, perfect } = useMemo(() => calendarMonth(s, month, now), [s, month, now])
+  const { weeks, logged, due, perfect, hasPlans } = useMemo(
+    () => calendarMonth(s, month, now),
+    [s, month, now],
+  )
   const monthName = label(month, { month: 'long', year: 'numeric' })
   const milestones = weeks.flat().filter((row) => row.inMonth && !!row.marker)
   return (
@@ -240,6 +249,12 @@ export function CalendarScreen() {
             </Txt>
           </Pressable>
         </View>
+        {hasPlans && (
+          <Txt color={C.muted} size={14} style={{ paddingHorizontal: 8 }}>
+            Checkmarks cover 75 programs and recurring habits. Tap a date for all tasks. Other challenge
+            scores appear in Insights.
+          </Txt>
+        )}
         {milestones.map((row) => (
           <Pressable
             key={row.date}
@@ -262,8 +277,8 @@ export function CalendarScreen() {
       </Card>
       <Card>
         <View style={css.between}>
-          <Txt size={18} bold>
-            Month summary
+          <Txt size={18} bold style={css.flex}>
+            {hasPlans ? '75 programs & habits' : 'Month summary'}
           </Txt>
           <Txt bold color={C.acid} size={22}>
             {due ? pct(logged, due) + '%' : '—'}
@@ -434,6 +449,7 @@ export function Insights() {
   )
   const start = days[0].date
   const end = days[days.length - 1].date
+  const report = useMemo(() => planInsights(s.challenges, start, end, now), [s.challenges, start, end, now])
   return (
     <>
       <View style={css.segments}>
@@ -451,6 +467,46 @@ export function Insights() {
           </Pressable>
         ))}
       </View>
+      {report && (
+        <>
+          <Card>
+            <View style={css.between}>
+              <Txt size={19} bold style={css.flex}>
+                Challenge plans
+              </Txt>
+              {report.required > 0 && (
+                <Txt size={22} bold color={C.acid}>
+                  {pct(report.earned, report.required)}%
+                </Txt>
+              )}
+            </View>
+            <Txt size={14} color={C.muted}>
+              {scoreCaption(report)}
+            </Txt>
+            {report.rows.map((row) => (
+              <View key={row.id} style={[css.rule, { gap: 6 }]}>
+                <View style={[css.between, { flexWrap: 'wrap' }]}>
+                  <Txt bold size={16} style={css.flex}>
+                    {row.title}
+                  </Txt>
+                  {row.required > 0 && (
+                    <Txt bold size={15} color={C.acid}>
+                      {row.earned} / {row.required}
+                    </Txt>
+                  )}
+                </View>
+                {row.required > 0 && <Bar rate={pct(row.earned, row.required)} />}
+                <Txt color={C.muted} size={14} style={css.description}>
+                  {planDetail(row, now)}
+                </Txt>
+              </View>
+            ))}
+          </Card>
+          <Txt bold size={19}>
+            75 programs & recurring habits
+          </Txt>
+        </>
+      )}
       <View style={{ gap: 10 }}>
         <View style={css.rowSpace}>
           <Metric title="Completion" value={due ? pct(done, due) + '%' : '—'} primary />

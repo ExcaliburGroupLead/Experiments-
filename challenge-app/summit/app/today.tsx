@@ -1,4 +1,5 @@
 'use client'
+import { PlanPanel } from './plan-panel'
 import { useState } from 'react'
 import {
   CalendarDays,
@@ -99,7 +100,7 @@ function Score() {
     count = streak(s, d > now ? now : d)
   return (
     <section className="panel score">
-      <h2>Daily progress</h2>
+      <h2>{s.challenges ? 'Daily checklist' : 'Daily progress'}</h2>
       <div className="score-layout">
         <Ring rate={rate} n={n}>
           <strong>
@@ -380,11 +381,7 @@ function GoalsQuick() {
             ? 'My goals'
             : '2027 goals'}
         </h2>
-        <button
-          className="icon"
-          aria-label="Add goal"
-          onClick={() => open({ type: 'habit', kind: 'total' })}
-        >
+        <button className="icon" aria-label="Add goal" onClick={() => open({ type: 'habit', kind: 'total' })}>
           <Plus size={21} />
         </button>
       </div>
@@ -410,11 +407,7 @@ function NoteQuick() {
     <section className="panel quick-note">
       <div className="line">
         <h2>Daily reflection</h2>
-        <button
-          className="icon"
-          aria-label="Write a reflection"
-          onClick={() => open({ type: 'journal' })}
-        >
+        <button className="icon" aria-label="Write a reflection" onClick={() => open({ type: 'journal' })}>
           <Pencil size={17} />
         </button>
       </div>
@@ -460,7 +453,14 @@ export function Today() {
         )}
       </div>
       <Score />
-      <Checklist />
+      {s.challenges ? (
+        <div className="stack">
+          <PlanPanel mode="today" />
+          <Checklist />
+        </div>
+      ) : (
+        <Checklist />
+      )}
       <aside>
         <Week />
         <GoalsQuick />

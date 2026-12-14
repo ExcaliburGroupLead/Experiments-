@@ -1,3 +1,4 @@
+import { PlanPanel } from './PlanPanel'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Archive, ChevronDown, ChevronRight, ChevronUp, Flag, Plus } from 'lucide-react-native'
@@ -291,11 +292,16 @@ export function Goals() {
       </Card>
       <Card>
         <SectionTitle title="Challenges" />
+        <PlanPanel mode="goals" />
         {challenges.map((r) => (
           <ChallengeLine key={r.id} r={r} />
         ))}
         {challenges.length < 2 && (
-          <Button variant="secondary" title="Add challenge" onPress={() => show({ type: 'challenge' })} />
+          <Button
+            variant="secondary"
+            title="Add a 75-day program"
+            onPress={() => show({ type: 'challenge' })}
+          />
         )}
       </Card>
       <ArchiveList runs={s.runs.filter((r) => r.archived)} habits={s.habits.filter((h) => h.archived)} />

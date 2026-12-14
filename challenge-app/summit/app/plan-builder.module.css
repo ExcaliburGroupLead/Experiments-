@@ -1,0 +1,195 @@
+.steps,
+.steps > div,
+.notice,
+.choice,
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.steps {
+  justify-content: space-between;
+}
+.steps h3 {
+  color: var(--sub);
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.075em;
+  outline: none;
+}
+.steps > div {
+  width: 26%;
+  gap: 5px;
+}
+.steps i {
+  flex: 1;
+  height: 4px;
+  background: #393b40;
+  border-radius: 5px;
+}
+.steps i[data-on='true'] {
+  background: var(--acid);
+}
+.list,
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.choice,
+.task {
+  width: 100%;
+  text-align: left;
+  background: #101113;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.choice,
+.summary {
+  padding: 16px 14px;
+}
+.choice:hover,
+.task:focus-within {
+  border-color: #7a8b55;
+}
+.choice > svg,
+.summary > svg {
+  color: var(--mid);
+}
+.symbol {
+  flex-shrink: 0;
+  height: 42px;
+  width: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--acid);
+  background: #c0f94914;
+}
+.choice:nth-child(2) .symbol {
+  color: #7abfff;
+  background: #7abfff14;
+}
+.choice:nth-child(3) .symbol {
+  color: #cca0ff;
+  background: #cca0ff14;
+}
+.info,
+.rule {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  flex: 1;
+}
+.info small,
+.rule small {
+  line-height: 1.4;
+}
+.dates {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(72px, 1fr);
+  gap: 10px;
+}
+.dates label {
+  min-width: 0;
+}
+.summary {
+  width: 100%;
+}
+.summary[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.summary em {
+  font:
+    italic 700 1.45rem/1 Summit,
+    Impact,
+    sans-serif;
+}
+.fields {
+  padding: 14px;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+}
+.fields input,
+.fields select {
+  background-color: var(--panel);
+}
+.remove {
+  color: var(--red);
+  min-height: 44px;
+  font-size: 0.91rem;
+}
+.finish {
+  padding: 20px 18px;
+  background:
+    linear-gradient(90deg, #0b0c0e 0%, #0b0c0edf 55%, #0b0c0e77),
+    url('/summit.webp') 63% 25% / cover;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+.finish h3 {
+  font:
+    italic bold 2.4rem/1.08 Summit,
+    Impact,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 6px 0 9px;
+}
+.finish span {
+  font-size: 0.9rem;
+}
+.finish small {
+  color: var(--acid);
+  font-weight: 700;
+}
+.rule {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.preview {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0;
+}
+.preview > div {
+  background: #0e0f11;
+  border-radius: 9px;
+  display: grid;
+  text-align: center;
+  padding: 10px 0;
+  gap: 4px;
+  color: var(--sub);
+  font-size: 0.8rem;
+}
+.preview b {
+  color: white;
+  font-size: 1rem;
+}
+.preview small {
+  font-size: 0.8rem;
+}
+.notice {
+  align-items: flex-start;
+}
+.notice svg {
+  color: var(--mid);
+  margin-top: 3px;
+}
+.notice p {
+  font-size: 0.875rem;
+}
+@media (max-width: 380px) {
+  .preview > div,
+  .preview small {
+    font-size: 0.72rem;
+  }
+  .fields :global(.weekday) {
+    gap: 3px;
+  }
+  .dates input {
+    padding-inline: 7px;
+  }
+}

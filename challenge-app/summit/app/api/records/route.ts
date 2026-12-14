@@ -5,6 +5,7 @@ declare global {
   namespace Cloudflare {
     interface Env {
       DB: D1Database
+      SUMMIT_V4_WRITE?: string
     }
   }
 }
@@ -42,19 +43,57 @@ function displayName(headers: Headers) {
   return words[0].slice(0, 40) + (words.length > 1 ? ' ' + Array.from(last)[0] : '')
 }
 
+// The revision is the optimistic lock. The reader version is separate and
+// describes the data format the client understands, even on conditional reads.
+const supportsV4 = (req: Request) => req.headers.get('x-summit-reader') === '4'
+const upgrade = () => reply(426, { error: 'Update Summit to read this challenge format.' })
+const migration = `SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'summit_archive_before_v4'`
+const archiveInstalled = async () => !!(await env.DB.prepare(migration).first())
+const promotionEnabled = async () => env.SUMMIT_V4_WRITE === '1' && (await archiveInstalled())
+
 export async function GET(req: Request) {
   const scope = await identity(req)
   if (!scope) return reply(401)
+  if (req.headers.has('x-summit-recovery')) {
+    if (
+      req.headers.get('x-summit-scope') !== scope ||
+      req.headers.get('x-summit') !== '1' ||
+      req.headers.get('x-summit-recovery') !== '1'
+    )
+      return reply(403)
+    if (!supportsV4(req)) return upgrade()
+    if (!(await archiveInstalled())) return reply(404)
+    const copy = await env.DB.prepare('SELECT payload FROM summit_archive WHERE owner = ?')
+      .bind(scope)
+      .first<{ payload: string }>()
+    if (!copy) return reply(404)
+    return new Response(`{"format":"summit-3","data":${copy.payload},"photos":{}}`, {
+      headers: {
+        ...headers,
+        'content-type': 'application/json',
+        'content-disposition': 'attachment; filename="Summit-recovery.json"',
+      },
+    })
+  }
   const known = Number(req.headers.get('x-summit-version') || '-1')
   const row = await env.DB.prepare(
-    'SELECT version, CASE WHEN version = ? THEN NULL ELSE payload END AS payload FROM summit_records WHERE owner = ?',
+    `SELECT version, json_extract(payload, '$.version') AS format,
+            CASE WHEN version = ? THEN NULL ELSE payload END AS payload
+       FROM summit_records WHERE owner = ?`,
   )
     .bind(Number.isSafeInteger(known) ? known : -1, scope)
-    .first<{ version: number; payload: string | null }>()
-  if (row && row.payload === null) return new Response(null, { status: 204, headers })
+    .first<{ version: number; format: number; payload: string | null }>()
+  if (row && row.format !== 3 && (row.format !== 4 || !supportsV4(req))) return upgrade()
+  const pilot = await promotionEnabled()
+  if (row && row.payload === null)
+    return new Response(null, {
+      status: 204,
+      headers: { ...headers, 'x-summit-pilot': pilot ? '1' : '0' },
+    })
   return reply(200, {
     name: displayName(req.headers),
     scope,
+    pilot,
     version: row?.version ?? 0,
     data: row?.payload ? JSON.parse(row.payload) : null,
   })
@@ -108,34 +147,51 @@ export async function PUT(req: Request) {
   )
     return reply(400)
   let payload: string
+  let format: number
   try {
-    payload = JSON.stringify(validate(data))
+    const parsed = validate(data)
+    format = parsed.version
+    payload = JSON.stringify(parsed)
   } catch {
     return reply(400)
   }
+  // Canonical numeric values can occupy more bytes than the input (e.g. 1e10).
+  const bytes = new TextEncoder().encode(`{"version":${version},"data":${payload}}`).byteLength
+  if (bytes > limit) return reply(413)
   if (/data:image\/[^;,]+;base64,/i.test(payload)) return reply(400)
 
-  // Compare and swap in one SQL statement. A stale client cannot replace edits.
+  if (format === 4 && !supportsV4(req)) return upgrade()
+  const enabled = format === 4 && (await promotionEnabled())
+  // Format and revision are checked in the same write. Disabling the pilot
+  // blocks new promotions without locking already upgraded owners out.
   const result =
     version === 0
       ? await env.DB.prepare(
-          'INSERT INTO summit_records(owner, version, payload) VALUES (?, 1, ?) ON CONFLICT(owner) DO NOTHING',
+          `INSERT INTO summit_records(owner, version, payload)
+             SELECT ?, 1, ? WHERE ? = 1 ON CONFLICT(owner) DO NOTHING`,
         )
-          .bind(scope, payload)
+          .bind(scope, payload, format === 3 || enabled ? 1 : 0)
           .run()
       : await env.DB.prepare(
-          'UPDATE summit_records SET version = version + 1, payload = ? WHERE owner = ? AND version = ?',
+          `UPDATE summit_records SET version = version + 1, payload = ?
+            WHERE owner = ? AND version = ?
+            AND (json_extract(payload, '$.version') = ?
+                 OR (? = 1 AND json_extract(payload, '$.version') = 3 AND EXISTS (${migration})))`,
         )
-          .bind(payload, scope, version)
+          .bind(payload, scope, version, format, enabled ? 1 : 0)
           .run()
   if (!result.meta.changes) {
     // A connection can fail after commit. Replaying those exact bytes is safe.
-    const repeated = await env.DB.prepare(
-      'SELECT 1 FROM summit_records WHERE owner = ? AND version = ? AND payload = ?',
+    const row = await env.DB.prepare(
+      `SELECT json_extract(payload, '$.version') AS format,
+              (version = ? AND payload = ?) AS repeated
+         FROM summit_records WHERE owner = ?`,
     )
-      .bind(scope, version + 1, payload)
-      .first()
-    if (!repeated) return reply(409)
+      .bind(version + 1, payload, scope)
+      .first<{ format: number; repeated: number }>()
+    if (row && row.format > format) return upgrade()
+    if (row?.format !== 4 && format === 4 && !enabled) return reply(403)
+    if (!row?.repeated) return reply(409)
   }
   return reply(200, { version: version + 1 })
 }

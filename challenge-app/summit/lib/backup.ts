@@ -116,7 +116,16 @@ export interface ConvertedV1 {
 export function convertV1(v1: V1State): ConvertedV1 {
   if (!v1.startDate) throw new Error('v1 backup has no started challenge')
   const def = defById('hard75')!
-  const id = crypto.randomUUID()
+  // A repeated import must refer to the same old photos. Distinguish different files
+  // with the same start date, including two edits exported on the same day.
+  let a = 2166136261, b = 5381
+  const serialized = JSON.stringify(v1)
+  for (let i = 0; i < serialized.length; i++) {
+    const char = serialized.charCodeAt(i)
+    a = Math.imul(a ^ char, 16777619)
+    b = Math.imul(b, 33) ^ char
+  }
+  const id = 'v1-' + v1.startDate + '-' + (a >>> 0).toString(16) + '-' + (b >>> 0).toString(16)
 
   const days: Record<string, DayRecord> = {}
   const photos: Record<string, string> = {}

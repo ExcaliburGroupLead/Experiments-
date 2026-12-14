@@ -1,4 +1,5 @@
-import { type State, validate, initial, items, record, localDay } from './model.ts'
+import { challengeCsv } from './core/tracker.ts'
+import { type State, validate, initial, historyItems, items, record, localDay } from './model.ts'
 import { addDays } from './dates.ts'
 import type { SQLiteDatabase } from 'expo-sqlite'
 type Db = Pick<SQLiteDatabase, 'execSync' | 'getFirstSync' | 'getAllSync' | 'runSync' | 'withTransactionSync'>
@@ -34,12 +35,34 @@ export const localDates = (s: State) =>
       ...s.runs.flatMap((r) => Object.keys(r.days)),
       ...s.habits.flatMap((h) => Object.keys(h.logs)),
       ...Object.keys(s.journal),
+      ...(s.challenges?.activities.map((e) => e.day) ?? []),
+      ...(s.challenges?.misses.map((e) => e.day) ?? []),
     ]),
   ].sort()
+// Keep the album open so exports can stream one photo at a time.
+export const backupPrefix = (s: State) =>
+  '{"format":"summit-' + s.version + '","data":' + JSON.stringify(s) + ',"photos":{'
+
+export function restoreSummary(s: State, photos: number, pilot: boolean) {
+  if (s.version === 4 && !pilot) return null
+  const custom = s.challenges?.attempts.length ?? 0
+  const attempts = s.runs.length + custom
+  const entries = Object.keys(s.journal).length
+  return [
+    attempts +
+      ' challenge attempt' +
+      (attempts === 1 ? '' : 's') +
+      (custom ? ' (' + custom + ' custom)' : ''),
+    s.habits.length + (s.habits.length === 1 ? ' goal or habit' : ' goals and habits'),
+    entries + (entries === 1 ? ' journal entry' : ' journal entries'),
+    photos + (photos === 1 ? ' photo' : ' photos'),
+  ].join(' · ')
+}
+
 export function csv(s: State) {
-  const rows = [['Date', 'Source', 'Task', 'Amount', 'Unit', 'Target', 'Status']]
+  const rows: string[][] = []
   for (const d of localDates(s)) {
-    for (const x of items(s, d)) {
+    for (const x of historyItems(s, d)) {
       rows.push([
         d,
         x.run
@@ -58,6 +81,9 @@ export function csv(s: State) {
       rows.push([d, 'Goal', h.title, String(h.logs[d]), h.unit, String(h.target), 'Manual entry'])
     }
   }
+  for (const row of challengeCsv(s)) rows.push(row)
+  if (s.challenges) rows.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  rows.unshift(['Date', 'Source', 'Task', 'Amount', 'Unit', 'Target', 'Status'])
   const quote = (x: string) => '"' + (/^\s*[=+@-]/.test(x) ? "'" : '') + x.replaceAll('"', '""') + '"'
   return rows.map((row) => row.map(quote).join(',')).join('\r\n')
 }
@@ -101,10 +127,32 @@ export function connect(db: Db) {
     }
     return index
   }
+  // Enter via an existing transaction. A migration and any associated picture
+  // writes must succeed together, without consuming the user's last import undo.
+  function writeState(data: State, mode: 'save' | 'restore') {
+    const previous = get('state')
+    if (previous !== undefined) {
+      const { version } = JSON.parse(previous)
+      if (version !== 3 && version !== 4) throw Error('Unsupported saved version')
+      if (version === 4 && data.version === 3 && mode === 'save')
+        throw Error('An older record cannot overwrite your custom challenges')
+      if (version === 3 && data.version === 4) set('before-v4', previous)
+      if (mode === 'restore') set('prior', previous)
+    } else if (mode === 'restore') throw Error('Load this device before importing')
+    set('state', JSON.stringify(data))
+  }
   function save(s: State) {
     const data = validate(s)
-    set('state', JSON.stringify(data))
+    db.withTransactionSync(() => writeState(data, 'save'))
     return data
+  }
+  const hasRecovery = () =>
+    !!db.getFirstSync<{ name: string }>('SELECT name FROM values_local WHERE name=?', 'before-v4')
+  function recoveryBackup() {
+    const original = get('before-v4')
+    if (!original) throw Error('No saved pre-upgrade copy')
+    // Keep original bytes intact. Pictures remain in the separate device gallery.
+    return '{"format":"summit-3","data":' + original + ',"photos":{}}'
   }
   function restore(s: State, album: Album = {}) {
     const data = validate(s)
@@ -113,8 +161,7 @@ export function connect(db: Db) {
       db.execSync(
         'DROP TABLE IF EXISTS prior_pictures; CREATE TABLE prior_pictures AS SELECT * FROM pictures;',
       )
-      set('prior', get('state')!)
-      set('state', JSON.stringify(data))
+      writeState(data, 'restore')
       // Keep same-run images on a records-only restore. Foreign pictures belong only in the undo snapshot.
       const validIds = new Set(data.runs.filter((r) => r.defId === 'hard75').map((r) => r.id))
       for (const { id } of db.getAllSync<{ id: string }>('SELECT id FROM pictures')) {
@@ -143,12 +190,13 @@ export function connect(db: Db) {
     if (value !== null) checkPhotos(s, { [id]: value })
     const next = check ? changeTask(s, d, k, 1) : s
     if (check && next === s) throw Error('This date is not open for photos')
+    const data = validate(next)
     db.withTransactionSync(() => {
       if (value === null) db.runSync('DELETE FROM pictures WHERE id=?', id)
       else db.runSync('INSERT OR REPLACE INTO pictures(id,content) VALUES(?,?)', id, value)
-      save(next)
+      writeState(data, 'save')
     })
-    return next
+    return data
   }
-  return { load, save, restore, undo, savePhoto, photos, set, get }
+  return { load, save, restore, undo, savePhoto, photos, set, get, hasRecovery, recoveryBackup }
 }

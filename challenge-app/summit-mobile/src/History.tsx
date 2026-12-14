@@ -7,11 +7,12 @@ import {
   definition,
   fmt,
   fullDate,
-  items,
+  hasPartialHistory,
+  historyItems,
+  historySummary,
   label,
   pct,
   range,
-  summary,
   type IconName,
   type State,
 } from '../lib/model'
@@ -48,7 +49,7 @@ function periodStats(s: State, now: string, period: Period) {
     sequence = 0
   const days: Day[] = range(count).map((i) => {
     const date = addDays(start, i)
-    const rows = items(s, date)
+    const rows = historyItems(s, date)
     const day: Day = { date, n: rows.length, done: 0, rate: 0 }
     if (date > now || !rows.length) return day
     for (const row of rows) {
@@ -105,7 +106,7 @@ function calendarMonth(s: State, month: string, now: string) {
     range(7).map((i): CalendarDay => {
       const date = addDays(start, 7 * w + i)
       const inMonth = date >= month && date < end
-      const row = summary(s, date)
+      const row = historySummary(s, date)
       if (inMonth && date <= now) {
         logged += row.done
         due += row.n
@@ -115,6 +116,14 @@ function calendarMonth(s: State, month: string, now: string) {
     }),
   )
   return { weeks, logged, due, perfect }
+}
+
+function PartialHistory() {
+  return (
+    <Txt size={14} color={C.muted} style={css.description}>
+      Partial history · For attempts without an end date, only logged days count.
+    </Txt>
+  )
 }
 
 export function CalendarScreen() {
@@ -268,6 +277,7 @@ export function CalendarScreen() {
               ? 'Choose a date to preview your planned habits.'
               : 'No habits due this month.'}
         </Txt>
+        {hasPartialHistory(s, month, addDays(nextMonth(month), -1)) && <PartialHistory />}
       </Card>
     </>
   )
@@ -472,6 +482,7 @@ export function Insights() {
               ? 'Practice stays in December. Your 2027 stats start January 1.'
               : 'No habits due in this period.'}
         </Txt>
+        {hasPartialHistory(s, start, end) && <PartialHistory />}
       </Card>
       <Card>
         <Txt bold size={19}>

@@ -136,15 +136,35 @@ export const pct = (n: number, total: number) =>
 export const within = (d: string, from: string, to?: string) => d >= from && (!to || d <= to)
 export const scheduled = (h: Habit, d: string) =>
   within(d, h.start, h.end) && h.weekdays.includes(dayOf(d)) && (!h.archived || !!h.logs[d])
-export const activeRun = (r: Run, d: string) =>
-  within(d, r.practice ?? r.startDate, r.end ?? addDays(r.startDate, 74)) &&
-  (!r.archived || (!!r.days[d] && d < (r.end ?? '2199-01-01')))
 export const definition = (r: Run) => defById(r.defId)!
+const lastScheduledDay = (r: Run) => addDays(r.startDate, definition(r).durationDays - 1)
+const inSchedule = (r: Run, d: string) => within(d, r.practice ?? r.startDate, lastScheduledDay(r))
+export const activeRun = (r: Run, d: string) =>
+  !r.archived && inSchedule(r, d) && (!r.end || d <= r.end)
+
+// The closure date belongs to the replacement. A prior log on that day stays in
+// the old attempt's detail, but must never be counted again on the calendar.
+export function inHistory(r: Run, d: string): boolean {
+  if (!r.archived) return activeRun(r, d)
+  if (!inSchedule(r, d)) return false
+  if (r.end) return d < r.end
+  // Legacy archives have no reliable end. Only explicit entries are evidence.
+  return definition(r).tasks.some(({ id }) => {
+    const task = r.days[d]?.[id]
+    return task?.count !== undefined || task?.done !== undefined || task?.rest !== undefined
+  })
+}
+
+export const hasPartialHistory = (s: State, from: string, to: string) =>
+  s.runs.some(
+    (r) =>
+      r.archived && !r.end && (r.practice ?? r.startDate) <= to && lastScheduledDay(r) >= from,
+  )
 export function runStats(r: Run, d: string) {
   const def = definition(r),
     day = dayNumFor(r.startDate, d)
   const done = completedCount(def, r, d),
-    fail = firstFailDay(def, r, d)
+    fail = r.archived && !r.end ? null : firstFailDay(def, r, d)
   return {
     day,
     done,
@@ -173,9 +193,12 @@ export type Item = {
   count: boolean
 }
 const order = ['workout1', 'workout2', 'workout', 'water', 'diet', 'read', 'photo']
-export function items(s: State, d: string): Item[] {
+export const items = (s: State, d: string) => projectItems(s, d, activeRun)
+export const historyItems = (s: State, d: string) => projectItems(s, d, inHistory)
+
+function projectItems(s: State, d: string, eligible: (r: Run, d: string) => boolean): Item[] {
   const rows: Item[] = []
-  for (const r of s.runs.filter((r) => activeRun(r, d))) {
+  for (const r of s.runs.filter((r) => eligible(r, d))) {
     const def = definition(r),
       hard = r.defId === 'hard75'
     for (const t of [...def.tasks].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))) {
@@ -327,8 +350,10 @@ export function logHabit(s: State, d: string, id: string, value: number): State 
     ),
   }
 }
-export function summary(s: State, d: string) {
-  const rows = items(s, d)
+export const summary = (s: State, d: string) => summarize(items(s, d))
+export const historySummary = (s: State, d: string) => summarize(historyItems(s, d))
+
+function summarize(rows: Item[]) {
   const done = rows.filter((x) => x.done).length
   return {
     done,
@@ -348,7 +373,7 @@ export function streak(s: State, d: string, h?: Habit) {
     const date = addDays(d, -i)
     if (date < earliest) break
     if (h && (!scheduled(h, date) || h.kind === 'total')) continue
-    const day = h ? { n: 1, full: (h.logs[date] || 0) >= h.target } : summary(s, date)
+    const day = h ? { n: 1, full: (h.logs[date] || 0) >= h.target } : historySummary(s, date)
     if (!day.n) continue
     if (day.full) result++
     else if (i > 0) break
@@ -356,6 +381,7 @@ export function streak(s: State, d: string, h?: Habit) {
   return result
 }
 export function closeRun(s: State, id: string, now: string, next?: Run): State {
+  if (!s.runs.some((r) => r.id === id && !r.archived)) return s
   const runs = s.runs.map((r) => (r.id === id ? { ...r, archived: true, end: now } : r))
   return { ...s, runs: next ? [next, ...runs] : runs }
 }

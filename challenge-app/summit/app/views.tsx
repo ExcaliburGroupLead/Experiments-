@@ -18,8 +18,9 @@ import {
   label,
   pct,
   fullDate,
-  summary,
-  items,
+  hasPartialHistory,
+  historyItems,
+  historySummary,
   fmt,
   definition,
   runStats,
@@ -28,6 +29,10 @@ import {
   weekDays,
 } from '../lib/model'
 import { addDays, toDateKey, dayNumFor } from '../lib/dates'
+
+function PartialHistory() {
+  return <p className="hint">Partial history · For attempts without an end date, only logged days count.</p>
+}
 
 function CalendarView() {
   const { s, d, now, pick } = useUI()
@@ -61,7 +66,7 @@ function CalendarView() {
           <small key={v}>{v}</small>
         ))}
         {days.map((k) => {
-          const { n, done, rate, full } = summary(s, k),
+          const { n, done, rate, full } = historySummary(s, k),
             inMonth = k >= month && k < next
           const first = s.runs.some((a) => a.startDate === k && !a.archived)
           return (
@@ -99,6 +104,7 @@ function CalendarView() {
         <Flag size={15} color="var(--acid)" /> Challenge start <PenLine size={15} /> Reflection{' '}
         <span>Choose any day to open its checklist.</span>
       </div>
+      {hasPartialHistory(s, month, addDays(next, -1)) && <PartialHistory />}
     </section>
   )
 }
@@ -273,7 +279,7 @@ function Insights() {
     start = year ? '2027-01-01' : addDays(now, 1 - length)
   const series = range(length).map((i) => {
     const date = addDays(start, i)
-    return { date, ...summary(s, date) }
+    return { date, ...historySummary(s, date) }
   })
   const due = series.filter((a) => a.n && a.date <= now)
   const n = due.reduce((v, x) => v + x.n, 0),
@@ -284,7 +290,7 @@ function Insights() {
   for (const row of due) {
     seq = row.full ? seq + 1 : 0
     best = Math.max(seq, best)
-    for (const x of items(s, row.date)) {
+    for (const x of historyItems(s, row.date)) {
       const key = x.run ? x.run.defId + '-' + x.task : 'custom-' + x.key
       const entry = (breakdown[key] ??= {
         n: 0,
@@ -307,7 +313,7 @@ function Insights() {
       </div>
       <div className="stats-grid">
         {[
-          ['Completion', pct(done, n) + '%'],
+          ['Completion', n ? pct(done, n) + '%' : '—'],
           ['Habits done', fmt(done)],
           ['Perfect days', due.filter((x) => x.full).length],
           ['Best streak', best],
@@ -377,6 +383,7 @@ function Insights() {
             Choose a day to see the log.
           </p>
         )}
+        {hasPartialHistory(s, start, series.at(-1)!.date) && <PartialHistory />}
       </section>
       <section className="panel stack">
         <h2>By habit</h2>

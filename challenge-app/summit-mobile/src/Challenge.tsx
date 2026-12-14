@@ -2,11 +2,13 @@ import { useState, type ReactNode } from 'react'
 import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native'
 import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import { defById } from '../lib/challenges'
-import { addDays, mondayOf } from '../lib/dates'
+import { addDays } from '../lib/dates'
+import { applyMove, checkMove, previewMove } from '../lib/core/schedule'
 import { challengeStreak, isTaskSatisfied, tasksSatisfiedCount } from '../lib/logic'
 import {
   closeRun,
   dayComplete,
+  inHistory,
   definition,
   fmt,
   fullDate,
@@ -20,7 +22,6 @@ import {
 import { Bar, Button, C, Card, DayField, Display, Txt, styles, useSummit } from './ui'
 
 const kinds = ['hard75', 'soft75'] as const
-const firstDate = '1900-01-01'
 const lastDate = '2199-12-31'
 const latestStart = addDays(lastDate, -74)
 const hardRules = [
@@ -88,58 +89,35 @@ function Rules({ kind, initial }: { kind: Run['defId']; initial?: boolean }) {
   )
 }
 
-function scheduleError(run: Run | undefined, start: string) {
-  if (start < firstDate || start > latestStart || start !== addDays(start, 0))
-    return 'Choose a valid start date.'
-  if (!run) return ''
-  const end = addDays(start, 74)
-  const rests = new Set<string>()
-  for (const [date, day] of Object.entries(run.days)) {
-    if (date > end)
-      return 'Day 75 would fall before your last check-in. Choose a later start to keep all recorded days.'
-    if (run.defId === 'soft75' && day.workout?.rest) {
-      // Practice and the official attempt each have their own weekly allowance.
-      const week = (date < start ? 'practice' : 'official') + mondayOf(date)
-      if (rests.has(week))
-        return 'That date would put two rest days in the same week. Choose another start date.'
-      rests.add(week)
-    }
-  }
-  return ''
-}
-
 function Schedule({ run, kind }: { run?: Run; kind: Run['defId'] }) {
   const { now, update, pick, toast } = useSummit()
   const [start, setStart] = useState(run?.startDate || now)
-  const error = scheduleError(run, start)
+  const duration = defById(kind)!.durationDays
+  const { error, impact } = previewMove(run, start, duration, fullDate)
   const save = () => {
     if (error || run?.archived || start === run?.startDate) return
-    const next = run ? null : newRun(start, kind, now)
-    if (
-      !update((state) => {
-        if (next) {
-          if (state.runs.some((r) => !r.archived && r.defId === kind)) return state
-          return { ...state, runs: [next, ...state.runs] }
-        }
-        return {
-          ...state,
-          runs: state.runs.map((r) => {
-            if (r.id !== run?.id || r.archived || scheduleError(r, start)) return r
-            const practice = [r.practice || r.startDate, now, start].sort()[0]
-            return { ...r, startDate: start, practice }
-          }),
-        }
-      })
-    )
-      return
+    const saved = update((state) => {
+      if (run) {
+        const next = applyMove(state, run, start, duration, now)
+        if (next === state) Alert.alert('Attempt changed', 'Review the dates and try again.')
+        return next
+      }
+      if (
+        checkMove(undefined, start, duration).error ||
+        state.runs.some((r) => !r.archived && r.defId === kind)
+      )
+        return state
+      return { ...state, runs: [newRun(start, kind, now), ...state.runs] }
+    })
+    if (!saved) return
     pick(now)
     toast(defById(kind)!.name + ' · Day 1 on ' + fullDate(start))
   }
   const confirm = () => {
     if (run && Object.keys(run.days).length) {
       Alert.alert(
-        'Move Day 1 to ' + label(start) + '?',
-        'Check-ins stay on their original dates. Days before the new start count as practice. Days from the new start count toward the challenge.',
+        'Move Day 1 to ' + fullDate(start) + '?',
+        impact || 'Your check-ins stay on their original dates.',
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Move Day 1', onPress: save },
@@ -149,9 +127,11 @@ function Schedule({ run, kind }: { run?: Run; kind: Run['defId'] }) {
   }
   return (
     <>
-      <DayField label="Start date" value={start} max={latestStart} onChange={setStart} />
+      <DayField label="Start date" value={start} max={addDays(lastDate, 1 - duration)} onChange={setStart} />
       <View style={{ gap: 6 }}>
-        <Txt size={15}>Day 75 falls on {fullDate(addDays(start, 74))}.</Txt>
+        <Txt size={15}>
+          Day {duration} falls on {fullDate(addDays(start, duration - 1))}.
+        </Txt>
         {start > now && (
           <Txt size={14} color={C.muted}>
             You can practice now. These check-ins stay separate from your 75 days.
@@ -159,9 +139,14 @@ function Schedule({ run, kind }: { run?: Run; kind: Run['defId'] }) {
         )}
         {start < now && (
           <Txt size={14} color={C.muted}>
-            {addDays(start, 74) < now
+            {addDays(start, duration - 1) < now
               ? 'This attempt would already have ended.'
               : 'Earlier dates count toward this attempt. You can fill in past check-ins.'}
+          </Txt>
+        )}
+        {!!impact && (
+          <Txt color={C.acid} size={14}>
+            {impact}
           </Txt>
         )}
         {!!error && (
@@ -233,7 +218,7 @@ function DayMap({ run, until }: { run: Run; until: string }) {
           {[
             [C.acid, 'Complete'],
             [C.red, 'Missed'],
-            [C.muted, 'Open'],
+            [C.muted, run.archived ? 'Unavailable' : 'Open'],
           ].map(([color, text]) => (
             <View style={css.key} key={text}>
               <View style={{ width: 8, height: 8, backgroundColor: color, borderRadius: 4 }} />
@@ -252,10 +237,12 @@ function DayMap({ run, until }: { run: Run; until: string }) {
                   const date = addDays(start, col),
                     number = row * 7 + col + 1
                   if (number > 75) return <View key={number} style={css.flex} />
+                  const eligible = inHistory(run, date)
                   const complete = dayComplete(run, date),
-                    missed = !complete && date < until
+                    missed = eligible && !complete && date < until
                   const highlighted = run.archived ? selected === date : date === now
-                  const disabled = date > lastDate || (run.archived && date > until && !run.days[date])
+                  const disabled =
+                    date > lastDate || (!eligible && !(run.end === date && run.days[date]))
                   return (
                     <Pressable
                       key={date}
@@ -392,8 +379,10 @@ function Attempt({ run }: { run: Run }) {
           {fullDate(run.startDate)} – {fullDate(addDays(run.startDate, 74))}
         </Txt>
         <Txt size={14} color={C.muted}>
-          {run.archived && run.end
-            ? 'Archived ' + fullDate(run.end)
+          {run.archived
+            ? run.end
+              ? 'Archived ' + fullDate(run.end)
+              : 'Partial history · The end date is unknown. Only logged days count.'
             : stat.practice
               ? 'Practice check-ins stay separate. Day 1 starts on ' + label(run.startDate) + '.'
               : challengeStreak(def, run, until) +

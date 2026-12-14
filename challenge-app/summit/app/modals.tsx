@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react'
 import { Archive, ChevronRight, Download, Flag, RotateCcw } from 'lucide-react'
 import { addDays } from '../lib/dates'
+import { applyMove, checkMove, previewMove } from '../lib/core/schedule'
 import { defById, CATALOG } from '../lib/challenges'
 import { challengeStreak, tasksSatisfiedCount } from '../lib/logic'
 import {
@@ -16,6 +17,7 @@ import {
   runStats,
   closeRun,
   dayComplete,
+  inHistory,
   backup,
 } from '../lib/model'
 import { useUI, Sheet, Bar, moods, feels, type Modal } from './ui'
@@ -67,28 +69,36 @@ function Challenge({ run: r }: { run?: Run }) {
   const [detail, view] = useState('')
   const def = defById(kind)!
   const stat = r ? runStats(r, r.end || now) : null
+  const duration = def.durationDays
+  const { error, impact } = previewMove(r, start, duration, fullDate)
   const edit = (e: FormEvent) => {
     e.preventDefault()
+    if (error || r?.archived || start === r?.startDate) return
     if (
       r &&
-      start !== r.startDate &&
       Object.keys(r.days).length &&
       !confirm(
-        'Moving the start date reclassifies logs before it as practice. All dates stay saved. Continue?',
+        'Move Day 1 to ' + fullDate(start) + '?\n\n' + (impact || 'Check-ins stay on their original dates.'),
       )
     )
       return
-    const next = newRun(start, kind, now)
-    update((v) => ({
-      ...v,
-      runs: r
-        ? v.runs.map((a) =>
-            a.id === r.id
-              ? { ...a, startDate: start, practice: [a.practice || a.startDate, now, start].sort()[0] }
-              : a,
-          )
-        : [next, ...v.runs],
-    }))
+    let saved = false
+    update((v) => {
+      if (r) {
+        const next = applyMove(v, r, start, duration, now)
+        saved = next !== v
+        return next
+      }
+      if (checkMove(undefined, start, duration).error || v.runs.some((a) => !a.archived && a.defId === kind))
+        return v
+      saved = true
+      return { ...v, runs: [newRun(start, kind, now), ...v.runs] }
+    })
+    if (!saved) {
+      open(null)
+      toast('This attempt changed. Reopen it to review the dates.')
+      return
+    }
     pick(now)
     toast('Challenge scheduled for ' + fullDate(start))
   }
@@ -130,15 +140,28 @@ function Challenge({ run: r }: { run?: Run }) {
       )}
       <label>
         Start date
-        <input type="date" required {...dates} value={start} onChange={(e) => set(e.target.value)} />
+        <input
+          type="date"
+          required
+          min={dates.min}
+          max={addDays(dates.max, 1 - duration)}
+          value={start}
+          onChange={(e) => set(e.target.value)}
+        />
       </label>
-      {start && (
+      {start && !error && (
         <p>
-          Day 75 falls on {fullDate(addDays(start, 74))}.{' '}
+          Day {duration} falls on {fullDate(addDays(start, duration - 1))}.{' '}
           {start > now ? 'Check-ins before the start date count as practice only.' : ''}
         </p>
       )}
-      <button className="primary" disabled={!!r && r.startDate === start}>
+      {impact && <p role="status">{impact}</p>}
+      {error && (
+        <p className="problem" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="primary" disabled={!!error || r?.startDate === start}>
         {r ? 'Save start date' : 'Add challenge'}
       </button>
     </form>
@@ -165,7 +188,9 @@ function Challenge({ run: r }: { run?: Run }) {
           <p>
             {fullDate(r.startDate)} – {fullDate(addDays(r.startDate, 74))}
           </p>
-          {stat.practice ? (
+          {r.archived && !r.end ? (
+            <p>Partial history · The end date is unknown. Only logged days count.</p>
+          ) : stat.practice ? (
             <p>
               Practice logs stay separate. The official counter starts at Day 1 on {label(r.startDate)}.
             </p>
@@ -185,15 +210,20 @@ function Challenge({ run: r }: { run?: Run }) {
           <div className="run-days">
             {range(75).map((i) => {
               const k = addDays(r.startDate, i),
-                met = dayComplete(r, k)
+                met = dayComplete(r, k),
+                eligible = inHistory(r, k),
+                missed = eligible && !met && k < (r.end || now),
+                disabled = !eligible && !(r.end === k && r.days[k])
+              const state = met ? 'complete' : missed ? 'missed' : disabled ? 'unavailable' : 'open'
               return (
                 <button
                   key={k}
                   title={fullDate(k)}
-                  aria-label={'Day ' + (i + 1) + ', ' + fullDate(k) + (met ? ', complete' : '')}
+                  aria-label={'Day ' + (i + 1) + ', ' + fullDate(k) + ', ' + state}
+                  disabled={disabled}
                   onClick={() => (r.archived ? view(k) : pick(k))}
                   className={
-                    (met ? 'success' : k < (r.end || now) ? 'missed' : '') +
+                    (met ? 'success' : missed ? 'missed' : '') +
                     (k === now ? ' current' : '')
                   }
                 >

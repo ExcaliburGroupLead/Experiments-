@@ -14,7 +14,7 @@ import {
   Settings,
   CloudOff,
 } from 'lucide-react'
-import { initial, validate, localDay, label, record, summary, items } from '../lib/model'
+import { initial, validate, localDay, label, record, historySummary, items } from '../lib/model'
 import { useSync } from '../lib/useSync'
 import { getPhotos, storePhotos, download } from '../lib/photos'
 import { type Tab, type Modal, type UI, Logo, Add, DateSwitch, Context } from './ui'
@@ -160,7 +160,7 @@ export default function Home() {
         return value
       }
       const next = record(value, d, live, n, rest)
-      if (!x.done && summary(next, d).full) toast('All habits complete. Nice work!')
+      if (!x.done && historySummary(next, d).full) toast('All habits complete. Nice work!')
       return next
     })
   }

@@ -28,7 +28,7 @@ import {
   Target,
   X,
 } from 'lucide-react-native'
-import { localDay, summary, type State } from './lib/model'
+import { localDay, historySummary, type State } from './lib/model'
 import { setUuidProvider } from './lib/uuid'
 import { changeTask } from './lib/device'
 import { device } from './src/store'
@@ -230,7 +230,7 @@ function Dashboard({ start }: { start: State }) {
       }
       update((before) => changeTask(before, d, key, action, rest))
       if (previous === live.current) return false
-      if (!summary(previous, d).full && summary(live.current, d).full) {
+      if (!historySummary(previous, d).full && historySummary(live.current, d).full) {
         toast('All tasks complete for this day')
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
       } else void Haptics.selectionAsync().catch(() => {})

@@ -1,8 +1,14 @@
 # Summit Mobile
 
-[Open the Expo Go preview](https://snack.expo.dev/?name=Summit&platform=mydevice&sdkVersion=58.0.0&theme=dark&preview=true&deviceAppearance=dark&supportedPlatforms=mydevice%2Cios%2Candroid&sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FExcaliburGroupLead%2FExperiments-%2Feaffdcee198a0f3fe244f43c6e22850202915281%2Fchallenge-app%2Fsummit-mobile%2Fpreview%2FApp.js&dependencies=%40react-native-community%2Fdatetimepicker%2Cexpo-asset%2Cexpo-constants%2Cexpo-crypto%2Cexpo-document-picker%2Cexpo-file-system%2Cexpo-font%2Cexpo-haptics%2Cexpo-image-manipulator%2Cexpo-image-picker%2Cexpo-linear-gradient%2Cexpo-notifications%2Cexpo-sharing%2Cexpo-sqlite%2Cexpo-status-bar%2Creact-native-safe-area-context) · [See the phone layouts](#phone-layouts) · [Expo Go setup](https://docs.expo.dev/get-started/start-developing/)
+[Try the challenge pilot in Expo Go](https://snack.expo.dev/?name=Summit+Challenges&platform=mydevice&sdkVersion=58.0.0&theme=dark&preview=true&deviceAppearance=dark&supportedPlatforms=mydevice%2Cios%2Candroid&sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FExcaliburGroupLead%2FExperiments-%2Fe1b44f120b79028d914495a9a8eb6f8e94ac8e65%2Fchallenge-app%2Fsummit-mobile%2Fpreview%2FApp.js&dependencies=%40react-native-community%2Fdatetimepicker%2Cexpo-asset%2Cexpo-constants%2Cexpo-crypto%2Cexpo-document-picker%2Cexpo-file-system%2Cexpo-font%2Cexpo-haptics%2Cexpo-image-manipulator%2Cexpo-image-picker%2Cexpo-linear-gradient%2Cexpo-notifications%2Cexpo-sharing%2Cexpo-sqlite%2Cexpo-status-bar%2Creact-native-safe-area-context) · [See the phone layouts](#phone-layouts) · [Expo Go setup](https://docs.expo.dev/get-started/start-developing/)
 
 Summit is a React Native app for iPhone and Android. The initial 75 Hard attempt runs from January 1 through March 16, 2027. Practice starts December 13, 2026. Your personal goals are yours to choose. No sample completions are saved.
+
+## Custom challenge preview
+
+This preview uses a separate local test database. Open **Goals → Challenges → Build a challenge**. Choose Walk 28, Read 30 or Focus 14, customize a 75-day plan or begin with a blank challenge. Review the schedule and miss rule before selecting **Start challenge**. A custom copy of a 75-day plan is a self-reported routine. The original 75 Hard and 75 Soft programs retain their own rules and actions.
+
+For a quick test, log a 47-minute walk. To credit a goal, create a manual total measured in sessions or minutes whose dates include the walk. An outdoor credit can be offered during the official 75 Hard attempt. On practice days, use the new challenge and personal goal on their own. A 30-minute walk qualifies toward one of three separate days per seven-day block.
 
 ## Try it on your phone
 
@@ -17,10 +23,10 @@ The Snack preview fetches the application, fonts and mountain image from pinned 
 Install [Node.js 24 LTS](https://nodejs.org/) (24.3 or later) and open this directory in a terminal. From the repository root it is `challenge-app/summit-mobile`. From the ZIP, extract the folder first.
 
 ```sh
-npm run preview
+npm run preview -- --challenges
 ```
 
-You can also run `Start-Summit.command` on macOS or `Start-Summit.cmd` on Windows. The launcher installs locked dependencies if needed and starts the Expo development server. For a physical iPhone, sign in to the CLI and Expo Go with the same Expo account. If necessary run `npx expo login` in the project directory. Keep your phone and computer on the same Wi-Fi, leave the terminal open and scan the displayed QR code. An Expo Go warning about remote notifications may appear. Summit only schedules local reminders.
+Omit the flag to run the original tracker without the pilot. You can also run `Start-Summit.command` on macOS or `Start-Summit.cmd` on Windows. The launcher installs locked dependencies if needed and starts the Expo development server. For a physical iPhone, sign in to the CLI and Expo Go with the same Expo account. If necessary run `npx expo login` in the project directory. Keep your phone and computer on the same Wi-Fi, leave the terminal open and scan the displayed QR code. An Expo Go warning about remote notifications may appear. Summit only schedules local reminders.
 
 ## Use Summit
 
@@ -46,6 +52,10 @@ These are 393-point browser layout checks of the app components with native serv
 <img alt="Insights" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Insights.png" width="230" />
 <img alt="Calendar" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Calendar.png" width="230" />
 <img alt="Journal" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Journal.png" width="230" />
+
+## Pilot safeguards
+
+The launch flag sets both `EXPO_PUBLIC_SUMMIT_V4_WRITE=1` and `EXPO_PUBLIC_SUMMIT_SANDBOX=1`. Normal builds leave these off. Only a confirmed start or approved compatible import creates a version 4 record. Use the same preview to reopen these backups. For a recovery rehearsal, export both the pre-upgrade record and a regular backup with images. Test on disposable data before a phone transfer. Automatic HealthKit reading and account sync are not enabled.
 
 ## Development and checks
 

@@ -6,7 +6,7 @@ base = Path(__file__).resolve().parents[1]
 files = ['App.tsx', 'README.md', 'index.ts', 'app.json', 'eas.json', 'package.json', 'package-lock.json',
          'tsconfig.json', '.gitignore', '.prettierrc.json', 'Start-Summit.cmd', 'Start-Summit.command']
 for folder, patterns in {'src': ['*.tsx','*.ts'], 'lib': ['**/*.ts'], 'scripts': ['*.mjs','*.js','archive.py'],
-                        'tests': ['*.test.ts'], 'assets': ['*.ttf','*-license.txt','*.png','peak.jpg','mark.svg']}.items():
+                        'tests': ['*.test.ts','pilot.md'], 'assets': ['*.ttf','*-license.txt','*.png','peak.jpg','mark.svg']}.items():
     for pattern in patterns:
         files.extend(str(p.relative_to(base).as_posix()) for p in (base/folder).glob(pattern))
 output = base/'preview'/'Summit-Mobile.zip'

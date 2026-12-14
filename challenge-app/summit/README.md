@@ -10,6 +10,18 @@ Summit extends the Challenge Tracker in the parent directory with a private, sig
 - Add personal habits with weekday schedules or create cumulative goals. Goals can count manual contributions, linked habits, or official 75 Hard logs. One completed reading task contributes ten pages. A workout contributes one session or 45 minutes. A restarted day uses the highest contribution recorded for that date.
 - Calendar supports corrections and read-only future days. Insights covers 7, 30 or 90 days and the full 2027 calendar. Journal holds reflections and the local photo gallery.
 
+## Custom challenge pilot
+
+The builder stays hidden by default. On an isolated local test database, first complete **Local review** below through the original migration. Then apply the recovery migration and set the local worker binding before starting the development server.
+
+```sh
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_summit_archive.sql
+```
+
+Set `SUMMIT_V4_WRITE=1` in the untracked local `.dev.vars` file. Run `npm run dev`. With sync complete, use **Goals → Challenges → Build challenge**. Start a plan and review it on Today. The v4 record keeps the existing 75 programs intact and adds a separate challenge ledger. The first upgrade creates a private snapshot of the old records. Download it in Settings. Old readers and downgrades are rejected for upgraded accounts. Removing the flag disables new upgrades and keeps existing v4 records usable. Keep the database triggers and compatible reader in place.
+
+This is a deployment-wide binding. Use a dedicated test environment. Never set it on a shared service to opt in only one account. There is no live phone-to-web sync in this pilot.
+
 ## Data and migration
 
 The production app expects a trusted gateway that supplies authenticated user identity and removes client-supplied identity headers. The private deployment uses managed authentication. The development server uses an isolated local identity and database. Do not expose the dev server on a network.

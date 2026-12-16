@@ -74,6 +74,7 @@ export const plannerSchema = z
     if (sessions.some((s) => !byId.has(s.taskId))) issue('A focus session has no matching task.')
     if (sessions.some((s) => s.habitId && rest.has(slot(s))))
       issue('A focused habit already has minutes for that day.')
+    if (timer?.habitId && rest.has(slot(timer))) issue('The running timer overlaps planned rest.')
     if (timer && byId.get(timer.taskId)?.day !== timer.day)
       issue('An active timer must stay on its original task and date.')
   })
@@ -183,6 +184,8 @@ export function setBreak(
   if (isBreak(p, habitId, date) === enabled) return p
   if (!enabled) return { ...p, breaks: p.breaks.filter((b) => slot(b) !== slot(request)) }
   if (date < day.parse(today)) throw Error('Plan a day off for today or a future date.')
+  if (p.timer?.habitId === habitId && p.timer.day === date)
+    throw Error('Finish or discard the linked focus session first.')
   if (p.sessions.some((s) => s.habitId === habitId && s.day === date))
     throw Error('This habit already has recorded focus time.')
   return { ...p, breaks: [...p.breaks, request] }

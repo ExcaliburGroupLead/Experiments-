@@ -49,6 +49,9 @@ export const C = {
 export type Sheet =
   | { type: 'habit'; id?: string; kind?: Habit['kind']; preset?: Partial<Habit> }
   | { type: 'goal'; id: string }
+  | { type: 'planner'; day?: string; goalId?: string }
+  | { type: 'vision' | 'notebook' }
+  | { type: 'break'; id: string }
   | { type: 'builder'; draft?: import('../lib/core/plan').Plan }
   | { type: 'challenge'; id?: string }
   | { type: 'reflection'; date: string }

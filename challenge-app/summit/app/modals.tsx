@@ -23,6 +23,10 @@ import {
 import { useUI, Sheet, Bar, moods, feels, type Modal } from './ui'
 import { downscaleToDataUrl } from '../lib/image'
 import { verifyPhotos, download } from '../lib/photos'
+import { PlannerSheet } from './planner'
+import { VisionSheet } from './vision'
+import { Notebook, RestSettings } from './extras'
+import { plannerCsv } from '../lib/core/planning'
 import { PlanBuilder } from './plan-builder'
 import { challengeCsv, startPlan } from '../lib/core/tracker'
 import { promote } from '../lib/core/archive'
@@ -385,19 +389,21 @@ function Timer({ x }: { x: Item }) {
   )
 }
 function Reflection({ date }: { date?: string }) {
-  const { s, d, now, open, update, toast } = useUI(),
+  const { s, d, now, open, update, toast, pilot } = useUI(),
     k = date || (d > now ? now : d)
   const original = s.journal[k]
   const [text, set] = useState(original?.note || ''),
-    [mood, feel] = useState(original?.mood || 0)
+    [mood, feel] = useState(original?.mood || 0),
+    [rating, setRating] = useState(original?.rating)
   const save = (remove = false) => {
     if (remove && !confirm('Delete this reflection?')) return
-    update((v) => {
+    const saved = update((v) => {
       const journal = { ...v.journal }
       if (remove) delete journal[k]
-      else journal[k] = { note: text.trim(), mood }
-      return { ...v, journal }
+      else journal[k] = { note: text.trim(), mood, ...(rating ? { rating } : {}) }
+      return { ...(!remove && rating && v.version === 3 ? promote(v) : v), journal }
     })
+    if (!saved) return toast('Wait for sync and try saving your entry again.')
     open(null)
     toast(remove ? 'Entry removed' : 'Reflection saved')
   }
@@ -419,6 +425,35 @@ function Reflection({ date }: { date?: string }) {
           ))}
         </div>
       </div>
+      {pilot && (
+        <div className="field" role="group" aria-label="Rate your day">
+          <div className="line">
+            Rate your day
+            {rating ? <em>{rating}/10</em> : <small>Optional</small>}
+          </div>
+          <div className="moods">
+            {Array.from({ length: 10 }, (_, i) => {
+              const value = i + 1
+              const selected = rating === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={value + ' out of 10'}
+                  aria-pressed={selected}
+                  title={selected ? 'Clear the day rating' : value + ' out of 10'}
+                  onClick={() => setRating(selected ? undefined : value)}
+                >
+                  {value}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+      {rating && s.version === 3 ? (
+        <small>Saving a rating upgrades this test record. A recovery copy stays in Settings.</small>
+      ) : null}
       <label>
         Notes
         <textarea
@@ -429,7 +464,11 @@ function Reflection({ date }: { date?: string }) {
           maxLength={3000}
         />
       </label>
-      <button className="primary" disabled={!mood && !text.trim()} onClick={() => save()}>
+      <button
+        className="primary"
+        disabled={(!mood && !text.trim() && !rating) || k > now}
+        onClick={() => save()}
+      >
         Save reflection
       </button>
       {original && (
@@ -620,7 +659,7 @@ function Settings() {
         ]),
       ),
     )
-    rows.push(...challengeCsv(s))
+    rows.push(...challengeCsv(s), ...plannerCsv(s))
     const escape = (x: string) => '"' + (/^[\s]*[=+@-]/.test(x) ? "'" : '') + x.replaceAll('"', '""') + '"'
     download(
       'Summit-logs-' + now + '.csv',
@@ -764,9 +803,10 @@ function Settings() {
           <p>
             This will replace synced records across your devices with{' '}
             {pending.data.runs.length + (pending.data.challenges?.attempts.length ?? 0)} challenges,{' '}
-            {pending.data.habits.length} habits and goals, and {Object.keys(pending.data.journal).length}{' '}
-            journal entries. {Object.keys(pending.photos).length} photos will be imported on this device.
-            Export a backup first.
+            {pending.data.habits.length} habits and goals, {pending.data.planner?.tasks.length ?? 0} tasks,{' '}
+            {pending.data.pages?.length ?? 0} pages, {pending.data.vision?.wishes.length ?? 0} wishes and{' '}
+            {Object.keys(pending.data.journal).length} journal entries. {Object.keys(pending.photos).length}{' '}
+            photos will be imported on this device. Export a backup first.
           </p>
           <button className="danger" disabled={busy || status !== 'saved'} onClick={confirmRestore}>
             Replace and sync
@@ -816,6 +856,14 @@ function BuildChallenge({ m }: { m: Extract<Modal, { type: 'builder' }> }) {
 
 export function Modals({ m }: { m: Modal }) {
   switch (m.type) {
+    case 'planner':
+      return <PlannerSheet day={m.day} goalId={m.goalId} />
+    case 'vision':
+      return <VisionSheet />
+    case 'break':
+      return <RestSettings id={m.id} />
+    case 'notebook':
+      return <Notebook />
     case 'builder':
       return <BuildChallenge m={m} />
     case 'date':

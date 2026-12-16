@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { addDays } from '../dates.ts'
-import { scheduled, type Habit, type State } from '../model.ts'
+import { localDay, scheduled, type Habit, type State } from '../model.ts'
 import { changeBreak } from './planning.ts'
 export function resting(s: State, day: string) {
   const off = new Set(s.planner?.breaks.filter((b) => b.day === day).map((b) => b.habitId))
@@ -44,7 +44,7 @@ export function useRest(
   function change(d: string, on: boolean) {
     fail('')
     try {
-      if (update((v) => changeBreak(v, id, d, on, now))) return true
+      if (update((v) => changeBreak(v, id, d, on, localDay(v.rollover)))) return true
     } catch {}
     fail('Couldn’t save the schedule. Check for changes and try again.')
     return false

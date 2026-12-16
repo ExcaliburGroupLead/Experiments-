@@ -1,0 +1,39 @@
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-width: 0;
+}
+.item span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item small {
+  display: block;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stats strong {
+  font-size: clamp(17px, 4vw, 28px);
+  color: var(--acid);
+  letter-spacing: -0.04em;
+  display: block;
+  margin: 5px 0;
+}
+.stats div {
+  overflow-wrap: anywhere;
+}
+.rule {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  line-height: 1.5;
+}

@@ -207,6 +207,7 @@ test('planned days off exclude only recurring habits and cannot overwrite eviden
   assert.ok(eligibleMinuteHabit(writing, today, p))
   assert.ok(!eligibleMinuteHabit(writing, '2027-01-03', p))
   const rest = setBreak(p, 'writing', today, true, today)
+  assert.throws(() => setBreak(startFocus(p, session, 0, today), 'writing', today, true, today))
   assert.ok(!eligibleMinuteHabit(writing, today, rest))
   assert.deepEqual(setBreak(rest, 'writing', today, false, tomorrow), p)
   assert.throws(() => setBreak(p, 'writing', today, true, tomorrow))

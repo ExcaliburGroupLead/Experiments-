@@ -1,4 +1,6 @@
 'use client'
+import { RestStrip } from './extras'
+import { PlannerCard } from './planner'
 import { PlanPanel } from './plan-panel'
 import { useState } from 'react'
 import {
@@ -411,7 +413,14 @@ function NoteQuick() {
           <Pencil size={17} />
         </button>
       </div>
-      <button onClick={() => open({ type: 'journal' })}>{journal?.note || 'How did today feel?'}</button>
+      <button onClick={() => open({ type: 'journal' })}>
+        {journal?.note ||
+          (journal?.rating
+            ? journal.rating + '/10'
+            : journal?.mood
+              ? 'Mood recorded'
+              : 'How did today feel?')}
+      </button>
     </section>
   )
 }
@@ -453,14 +462,12 @@ export function Today() {
         )}
       </div>
       <Score />
-      {s.challenges ? (
-        <div className="stack">
-          <PlanPanel mode="today" />
-          <Checklist />
-        </div>
-      ) : (
+      <div className="stack">
+        <PlannerCard />
+        <RestStrip />
+        <PlanPanel mode="today" />
         <Checklist />
-      )}
+      </div>
       <aside>
         <Week />
         <GoalsQuick />

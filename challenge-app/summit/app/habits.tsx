@@ -1,4 +1,5 @@
 'use client'
+import { Milestones, RestLink } from './extras'
 import { goalAmount, goalPace } from '../lib/core/activity'
 import { useState, type FormEvent } from 'react'
 import { Archive } from 'lucide-react'
@@ -276,6 +277,7 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
             onChange={(e) => patch({ notes: e.target.value })}
           />
         </label>
+        {h && !goal && <RestLink h={h} />}
         {h && <small>Changes to dates, targets and weekdays apply to the entire habit history.</small>}
         {error && (
           <p className="problem" role="alert">
@@ -338,6 +340,7 @@ export function GoalDetail({ habit: h }: { habit: Habit }) {
               ? fmt(h.target - done) + ' ' + h.unit + ' to go · ' + left + ' days left'
               : 'Goal period ended'}
       </p>
+      <Milestones h={h} />
       {source && <small>Includes logs from {source.title}.</small>}
       {credited > 0 && (
         <small>

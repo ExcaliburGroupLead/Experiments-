@@ -1,3 +1,4 @@
+import { Milestones, RestLink } from './Extras'
 import { goalAmount, goalPace } from '../lib/core/activity'
 import { useState } from 'react'
 import { Alert, Pressable, StyleSheet, View } from 'react-native'
@@ -460,6 +461,7 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
           {error}
         </Txt>
       )}
+      {original && !goal && <RestLink h={original} />}
       <Button title={original ? 'Save changes' : goal ? 'Create goal' : 'Create habit'} onPress={save} />
       {original && (
         <Button title={goal ? 'Archive goal' : 'Archive habit'} variant="danger" onPress={archive} />
@@ -568,6 +570,7 @@ function Progress({ h }: { h: Habit }) {
         )}
         {!!h.notes && <Txt>{h.notes}</Txt>}
       </View>
+      <Milestones h={h} />
       {source && (
         <View style={styles.info}>
           <View style={styles.row}>

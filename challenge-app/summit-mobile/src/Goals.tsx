@@ -1,3 +1,4 @@
+import { VisionCard } from './Vision'
 import { PlanPanel } from './PlanPanel'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -275,6 +276,7 @@ export function Goals() {
           </>
         )}
       </Card>
+      <VisionCard />
       <Card>
         <SectionTitle
           title="Recurring habits"

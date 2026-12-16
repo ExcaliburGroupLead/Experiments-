@@ -1,3 +1,6 @@
+import { YearView } from './YearView'
+import { Rewards } from './Rewards'
+import { Recap } from './Extras'
 import { type ComponentRef, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ChevronLeft, ChevronRight, Flag, PenLine, Check } from 'lucide-react-native'
@@ -452,6 +455,9 @@ export function Insights() {
   const report = useMemo(() => planInsights(s.challenges, start, end, now), [s.challenges, start, end, now])
   return (
     <>
+      <YearView />
+      <Recap />
+      <Rewards />
       <View style={css.segments}>
         {periods.map((p) => (
           <Pressable

@@ -1,3 +1,6 @@
+import { plannerSchema, verifyPlanner, isBreak as plannedRest } from './core/planner.ts'
+import { visionSchema } from './core/vision.ts'
+import { notebookSchema } from './core/notebook.ts'
 import { bookSchema, verifyBook, goalAmount, disconnectOutdoor } from './core/activity.ts'
 import { z } from 'zod'
 import { addDays, dayNumFor, todayKey, toDateKey, mondayOf } from './dates.ts'
@@ -78,12 +81,21 @@ const stateShape = z
   .object({
     version: z.union([z.literal(3), z.literal(4)]),
     challenges: bookSchema.optional(),
+    planner: plannerSchema.optional(),
+    pages: notebookSchema.optional(),
+    vision: visionSchema.optional(),
     profile: z.string().max(60),
     runs: z.array(runShape),
     habits: z.array(habitShape),
     journal: z.record(
       date,
-      z.object({ note: z.string().max(3000), mood: z.number().int().min(0).max(5) }).strict(),
+      z
+        .object({
+          note: z.string().max(3000),
+          mood: z.number().int().min(0).max(5),
+          rating: z.number().int().min(1).max(10).optional(),
+        })
+        .strict(),
     ),
     rollover: z.number().int().min(0).max(6),
     diet: z.string().max(220),
@@ -98,6 +110,15 @@ export type Run = State['runs'][number]
 export type IconName = (typeof icons)[number]
 export function validate(x: unknown): State {
   const data = stateShape.parse(x)
+  if (
+    data.version === 3 &&
+    (data.planner ||
+      data.vision ||
+      data.pages ||
+      Object.values(data.journal).some((j) => j.rating !== undefined))
+  )
+    throw Error('Use the updated tracker to save this record.')
+  if (data.planner) verifyPlanner(data.planner, data.habits)
   verifyBook(data)
   return data
 }
@@ -144,6 +165,7 @@ export const weekDays = (d: string) => range(7).map((i) => addDays(mondayOf(d), 
 export const pct = (n: number, total: number) =>
   !total ? 0 : n >= total ? 100 : Math.min(99, Math.round((n / total) * 100))
 export const within = (d: string, from: string, to?: string) => d >= from && (!to || d <= to)
+export const isBreak = (s: State, d: string, id: string) => plannedRest(s.planner, id, d)
 export const scheduled = (h: Habit, d: string) =>
   within(d, h.start, h.end) && h.weekdays.includes(dayOf(d)) && (!h.archived || !!h.logs[d])
 export const definition = (r: Run) => defById(r.defId)!
@@ -248,7 +270,7 @@ function projectItems(s: State, d: string, eligible: (r: Run, d: string) => bool
       })
     }
   }
-  for (const h of s.habits.filter((h) => h.kind !== 'total' && scheduled(h, d))) {
+  for (const h of s.habits.filter((h) => h.kind !== 'total' && scheduled(h, d) && !isBreak(s, d, h.id))) {
     const value = h.logs[d] ?? 0
     rows.push({
       key: h.id,
@@ -350,7 +372,9 @@ export function logHabit(s: State, d: string, id: string, value: number): State 
   return {
     ...s,
     habits: s.habits.map((h) =>
-      !h.archived && h.id === id && scheduled(h, d) ? { ...h, logs: { ...h.logs, [d]: rounded(value) } } : h,
+      !h.archived && h.id === id && scheduled(h, d) && !isBreak(s, d, id)
+        ? { ...h, logs: { ...h.logs, [d]: rounded(value) } }
+        : h,
     ),
   }
 }
@@ -376,7 +400,7 @@ export function streak(s: State, d: string, h?: Habit) {
   for (let i = 0; i < 5000; i++) {
     const date = addDays(d, -i)
     if (date < earliest) break
-    if (h && (!scheduled(h, date) || h.kind === 'total')) continue
+    if (h && (isBreak(s, date, h.id) || !scheduled(h, date) || h.kind === 'total')) continue
     const day = h ? { n: 1, full: (h.logs[date] || 0) >= h.target } : historySummary(s, date)
     if (!day.n) continue
     if (day.full) result++

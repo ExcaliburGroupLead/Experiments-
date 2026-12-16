@@ -101,7 +101,7 @@
   height: 100%;
 }
 .week:hover,
-.week[aria-pressed="true"] {
+.week[aria-pressed='true'] {
   background: #ffffff3a;
 }
 .month {
@@ -174,7 +174,7 @@
 .title > * {
   max-width: 100%;
 }
-.title[aria-pressed="true"] b,
+.title[aria-pressed='true'] b,
 .title:hover b {
   color: var(--acid);
 }
@@ -186,7 +186,7 @@
   border-radius: 9px;
   border: 1px solid transparent;
 }
-.day[aria-current="date"],
+.day[aria-current='date'],
 .day:enabled:hover {
   border-color: var(--white);
 }
@@ -221,5 +221,42 @@
   }
   .day {
     flex-direction: column;
+  }
+}
+
+.zoom {
+  display: none;
+  color: var(--acid);
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+@container (max-width: 888px) {
+  .zoom {
+    display: inline-flex;
+  }
+  .chart[data-fit='true'] .week {
+    flex: 1 1 0%;
+    min-width: 0;
+    padding-inline: 0.7px;
+    border-radius: 1px;
+  }
+  .chart[data-fit='true'] .week > span:not(.month) {
+    border-radius: 1px;
+  }
+  .chart[data-fit='true'] .week,
+  .chart[data-fit='true'] .axis {
+    grid-auto-rows: clamp(9px, 1.7cqw, 14px);
+    gap: 1.5px;
+  }
+  .chart[data-fit='true'] .month span + span {
+    display: none;
+  }
+  .chart[data-fit='true'] .month {
+    left: 0;
+  }
+  .chart[data-fit='true'] .week:last-child .month {
+    left: auto;
+    right: 0;
   }
 }

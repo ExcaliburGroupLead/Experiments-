@@ -56,11 +56,16 @@ function YearDetail() {
   const grid = useMemo(() => (track ? yearGrid(track, now) : null), [track, now])
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const [width, measure] = useState(0)
+  const [zoom, setZoom] = useState(false)
+  const fit = !zoom && width > 0 && width < 53 * pitch
+  const column = fit ? width / 53 : pitch
+  const rowHeight = fit ? Math.max(10, column) : pitch
   const focus = grid?.weeks.findIndex((w) => w.monday === inspect) ?? -1
   const index = focus < 0 ? 52 : focus
   useEffect(() => {
-    if (width) scroll.current?.scrollTo({ x: Math.max(0, index * pitch - width / 2), animated: false })
-  }, [index, width])
+    if (width)
+      scroll.current?.scrollTo({ x: fit ? 0 : Math.max(0, index * pitch - width / 2), animated: false })
+  }, [index, width, fit])
   if (!grid || !track)
     return <Txt color={C.muted}>Add a habit or start a challenge in Goals to see your year.</Txt>
   const mondayShown = grid.weeks[index].monday
@@ -120,11 +125,18 @@ function YearDetail() {
             {label(grid.start, { month: 'short', day: 'numeric', year: 'numeric' })} – today
           </Txt>
         </View>
+        {width > 0 && width < 53 * pitch && (
+          <Pressable accessibilityRole="button" onPress={() => setZoom(!zoom)} style={css.zoom}>
+            <Txt bold color={C.acid} size={13}>
+              {zoom ? 'Full year' : 'Zoom in'}
+            </Txt>
+          </Pressable>
+        )}
       </View>
       <View style={[styles.row, { gap: 5 }]}>
         <View style={{ paddingTop: 22, width: 16 }}>
           {days.map((d, i) => (
-            <View key={i} style={css.line}>
+            <View key={i} style={[css.line, { height: rowHeight }]}>
               <Txt size={10} maxFontSizeMultiplier={1.2} color={C.muted}>
                 {i % 2 === 0 ? d : ''}
               </Txt>
@@ -145,17 +157,24 @@ function YearDetail() {
               accessibilityLabel={'Inspect ' + weekCaption(w.monday)}
               accessibilityState={{ selected: index === i }}
               onPress={() => setWeek(w.monday)}
-              style={[css.week, i === index && css.selected]}
+              style={[css.week, { width: column }, i === index && css.selected]}
             >
-              <View style={[css.month, i === 52 && css.lastMonth]}>
+              <View pointerEvents="none" style={[css.month, !fit && i >= 51 && css.lastMonth]}>
                 {w.month ? (
                   <Txt maxFontSizeMultiplier={1.25} color={C.muted} size={11}>
-                    {w.month}
+                    {fit ? w.month.slice(0, 1) : w.month}
                   </Txt>
                 ) : null}
               </View>
               {w.days.map((m, j) => (
-                <View key={j} style={[css.dot, { backgroundColor: m ? marks[m].color : 'transparent' }]} />
+                <View
+                  key={j}
+                  style={[
+                    css.dot,
+                    fit && { width: column - 1.4, height: rowHeight - 1.4, margin: 0.7, borderRadius: 1 },
+                    { backgroundColor: m ? marks[m].color : 'transparent' },
+                  ]}
+                />
               ))}
             </Pressable>
           ))}
@@ -306,6 +325,7 @@ const css = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   line: { height: pitch, justifyContent: 'center' },
+  zoom: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   week: { width: pitch, borderRadius: 4 },
   selected: { backgroundColor: '#ffffff40' },
   month: { width: 44, height: 22, justifyContent: 'center' },

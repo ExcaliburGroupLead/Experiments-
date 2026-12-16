@@ -32,6 +32,7 @@ function History() {
   const [inspect, setWeek] = useState('')
   const [more, expand] = useState(false)
   const rail = useRef<HTMLDivElement>(null)
+  const [zoom, setZoom] = useState(false)
   const tracks = useMemo(() => yearTracks(s, now), [s, now])
   const track = tracks.find((t) => t.id === chosen) ?? tracks[0]
   const grid = useMemo(() => (track ? yearGrid(track, now) : null), [track, now])
@@ -40,7 +41,7 @@ function History() {
   useEffect(() => {
     const el = rail.current
     if (el) el.scrollLeft = (el.scrollWidth * (index + 0.5)) / 53 - el.clientWidth / 2
-  }, [index])
+  }, [index, zoom])
   if (!grid || !track)
     return <p className={css.detail}>Add a habit or start a challenge in Goals to see your year.</p>
   const monday = grid.weeks[index].monday
@@ -70,9 +71,12 @@ function History() {
             </small>
           </span>
         </div>
+        <button className={css.zoom} type="button" onClick={() => setZoom(!zoom)}>
+          {zoom ? 'Full year' : 'Zoom in'}
+        </button>
         <p>{grid.trend}</p>
       </div>
-      <div className={css.chart}>
+      <div className={css.chart} data-fit={!zoom}>
         <div className={css.axis}>
           {days.map((d, i) => (
             <span key={d}>{i % 2 === 0 ? d : ''}</span>
@@ -87,7 +91,12 @@ function History() {
               aria-label={'Inspect ' + weekCaption(w.monday)}
               onClick={() => setWeek(w.monday)}
             >
-              {w.month && <span className={css.month}>{w.month}</span>}
+              {w.month && (
+                <span className={css.month}>
+                  <span>{w.month.slice(0, 1)}</span>
+                  <span>{w.month.slice(1)}</span>
+                </span>
+              )}
               {w.days.map((m, j) => (
                 <span
                   key={j}

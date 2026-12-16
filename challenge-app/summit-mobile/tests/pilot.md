@@ -1,10 +1,10 @@
 # Summit challenge pilot
 
-This is an opt-in build for disposable records. The regular tracker has no automatic upgrade. Starting the first parallel challenge saves the old record before writing version 4. The standalone preview opens a separate SQLite database. Use **Settings → Backups & transfer** for recovery. A recovery export contains the old tracker records only. Use the regular backup with photos to transfer images.
+This is an opt-in build for disposable records. The regular tracker has no automatic upgrade. Saving the first planning feature, day rating or parallel challenge saves the old record before writing version 4. The standalone preview opens a separate SQLite database. Use **Settings → Backups & transfer** for recovery. A recovery export contains the old tracker records only. Use the regular backup with photos to transfer images.
 
 ## Test run
 
-Start with `npm run preview -- --challenges` or the pinned Snack in the README. Use test data. For the official dates below, use an isolated simulator clock or a disposable test fixture. Do not change a daily phone's clock.
+Start with `npm run preview -- --planner` or the pinned Snack in the README. Use test data. For the official dates below, use an isolated simulator clock or a disposable test fixture. Do not change a daily phone's clock.
 
 | Check | Result on the review branch |
 | --- | --- |
@@ -18,6 +18,20 @@ Start with `npm run preview -- --challenges` or the pinned Snack in the README. 
 | Compare the 320 and 393 point mobile layout. Verify semantic control names and that the editor fits. | Simulated with React Native Web, fixed test dates and mocked native modules. |
 | Physical iPhone and Android, VoiceOver, TalkBack, largest text, camera, notification delivery, share sheet and offline relaunch | Pending hardware testing. |
 | Device permissions and Apple Health readings | Not included. Only isolated step, time-window and workout matching tests use synthetic input. |
+
+## Daily planning verification
+
+The automated runs used Node 24. The mobile project passed 123 tests and the web project passed 38. Both type checks passed, the web build succeeded and Expo exported both native platforms. The browser simulations use isolated test data.
+
+| Exercise | Coverage |
+| --- | --- |
+| Start with a v3 record, add a task and reopen it. Try a future date, a nested step, an overdue task, a main task and a milestone. | Typed input, main task uniqueness, the original snapshot, goal association and future completion restrictions passed. |
+| Start a focus session, pause, leave, return, finish and explicitly credit a minute habit. Try replay and manual correction. | Exactly one session, a single credit and unchanged strict workouts and numeric goal fields passed. |
+| Plan rest for an unlogged personal day, check the streak and remove the rest. | Browser and model checks passed. Program exemptions, retroactive rests and overwriting evidence were rejected. |
+| Write a rating and nested notes. Search for text in a child. Reload and check the parent. | Generated preview with simulated services and web with a local database passed. The model rejects stale revisions, duplicate IDs, missing parents and invalid scores. |
+| Check the weekly recap, 365-day grid, zoom, navigation, awards and vision snapshots. | Compact layouts, sample-size limits, chronology, date windows, reward deduplication, snapshot changes and wish-to-goal handoff passed. |
+| Set an alert and change its date. Download or share a timed calendar event. | Mock scheduler, denied permissions, cancellation, calendar escaping and a real browser file download passed. Native delivery, share targets and calendar imports require device checks. |
+| Transfer between clients and verify pre-upgrade recovery. | JSON validation, SQLite transactions and local web record writes passed. A physical transfer and cross-device sign-in are pending. |
 
 ## Scope
 

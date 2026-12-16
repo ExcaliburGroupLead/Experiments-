@@ -1,8 +1,17 @@
 # Summit Mobile
 
-[Try the challenge pilot in Expo Go](https://snack.expo.dev/?name=Summit+Challenges&platform=mydevice&sdkVersion=58.0.0&theme=dark&preview=true&deviceAppearance=dark&supportedPlatforms=mydevice%2Cios%2Candroid&sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FExcaliburGroupLead%2FExperiments-%2Fe1b44f120b79028d914495a9a8eb6f8e94ac8e65%2Fchallenge-app%2Fsummit-mobile%2Fpreview%2FApp.js&dependencies=%40react-native-community%2Fdatetimepicker%2Cexpo-asset%2Cexpo-constants%2Cexpo-crypto%2Cexpo-document-picker%2Cexpo-file-system%2Cexpo-font%2Cexpo-haptics%2Cexpo-image-manipulator%2Cexpo-image-picker%2Cexpo-linear-gradient%2Cexpo-notifications%2Cexpo-sharing%2Cexpo-sqlite%2Cexpo-status-bar%2Creact-native-safe-area-context) · [See the phone layouts](#phone-layouts) · [Expo Go setup](https://docs.expo.dev/get-started/start-developing/)
+[Try Summit 2027 in Expo Go](https://snack.expo.dev/?name=Summit+2027&platform=mydevice&sdkVersion=58.0.0&theme=dark&preview=true&deviceAppearance=dark&supportedPlatforms=mydevice%2Cios%2Candroid&sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FExcaliburGroupLead%2FExperiments-%2F5195a4d7446760d7e32add7142a4ab374a104406%2Fchallenge-app%2Fsummit-mobile%2Fpreview%2FApp.js&dependencies=%40react-native-community%2Fdatetimepicker%2Cexpo-asset%2Cexpo-constants%2Cexpo-crypto%2Cexpo-document-picker%2Cexpo-file-system%2Cexpo-font%2Cexpo-haptics%2Cexpo-image-manipulator%2Cexpo-image-picker%2Cexpo-linear-gradient%2Cexpo-notifications%2Cexpo-sharing%2Cexpo-sqlite%2Cexpo-status-bar%2Creact-native-safe-area-context) · [See the phone layouts](#phone-layouts) · [Expo Go setup](https://docs.expo.dev/get-started/start-developing/)
 
 Summit is a React Native app for iPhone and Android. The initial 75 Hard attempt runs from January 1 through March 16, 2027. Practice starts December 13, 2026. Your personal goals are yours to choose. No sample completions are saved.
+
+## Planning your week
+
+- Open **Today → Daily plan**. Try “Read 10 pages tomorrow at 8am” or add details for a main task, a priority, a tag, a linked goal and smaller steps. Move overdue work forward when ready. Planning a future day leaves completion locked until it arrives.
+- Start **Focus** on a task due today. Pick 15 to 90 minutes. Pause or resume as needed, then confirm the elapsed session. You can choose a personal counter measured in minutes. Task completion, numeric goals and the 75 Hard workout checklist remain separate.
+- In **Goals**, make a wish or an answer in **Vision** into a goal. Save a snapshot to compare later. Open a personal goal to add milestone tasks. To plan rest, open a recurring habit and select **Plan a rest day**. A rest day is neutral for this habit’s streak. It never waives a program rule.
+- In **Journal**, rate a day from 1 to 10 or keep a note and mood. **Notebook** has searchable pages and subpages that save as you type. In **Insights**, expand **Habit history** for a full year, zoom and select a week, or tap a day. The weekly recap compares two seven-day windows. The levels panel contains private achievements and monthly records.
+
+On a timed task, open **Reminders** for an optional local phone alert. The lock screen shows generic text. Changing the task time, moving the task, completing it or deleting it cancels the old alert. Turn it on again after moving the task. Sharing a calendar file sends a copy with the task title, wall time and a request for a reminder ten minutes before it starts. Your calendar controls delivery. The copy is independent of later edits.
 
 ## Custom challenge preview
 
@@ -23,10 +32,10 @@ The Snack preview fetches the application, fonts and mountain image from pinned 
 Install [Node.js 24 LTS](https://nodejs.org/) (24.3 or later) and open this directory in a terminal. From the repository root it is `challenge-app/summit-mobile`. From the ZIP, extract the folder first.
 
 ```sh
-npm run preview -- --challenges
+npm run preview -- --planner
 ```
 
-Omit the flag to run the original tracker without the pilot. You can also run `Start-Summit.command` on macOS or `Start-Summit.cmd` on Windows. The launcher installs locked dependencies if needed and starts the Expo development server. For a physical iPhone, sign in to the CLI and Expo Go with the same Expo account. If necessary run `npx expo login` in the project directory. Keep your phone and computer on the same Wi-Fi, leave the terminal open and scan the displayed QR code. An Expo Go warning about remote notifications may appear. Summit only schedules local reminders.
+The earlier `--challenges` alias also works. Omit the flag for the ordinary tracker. The launch scripts start the ordinary tracker by default. You can also run `Start-Summit.command` on macOS or `Start-Summit.cmd` on Windows. The launcher installs locked dependencies if needed and starts the Expo development server. For a physical iPhone, sign in to the CLI and Expo Go with the same Expo account. If necessary run `npx expo login` in the project directory. Keep your phone and computer on the same Wi-Fi, leave the terminal open and scan the displayed QR code. An Expo Go warning about remote notifications may appear. Summit only schedules local reminders.
 
 ## Use Summit
 
@@ -40,22 +49,23 @@ Omit the flag to run the original tracker without the pilot. You can also run `S
 The app uses local SQLite. There is no automatic sync with the website, cloud account or another phone. Preview environments can clear their storage. Expo Go and a later standalone app have different local storage.
 
 - For transfers, export JSON from Summit and open **Settings → Backups & transfer → Choose backup to restore** on the receiving phone. The web app accepts the same Summit JSON. Legacy v1 and v2 backups can also be imported.
-- Review counts before restoring. A restore replaces records, retains existing photos that match the imported attempts and creates one local undo point. Undo removes changes since that restore. Timers and reminders stay device-specific.
-- Photos are excluded from exports by default. A JSON export may contain journal entries and optional photos. Files are readable in plain text. Store them privately. CSV exports are for analysis only.
+- Review counts before restoring. A restore replaces records, retains existing photos that match the imported attempts and creates one local undo point. Undo removes changes since that restore. The planner timer is part of the backup. Workout timers and reminders stay device-specific.
+- Photos are excluded from exports by default. A JSON export may contain journal entries, tasks, notes, vision answers and optional photos. CSV includes task titles, focus minutes and rest days. Files are readable in plain text. Store them privately. CSV exports are for analysis only.
 
 ## Phone layouts
 
-These are 393-point browser layout checks of the app components with native services simulated.
+These 393-point layouts show the generated app in React Native Web with simulated services. The examples use synthetic activity and notes. The preview starts with no sample entries.
 
-<img alt="Today" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Today.png" width="230" />
-<img alt="Goals" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Goals.png" width="230" />
-<img alt="Insights" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Insights.png" width="230" />
-<img alt="Calendar" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Calendar.png" width="230" />
-<img alt="Journal" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/eaffdcee198a0f3fe244f43c6e22850202915281/challenge-app/summit-mobile/preview/Journal.png" width="230" />
+<img alt="Summit Plan" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Plan.png" width="230" />
+<img alt="Summit Focus" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Focus.png" width="230" />
+<img alt="Summit Year" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Year.png" width="230" />
+<img alt="Summit Vision" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Vision.png" width="230" />
+<img alt="Summit Rating" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Rating.png" width="230" />
+<img alt="Summit Rewards" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Rewards.png" width="230" />
 
 ## Pilot safeguards
 
-The launch flag sets both `EXPO_PUBLIC_SUMMIT_V4_WRITE=1` and `EXPO_PUBLIC_SUMMIT_SANDBOX=1`. Normal builds leave these off. Only a confirmed start or approved compatible import creates a version 4 record. Use the same preview to reopen these backups. For a recovery rehearsal, export both the pre-upgrade record and a regular backup with images. Test on disposable data before a phone transfer. Automatic HealthKit reading and account sync are not enabled.
+The launch flag sets both `EXPO_PUBLIC_SUMMIT_V4_WRITE=1` and `EXPO_PUBLIC_SUMMIT_SANDBOX=1`. Normal builds leave these off. Starting a custom challenge, saving a new planning feature, entering a rating or restoring an upgraded backup creates a version 4 record. This preview uses a separate SQLite file from the earlier challenge preview and the ordinary tracker. Use the same preview to reopen these backups. For a recovery rehearsal, export both the pre-upgrade record and a regular backup with images. Test on disposable data before a phone transfer. Automatic HealthKit reading and account sync are not enabled.
 
 ## Development and checks
 

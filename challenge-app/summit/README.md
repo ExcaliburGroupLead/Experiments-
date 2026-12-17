@@ -19,6 +19,15 @@ Summit extends the Challenge Tracker in the parent directory with a private, sig
 
 On a timed task, expand details to download a calendar copy. The exported event includes the task title, local time and a ten-minute reminder request. The receiving calendar controls the reminder. Later edits stay in Summit. The phone app also offers device-local alerts.
 
+### Plan four milestones
+
+1. Open **Goals → Add goal** and choose **Milestones**. Name it “Finish a first draft” and save. Choose **Number** instead if you want to measure pages.
+2. In the task editor, enter “Write a chapter”. Set the first date, choose **Repeat → Weekly** and enter **4**. Check the last date before saving. Daily, weekday and monthly schedules are available too. Each series has 2–365 tasks including the first.
+3. Open **Calendar → Task agenda**. Tap a date to open the plan. Complete a chapter on or after its due date. The goal now shows **1 of 4 · 25%**. Every linked task counts equally, including any you move outside the goal dates. Adding or removing a task changes the total.
+4. Select a later task. Edit that date alone or choose **This and following** to change shared details such as time or priority. Dates, checklists and main tasks stay individual. Bulk removal keeps past work, completed tasks, checked steps and focus history. Alerts and calendar exports are per task.
+
+Use this version on each device before importing a backup that contains series or milestone goals. Older preview builds may reject the new fields. Keep a private backup before switching versions.
+
 ## Custom challenge and planner pilot
 
 The builder and planner writes stay hidden by default. The 365-day view and achievements work with existing history. On an isolated local test database, first complete **Local review** below through the original migration. Then apply the recovery migration and set the local worker binding before starting the development server.

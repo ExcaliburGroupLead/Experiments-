@@ -1,6 +1,6 @@
 # Summit Mobile
 
-[Try Summit 2027 in Expo Go](https://snack.expo.dev/?name=Summit+2027&platform=mydevice&sdkVersion=58.0.0&theme=dark&preview=true&deviceAppearance=dark&supportedPlatforms=mydevice%2Cios%2Candroid&sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FExcaliburGroupLead%2FExperiments-%2F5195a4d7446760d7e32add7142a4ab374a104406%2Fchallenge-app%2Fsummit-mobile%2Fpreview%2FApp.js&dependencies=%40react-native-community%2Fdatetimepicker%2Cexpo-asset%2Cexpo-constants%2Cexpo-crypto%2Cexpo-document-picker%2Cexpo-file-system%2Cexpo-font%2Cexpo-haptics%2Cexpo-image-manipulator%2Cexpo-image-picker%2Cexpo-linear-gradient%2Cexpo-notifications%2Cexpo-sharing%2Cexpo-sqlite%2Cexpo-status-bar%2Creact-native-safe-area-context) · [See the phone layouts](#phone-layouts) · [Expo Go setup](https://docs.expo.dev/get-started/start-developing/)
+[Try Summit 2027 in Expo Go](https://snack.expo.dev/?name=Summit+2027&platform=mydevice&sdkVersion=58.0.0&theme=dark&preview=true&deviceAppearance=dark&supportedPlatforms=mydevice%2Cios%2Candroid&sourceUrl=https%3A%2F%2Fraw.githubusercontent.com%2FExcaliburGroupLead%2FExperiments-%2F761a413ee117955b797a099c3488f8f8cf5e5ec8%2Fchallenge-app%2Fsummit-mobile%2Fpreview%2FApp.js&dependencies=%40react-native-community%2Fdatetimepicker%2Cexpo-asset%2Cexpo-constants%2Cexpo-crypto%2Cexpo-document-picker%2Cexpo-file-system%2Cexpo-font%2Cexpo-haptics%2Cexpo-image-manipulator%2Cexpo-image-picker%2Cexpo-linear-gradient%2Cexpo-notifications%2Cexpo-sharing%2Cexpo-sqlite%2Cexpo-status-bar%2Creact-native-safe-area-context) · [See the phone layouts](#phone-layouts) · [Expo Go setup](https://docs.expo.dev/get-started/start-developing/)
 
 Summit is a React Native app for iPhone and Android. The initial 75 Hard attempt runs from January 1 through March 16, 2027. Practice starts December 13, 2026. Your personal goals are yours to choose. No sample completions are saved.
 
@@ -12,6 +12,15 @@ Summit is a React Native app for iPhone and Android. The initial 75 Hard attempt
 - In **Journal**, rate a day from 1 to 10 or keep a note and mood. **Notebook** has searchable pages and subpages that save as you type. In **Insights**, expand **Habit history** for a full year, zoom and select a week, or tap a day. The weekly recap compares two seven-day windows. The levels panel contains private achievements and monthly records.
 
 On a timed task, open **Reminders** for an optional local phone alert. The lock screen shows generic text. Changing the task time, moving the task, completing it or deleting it cancels the old alert. Turn it on again after moving the task. Sharing a calendar file sends a copy with the task title, wall time and a request for a reminder ten minutes before it starts. Your calendar controls delivery. The copy is independent of later edits.
+
+### Plan four milestones
+
+1. Open **Goals → Add goal** and choose **Milestones**. Name it “Finish a first draft” and save. Choose **Number** instead if you want to measure pages.
+2. In the task editor, enter “Write a chapter”. Set the first date, choose **Repeat → Weekly** and enter **4**. Check the last date before saving. Daily, weekday and monthly schedules are available too. Each series has 2–365 tasks including the first.
+3. Open **Calendar → Task agenda**. Tap a date to open the plan. Complete a chapter on or after its due date. The goal now shows **1 of 4 · 25%**. Every linked task counts equally, including any you move outside the goal dates. Adding or removing a task changes the total.
+4. Select a later task. Edit that date alone or choose **This and following** to change shared details such as time or priority. Dates, checklists and main tasks stay individual. Bulk removal keeps past work, completed tasks, checked steps and focus history. Alerts and calendar exports are per task.
+
+Use this version on each device before importing a backup that contains series or milestone goals. Older preview builds may reject the new fields. Keep a private backup before switching versions.
 
 ## Custom challenge preview
 
@@ -55,6 +64,10 @@ The app uses local SQLite. There is no automatic sync with the website, cloud ac
 ## Phone layouts
 
 These 393-point layouts show the generated app in React Native Web with simulated services. The examples use synthetic activity and notes. The preview starts with no sample entries.
+
+<img alt="Repeating a weekly writing task" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/761a413ee117955b797a099c3488f8f8cf5e5ec8/challenge-app/summit-mobile/preview/Repeats.png" width="230" />
+<img alt="Goal progress after one of four chapters" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/761a413ee117955b797a099c3488f8f8cf5e5ec8/challenge-app/summit-mobile/preview/Milestones.png" width="230" />
+<img alt="January task agenda" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/761a413ee117955b797a099c3488f8f8cf5e5ec8/challenge-app/summit-mobile/preview/Agenda.png" width="230" />
 
 <img alt="Summit Plan" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Plan.png" width="230" />
 <img alt="Summit Focus" src="https://raw.githubusercontent.com/ExcaliburGroupLead/Experiments-/5195a4d7446760d7e32add7142a4ab374a104406/challenge-app/summit-mobile/preview/Focus.png" width="230" />

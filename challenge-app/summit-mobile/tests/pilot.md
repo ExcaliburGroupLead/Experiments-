@@ -21,11 +21,14 @@ Start with `npm run preview -- --planner` or the pinned Snack in the README. Use
 
 ## Daily planning verification
 
-The automated runs used Node 24. The mobile project passed 123 tests and the web project passed 38. Both type checks passed, the web build succeeded and Expo exported both native platforms. The browser simulations use isolated test data.
+The automated runs used Node 24. The mobile project passed 133 tests and the web project passed 39. Both type checks passed, the web build succeeded and Expo exported both native platforms. The browser simulations use isolated test data.
 
 | Exercise | Coverage |
 | --- | --- |
 | Start with a v3 record, add a task and reopen it. Try a future date, a nested step, an overdue task, a main task and a milestone. | Typed input, main task uniqueness, the original snapshot, goal association and future completion restrictions passed. |
+| Make a milestone goal and four weekly tasks starting January 1 at 08:00. Finish the first task and edit the next three. | Browser and simulated mobile tests showed 25% complete. The January 1 record remained intact. Duplicate dates in a series and numeric logs on a milestone goal were rejected by the web API. |
+| Expand the month agenda and open the next task from a marked date. Move it and check the counts. | Both clients opened the correct plan. The agenda groups tasks by current due date and keeps its totals separate from the official challenge. |
+| Check January 31, a leap year, weekday repeats, edits and protected deletions. | Tests passed in Chicago, UTC and Auckland. A 365-day series survived backup and restore. Started work survived bulk removal. |
 | Start a focus session, pause, leave, return, finish and explicitly credit a minute habit. Try replay and manual correction. | Exactly one session, a single credit and unchanged strict workouts and numeric goal fields passed. |
 | Plan rest for an unlogged personal day, check the streak and remove the rest. | Browser and model checks passed. Program exemptions, retroactive rests and overwriting evidence were rejected. |
 | Write a rating and nested notes. Search for text in a child. Reload and check the parent. | Generated preview with simulated services and web with a local database passed. The model rejects stale revisions, duplicate IDs, missing parents and invalid scores. |

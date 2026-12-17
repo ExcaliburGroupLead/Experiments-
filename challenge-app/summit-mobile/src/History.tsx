@@ -1,3 +1,8 @@
+import { Agenda, AgendaMark } from './Agenda'
+import { monthAgenda, taskCount } from '../lib/core/agenda'
+import { YearView } from './YearView'
+import { Rewards } from './Rewards'
+import { Recap } from './Extras'
 import { type ComponentRef, useMemo, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ChevronLeft, ChevronRight, Flag, PenLine, Check } from 'lucide-react-native'
@@ -139,6 +144,7 @@ export function CalendarScreen() {
     () => calendarMonth(s, month, now),
     [s, month, now],
   )
+  const agenda = useMemo(() => monthAgenda(s.planner, month, now), [s.planner, month, now])
   const monthName = label(month, { month: 'long', year: 'numeric' })
   const milestones = weeks.flat().filter((row) => row.inMonth && !!row.marker)
   return (
@@ -180,6 +186,7 @@ export function CalendarScreen() {
           {weeks.map((week) => (
             <View key={week[0].date} style={css.row}>
               {week.map((cell) => {
+                const planned = agenda.rows.get(cell.date)
                 const today = cell.date === now
                 const complete = cell.n > 0 && cell.rate === 100 && cell.date <= now
                 return (
@@ -189,6 +196,7 @@ export function CalendarScreen() {
                     accessibilityLabel={[
                       dayLabel(cell, now),
                       today && 'Today',
+                      planned && taskCount(planned),
                       cell.marker,
                       cell.reflection && 'Reflection',
                     ]
@@ -206,6 +214,7 @@ export function CalendarScreen() {
                     ]}
                   >
                     <View style={css.marks}>
+                      {planned && <AgendaMark />}
                       {cell.marker && <Flag size={10} color={C.acid} fill={C.acid} />}
                       {cell.reflection && <PenLine size={10} color={C.text} />}
                     </View>
@@ -237,6 +246,14 @@ export function CalendarScreen() {
             <Txt size={13} color={C.muted}>
               Note
             </Txt>
+            {agenda.total > 0 && (
+              <>
+                <AgendaMark />
+                <Txt size={13} color={C.muted}>
+                  Tasks
+                </Txt>
+              </>
+            )}
           </View>
           <Pressable
             style={press}
@@ -275,6 +292,7 @@ export function CalendarScreen() {
           </Pressable>
         ))}
       </Card>
+      <Agenda agenda={agenda} key={month} />
       <Card>
         <View style={css.between}>
           <Txt size={18} bold style={css.flex}>
@@ -452,6 +470,9 @@ export function Insights() {
   const report = useMemo(() => planInsights(s.challenges, start, end, now), [s.challenges, start, end, now])
   return (
     <>
+      <YearView />
+      <Recap />
+      <Rewards />
       <View style={css.segments}>
         {periods.map((p) => (
           <Pressable

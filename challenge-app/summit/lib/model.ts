@@ -1,3 +1,6 @@
+import { plannerSchema, verifyPlanner, isBreak as plannedRest } from './core/planner.ts'
+import { visionSchema } from './core/vision.ts'
+import { notebookSchema } from './core/notebook.ts'
 import { bookSchema, verifyBook, goalAmount, disconnectOutdoor } from './core/activity.ts'
 import { z } from 'zod'
 import { addDays, dayNumFor, todayKey, toDateKey, mondayOf } from './dates.ts'
@@ -70,20 +73,43 @@ const habitShape = z
     logs: z.record(date, amount),
     archived: z.boolean(),
     linked: z.string().max(100).optional(),
+    milestoneGoal: z.literal(true).optional(),
     notes: z.string().max(500).optional(),
   })
   .strict()
   .refine((x) => !x.end || x.end >= x.start)
+  // A milestone goal takes its denominator from linked tasks. The fixed target
+  // only satisfies the existing numeric storage layout, never the UI.
+  .refine(
+    (h) =>
+      !h.milestoneGoal ||
+      (h.kind === 'total' &&
+        h.unit === 'milestones' &&
+        h.target === 1 &&
+        h.step === 1 &&
+        h.linked === undefined &&
+        !Object.keys(h.logs).length),
+    'Milestone goals can only receive progress from tasks.',
+  )
 const stateShape = z
   .object({
     version: z.union([z.literal(3), z.literal(4)]),
     challenges: bookSchema.optional(),
+    planner: plannerSchema.optional(),
+    pages: notebookSchema.optional(),
+    vision: visionSchema.optional(),
     profile: z.string().max(60),
     runs: z.array(runShape),
     habits: z.array(habitShape),
     journal: z.record(
       date,
-      z.object({ note: z.string().max(3000), mood: z.number().int().min(0).max(5) }).strict(),
+      z
+        .object({
+          note: z.string().max(3000),
+          mood: z.number().int().min(0).max(5),
+          rating: z.number().int().min(1).max(10).optional(),
+        })
+        .strict(),
     ),
     rollover: z.number().int().min(0).max(6),
     diet: z.string().max(220),
@@ -98,6 +124,16 @@ export type Run = State['runs'][number]
 export type IconName = (typeof icons)[number]
 export function validate(x: unknown): State {
   const data = stateShape.parse(x)
+  if (
+    data.version === 3 &&
+    (data.planner ||
+      data.vision ||
+      data.pages ||
+      data.habits.some((h) => h.milestoneGoal) ||
+      Object.values(data.journal).some((j) => j.rating !== undefined))
+  )
+    throw Error('Use the updated tracker to save this record.')
+  if (data.planner) verifyPlanner(data.planner, data.habits)
   verifyBook(data)
   return data
 }
@@ -144,6 +180,7 @@ export const weekDays = (d: string) => range(7).map((i) => addDays(mondayOf(d), 
 export const pct = (n: number, total: number) =>
   !total ? 0 : n >= total ? 100 : Math.min(99, Math.round((n / total) * 100))
 export const within = (d: string, from: string, to?: string) => d >= from && (!to || d <= to)
+export const isBreak = (s: State, d: string, id: string) => plannedRest(s.planner, id, d)
 export const scheduled = (h: Habit, d: string) =>
   within(d, h.start, h.end) && h.weekdays.includes(dayOf(d)) && (!h.archived || !!h.logs[d])
 export const definition = (r: Run) => defById(r.defId)!
@@ -248,7 +285,7 @@ function projectItems(s: State, d: string, eligible: (r: Run, d: string) => bool
       })
     }
   }
-  for (const h of s.habits.filter((h) => h.kind !== 'total' && scheduled(h, d))) {
+  for (const h of s.habits.filter((h) => h.kind !== 'total' && scheduled(h, d) && !isBreak(s, d, h.id))) {
     const value = h.logs[d] ?? 0
     rows.push({
       key: h.id,
@@ -291,6 +328,8 @@ export function sources(s: State) {
   ]
 }
 export function total(h: Habit, s: State, until = '2199-12-31') {
+  if (h.milestoneGoal)
+    return s.planner?.tasks.filter((t) => t.goalId === h.id && t.done && t.day <= until).length ?? 0
   const src = s.habits.find((a) => a.id === h.linked && a.kind !== 'total')
   const include = (d: string) => within(d, h.start, h.end) && d <= until
   let sum = [h, ...(src ? [src] : [])].reduce(
@@ -346,11 +385,19 @@ export function record(s: State, d: string, item: Item, value: number, rest = fa
   }
 }
 export function logHabit(s: State, d: string, id: string, value: number): State {
-  if (!Number.isFinite(value) || value < 0 || value > 1e12) return s
+  if (
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 1e12 ||
+    s.habits.some((h) => h.id === id && h.milestoneGoal)
+  )
+    return s
   return {
     ...s,
     habits: s.habits.map((h) =>
-      !h.archived && h.id === id && scheduled(h, d) ? { ...h, logs: { ...h.logs, [d]: rounded(value) } } : h,
+      !h.archived && h.id === id && scheduled(h, d) && !isBreak(s, d, id)
+        ? { ...h, logs: { ...h.logs, [d]: rounded(value) } }
+        : h,
     ),
   }
 }
@@ -376,7 +423,7 @@ export function streak(s: State, d: string, h?: Habit) {
   for (let i = 0; i < 5000; i++) {
     const date = addDays(d, -i)
     if (date < earliest) break
-    if (h && (!scheduled(h, date) || h.kind === 'total')) continue
+    if (h && (isBreak(s, date, h.id) || !scheduled(h, date) || h.kind === 'total')) continue
     const day = h ? { n: 1, full: (h.logs[date] || 0) >= h.target } : historySummary(s, date)
     if (!day.n) continue
     if (day.full) result++

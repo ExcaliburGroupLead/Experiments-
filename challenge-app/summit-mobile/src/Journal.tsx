@@ -16,6 +16,8 @@ import * as ImagePicker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { File } from 'expo-file-system'
 import { fullDate, items, label, localDay, record, historySummary, type State } from '../lib/model'
+import { promote } from '../lib/core/archive'
+import { NotesCard } from './Extras'
 import { useSummit, Button, Card, Field, Txt, C } from './ui'
 
 const moods = [Frown, Annoyed, Meh, Smile, Laugh]
@@ -24,15 +26,18 @@ const photoTask = (s: State, id: string) =>
   items(s, id.slice(-10)).find((t) => t.task === 'photo' && t.run?.id === id.slice(0, -11))
 
 export function Journal() {
-  const { s, now, pick, show, photos } = useSummit()
+  const { s, now, pick, show, photos, pilot } = useSummit()
   const [gallery, switchTab] = useState(false)
   const [search, setSearch] = useState('')
   const [count, limit] = useState(12)
   const query = search.trim().toLowerCase()
   const dates = Object.keys(s.journal).sort().reverse()
   const results = dates.filter((date) => {
-    const { note, mood } = s.journal[date]
-    return [fullDate(date), date, note, feeling[mood - 1]].join(' ').toLowerCase().includes(query)
+    const { note, mood, rating } = s.journal[date]
+    return [fullDate(date), date, note, feeling[mood - 1], pilot && rating ? rating + '/10' : '']
+      .join(' ')
+      .toLowerCase()
+      .includes(query)
   })
   const ids = Object.keys(photos)
     .filter((id) => s.runs.some((r) => r.id === id.slice(0, -11)))
@@ -109,6 +114,7 @@ export function Journal() {
         </>
       ) : (
         <>
+          <NotesCard />
           {!s.journal[now] && !query && (
             <Card>
               <View style={css.row}>
@@ -127,7 +133,7 @@ export function Journal() {
           {dates.length > 0 && (
             <Field
               label="Search journal"
-              placeholder="Note, date or mood"
+              placeholder={pilot ? 'Note, date, mood or rating' : 'Note, date or mood'}
               value={search}
               onChangeText={(text) => {
                 setSearch(text)
@@ -148,7 +154,11 @@ export function Journal() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => show({ type: 'reflection', date })}
-                  accessibilityLabel={'Open reflection for ' + fullDate(date)}
+                  accessibilityLabel={
+                    'Open reflection for ' +
+                    fullDate(date) +
+                    (pilot && entry.rating ? ', rated ' + entry.rating + ' out of 10' : '')
+                  }
                   style={{ gap: 10 }}
                 >
                   <View style={css.row}>
@@ -161,6 +171,11 @@ export function Journal() {
                         </Txt>
                       )}
                     </View>
+                    {pilot && entry.rating !== undefined && (
+                      <Txt bold color={C.acid} size={15}>
+                        {entry.rating}/10
+                      </Txt>
+                    )}
                     <PenLine size={17} color={C.muted} />
                   </View>
                   {!!entry.note && (
@@ -198,17 +213,18 @@ export function Reflection({ date }: { date: string }) {
 }
 
 function ReflectionEditor({ date }: { date: string }) {
-  const { s, update, show, toast, now } = useSummit()
+  const { s, update, show, toast, now, pilot } = useSummit()
   const original = s.journal[date]
   const [mood, setMood] = useState(original?.mood ?? 0)
+  const [rating, setRating] = useState(original?.rating)
   const [note, setNote] = useState(original?.note ?? '')
   const save = (remove = false) => {
     if (
       !update((state) => {
         const journal = { ...state.journal }
         if (remove) delete journal[date]
-        else journal[date] = { note: note.trim(), mood }
-        return { ...state, journal }
+        else journal[date] = { note: note.trim(), mood, ...(rating ? { rating } : {}) }
+        return { ...(!remove && rating && state.version === 3 ? promote(state) : state), journal }
       })
     )
       return
@@ -247,6 +263,48 @@ function ReflectionEditor({ date }: { date: string }) {
           )
         })}
       </View>
+      {pilot && (
+        <>
+          <View style={css.row}>
+            <Txt bold style={css.grow}>
+              Rate your day
+            </Txt>
+            <Txt size={14} color={rating ? C.acid : C.muted}>
+              {rating ? rating + '/10' : 'Optional'}
+            </Txt>
+          </View>
+          <View style={{ gap: 6 }}>
+            {[1, 6].map((start) => (
+              <View key={start} style={css.row}>
+                {Array.from({ length: 5 }, (_, i) => {
+                  const value = start + i
+                  const selected = rating === value
+                  return (
+                    <Pressable
+                      key={value}
+                      onPress={() => setRating(selected ? undefined : value)}
+                      accessibilityRole="button"
+                      accessibilityLabel={value + ' out of 10'}
+                      accessibilityHint={selected ? 'Clear the day rating' : 'Rate your day'}
+                      accessibilityState={{ selected }}
+                      style={[css.mood, css.rating, selected && css.selected]}
+                    >
+                      <Txt bold color={selected ? C.acid : C.muted}>
+                        {value}
+                      </Txt>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+      {rating && s.version === 3 ? (
+        <Txt size={14} color={C.muted}>
+          Saving a rating upgrades this preview record and keeps a recovery copy.
+        </Txt>
+      ) : null}
       <Field
         label="Notes"
         multiline
@@ -259,7 +317,7 @@ function ReflectionEditor({ date }: { date: string }) {
       />
       <Button
         title="Save reflection"
-        disabled={(!mood && !note.trim()) || date > now}
+        disabled={(!mood && !note.trim() && !rating) || date > now}
         onPress={() => save()}
       />
       {!!original && (
@@ -579,6 +637,7 @@ const css = StyleSheet.create({
     borderColor: C.line,
   },
   selected: { backgroundColor: '#bafb4214', borderColor: C.acid },
+  rating: { minHeight: 44 },
   preview: { width: '100%', aspectRatio: 3 / 4, maxHeight: 360, borderRadius: 16, backgroundColor: C.bg },
   photoEmpty: {
     gap: 12,

@@ -51,6 +51,10 @@ import { CalendarScreen, Insights } from './src/History'
 import { Journal, Photo, Reflection } from './src/Journal'
 import { Today, Entry, Workout } from './src/Today'
 import { Settings } from './src/Settings'
+import { PlannerSheet } from './src/Planner'
+import { useTaskReminders } from './src/TaskReminder'
+import { VisionSheet } from './src/Vision'
+import { Notebook, RestSettings } from './src/Extras'
 import { PlanBuilder } from './src/PlanBuilder'
 import { startPlan } from './lib/core/tracker'
 import { Challenge } from './src/Challenge'
@@ -64,6 +68,10 @@ const tabs = {
   Journal: BookOpen,
 }
 const titles = {
+  planner: 'Daily plan',
+  vision: 'Vision',
+  break: 'Planned rest',
+  notebook: 'Notebook',
   habit: 'New habit or goal',
   goal: 'Goal progress',
   challenge: 'Challenge',
@@ -91,6 +99,14 @@ function ChooseDate() {
 function Content({ sheet: x, top }: { sheet: Sheet; top: () => void }) {
   const { now, s, pilot, show, update, toast, pick } = useSummit()
   switch (x.type) {
+    case 'planner':
+      return pilot ? <PlannerSheet day={x.day} goalId={x.goalId} top={top} /> : null
+    case 'vision':
+      return pilot ? <VisionSheet /> : null
+    case 'break':
+      return pilot ? <RestSettings id={x.id} /> : null
+    case 'notebook':
+      return pilot ? <Notebook top={top} /> : null
     case 'builder':
       if (!pilot) return null
       return (
@@ -149,6 +165,7 @@ function Dashboard({ start }: { start: State }) {
   const insets = useSafeAreaInsets()
   const [s, setState] = useState(start),
     live = useRef(start)
+  useTaskReminders(s.planner?.tasks)
   const [now, setNow] = useState(() => localDay(start.rollover)),
     [selected, select] = useState<string | null>(null)
   const day = selected || now

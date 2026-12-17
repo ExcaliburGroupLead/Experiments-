@@ -54,6 +54,9 @@ export const feels = ['Rough', 'Low', 'Okay', 'Good', 'Great']
 export type Tab = 'Today' | 'Calendar' | 'Goals' | 'Insights' | 'Journal'
 export type Modal =
   | { type: 'habit'; habit?: Habit; kind?: Habit['kind']; suggest?: Partial<Habit> }
+  | { type: 'planner'; day?: string; goalId?: string }
+  | { type: 'vision' | 'notebook' }
+  | { type: 'break'; id: string }
   | { type: 'builder'; draft?: import('../lib/core/plan').Plan }
   | { type: 'challenge'; run?: Run }
   | { type: 'settings' }

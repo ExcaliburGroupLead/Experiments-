@@ -58,9 +58,9 @@ writeFileSync('preview/App.js', output)
 const deps = [...new Set([...imports, 'expo-asset', 'expo-constants'])]
   .filter((i) => !['react', 'react-native', 'expo'].includes(i))
   .sort()
-const ref = process.argv[2] || 'codex/summit-challenges'
+const ref = process.argv[2] || 'codex/summit-daily-planner'
 const params = new URLSearchParams({
-  name: 'Summit Challenges',
+  name: 'Summit 2027',
   platform: 'mydevice',
   sdkVersion: '58.0.0',
   theme: 'dark',

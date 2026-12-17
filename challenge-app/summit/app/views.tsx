@@ -1,4 +1,7 @@
 'use client'
+import { Agenda } from './agenda'
+import { monthAgenda, taskCount } from '../lib/core/agenda'
+import calendarCss from './agenda.module.css'
 import { YearView } from './year-view'
 import { Rewards } from './rewards'
 import { VisionCard } from './vision'
@@ -52,6 +55,7 @@ function CalendarView() {
   const next = addDays(month, 32).slice(0, 7) + '-01'
   const days = range(Math.ceil((dayNumFor(start, next) - 1) / 7) * 7).map((i) => addDays(start, i))
   const plans = plansInRange(s.challenges, month, addDays(next, -1))
+  const agenda = useMemo(() => monthAgenda(s.planner, month, now), [s.planner, month, now])
   return (
     <section className="panel stack calendar">
       <div className="line">
@@ -75,20 +79,35 @@ function CalendarView() {
         {days.map((k) => {
           const { n, done, rate, full } = historySummary(s, k),
             inMonth = k >= month && k < next
+          const planned = agenda.rows.get(k)
           const starts = plans.filter((a) => a.start === k).map((a) => a.plan.title + ' starts')
           const first = !!starts.length || s.runs.some((a) => a.startDate === k && !a.archived)
           return (
             <button
               key={k}
-              className={(!inMonth ? 'muted ' : '') + (full ? 'full ' : '') + (k === now ? 'current' : '')}
+              className={
+                calendarCss.cell +
+                ' ' +
+                (!inMonth ? 'muted ' : '') +
+                (full ? 'full ' : '') +
+                (k === now ? 'current' : '')
+              }
               onClick={() => pick(k)}
-              title={starts.join(' · ') || undefined}
-              aria-label={[fullDate(k), n ? done + ' of ' + n : '', ...starts].filter(Boolean).join(', ')}
+              title={[...starts, planned && taskCount(planned)].filter(Boolean).join(' · ') || undefined}
+              aria-label={[
+                fullDate(k),
+                n ? done + ' of ' + n + ' habits' : '',
+                ...starts,
+                planned && taskCount(planned),
+              ]
+                .filter(Boolean)
+                .join(', ')}
             >
               <div className="line">
                 <b>{Number(k.slice(-2))}</b>
                 {first ? <Flag size={15} color="var(--acid)" /> : s.journal[k] ? <PenLine size={14} /> : null}
               </div>
+              {planned && <span className={calendarCss.mark} aria-hidden />}
               {n > 0 && k <= now ? (
                 <div>
                   <small>
@@ -105,6 +124,11 @@ function CalendarView() {
       </div>
       <div className="flex small">
         <Flag size={15} color="var(--acid)" /> Challenge start <PenLine size={15} /> Reflection{' '}
+        {agenda.total > 0 && (
+          <>
+            <span className={calendarCss.mark} aria-hidden /> Tasks
+          </>
+        )}
         <span>Choose any day to open its checklist.</span>
       </div>
       {!!plans.length && (
@@ -113,6 +137,7 @@ function CalendarView() {
         </p>
       )}
       {hasPartialHistory(s, month, addDays(next, -1)) && <PartialHistory />}
+      <Agenda agenda={agenda} key={month} />
     </section>
   )
 }

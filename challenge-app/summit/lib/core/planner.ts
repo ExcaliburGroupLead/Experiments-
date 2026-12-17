@@ -5,10 +5,12 @@ const id = z
   .string()
   .regex(/^[\w-]{1,100}$/)
   .refine((k) => !Object.prototype.hasOwnProperty.call(Object.prototype, k))
-const day = z
+export const plannerDay = z
   .string()
   .regex(/^\d{4}-\d\d-\d\d$/)
   .refine((d) => d >= '1900-01-01' && d <= '2199-12-31' && addDays(d, 0) === d, 'Choose a valid date.')
+const day = plannerDay
+export const cadenceSchema = z.enum(['daily', 'weekdays', 'weekly', 'monthly'])
 const stamp = z.number().int().safe().nonnegative()
 const title = z.string().trim().min(1, 'Enter a title.').max(120, 'Use at most 120 characters.')
 const unique = (values: string[]) => new Set(values).size === values.length
@@ -31,6 +33,8 @@ export const taskSchema = z
       .max(20, 'A task can have up to 20 steps.')
       .refine((xs) => unique(xs.map((x) => x.id)), 'Duplicate step.'),
     goalId: id.optional(),
+    // Original date gives the series a stable order after a single task moves.
+    series: z.object({ id, cadence: cadenceSchema, date: day }).strict().optional(),
   })
   .strict()
 const sessionSchema = z
@@ -65,6 +69,16 @@ export const plannerSchema = z
     const issue = (message: string) => ctx.addIssue({ code: 'custom', message })
     const byId = new Map(tasks.map((t) => [t.id, t]))
     if (byId.size !== tasks.length) issue('Duplicate task.')
+    const groups = new Map<string, { cadence: string; dates: Set<string> }>()
+    for (const { series } of tasks) {
+      if (!series) continue
+      const group = groups.get(series.id) ?? { cadence: series.cadence, dates: new Set<string>() }
+      if (group.cadence !== series.cadence || group.dates.has(series.date))
+        issue('Invalid or repeated date in a task series.')
+      group.dates.add(series.date)
+      if (group.dates.size > 365) issue('A task series supports up to 365 occurrences.')
+      groups.set(series.id, group)
+    }
     if (!unique(tasks.filter((t) => t.main).map((t) => t.day)))
       issue('Only one main task is allowed per day.')
     if (!unique([...sessions.map((s) => s.id), ...(timer ? [timer.id] : [])]))

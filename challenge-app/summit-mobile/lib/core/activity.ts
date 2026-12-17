@@ -53,6 +53,7 @@ export const goalPace = (remaining: number, daysLeft: number, unit: string) => {
 }
 export const accepts = (h: Habit, d: string, unit: string) =>
   h.kind === 'total' &&
+  !h.milestoneGoal &&
   !h.linked &&
   d >= h.start &&
   (!h.end || d <= h.end) &&

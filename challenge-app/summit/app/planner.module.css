@@ -154,6 +154,41 @@
   min-width: 0;
   flex: 1 1 154px;
 }
+.repeat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.repeat .pair label {
+  flex-basis: 135px;
+}
+.repeat small {
+  display: block;
+  padding: 10px 12px;
+  background: var(--faint);
+  border-radius: 10px;
+}
+.repeat small svg {
+  color: var(--acid);
+  vertical-align: -2px;
+  margin-right: 6px;
+}
+.repeat .presets button {
+  min-height: 44px;
+  padding: 5px 8px;
+}
+.repeat .presets button:last-child {
+  flex: 1.5;
+}
+.deleteOptions {
+  display: flex;
+  justify-content: center;
+  gap: 2px 18px;
+  flex-wrap: wrap;
+}
+.deleteOptions .remove {
+  min-height: 44px;
+}
 .step {
   gap: 3px;
 }

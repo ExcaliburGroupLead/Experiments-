@@ -73,10 +73,24 @@ const habitShape = z
     logs: z.record(date, amount),
     archived: z.boolean(),
     linked: z.string().max(100).optional(),
+    milestoneGoal: z.literal(true).optional(),
     notes: z.string().max(500).optional(),
   })
   .strict()
   .refine((x) => !x.end || x.end >= x.start)
+  // A milestone goal takes its denominator from linked tasks. The fixed target
+  // only satisfies the existing numeric storage layout, never the UI.
+  .refine(
+    (h) =>
+      !h.milestoneGoal ||
+      (h.kind === 'total' &&
+        h.unit === 'milestones' &&
+        h.target === 1 &&
+        h.step === 1 &&
+        h.linked === undefined &&
+        !Object.keys(h.logs).length),
+    'Milestone goals can only receive progress from tasks.',
+  )
 const stateShape = z
   .object({
     version: z.union([z.literal(3), z.literal(4)]),
@@ -115,6 +129,7 @@ export function validate(x: unknown): State {
     (data.planner ||
       data.vision ||
       data.pages ||
+      data.habits.some((h) => h.milestoneGoal) ||
       Object.values(data.journal).some((j) => j.rating !== undefined))
   )
     throw Error('Use the updated tracker to save this record.')
@@ -313,6 +328,8 @@ export function sources(s: State) {
   ]
 }
 export function total(h: Habit, s: State, until = '2199-12-31') {
+  if (h.milestoneGoal)
+    return s.planner?.tasks.filter((t) => t.goalId === h.id && t.done && t.day <= until).length ?? 0
   const src = s.habits.find((a) => a.id === h.linked && a.kind !== 'total')
   const include = (d: string) => within(d, h.start, h.end) && d <= until
   let sum = [h, ...(src ? [src] : [])].reduce(
@@ -368,7 +385,13 @@ export function record(s: State, d: string, item: Item, value: number, rest = fa
   }
 }
 export function logHabit(s: State, d: string, id: string, value: number): State {
-  if (!Number.isFinite(value) || value < 0 || value > 1e12) return s
+  if (
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 1e12 ||
+    s.habits.some((h) => h.id === id && h.milestoneGoal)
+  )
+    return s
   return {
     ...s,
     habits: s.habits.map((h) =>

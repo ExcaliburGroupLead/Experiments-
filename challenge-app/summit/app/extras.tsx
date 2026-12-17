@@ -1,8 +1,8 @@
 'use client'
 import { useState } from 'react'
-import { ChevronRight, NotebookPen } from 'lucide-react'
-import { Sheet, useUI } from './ui'
-import { type Habit, fullDate, label } from '../lib/model'
+import { ChevronRight, Circle, CircleCheckBig, NotebookPen, Plus } from 'lucide-react'
+import { Bar, Sheet, useUI } from './ui'
+import { type Habit, fullDate, label, pct } from '../lib/model'
 import { pageName, type Page } from '../lib/core/notebook'
 import { useNotebook } from '../lib/core/useNotebook'
 import { resting, useRest, restLabel } from '../lib/core/useRest'
@@ -174,6 +174,97 @@ export function Milestones({ h }: { h: Habit }) {
         Add milestone
       </button>
     </div>
+  )
+}
+
+export function MilestoneGoal({ id }: { id: string }) {
+  const { s, now, open, pilot } = useUI()
+  const [limit, setLimit] = useState(5)
+  const goal = s.habits.find((h) => h.id === id && h.milestoneGoal && !h.archived)
+  if (!pilot || !goal)
+    return (
+      <Sheet title="Goal unavailable">
+        <p>Reopen Goals to check your latest plan.</p>
+      </Sheet>
+    )
+  const { done, count, next } = milestones(s, id)
+  const rate = pct(done, count)
+  const tasks = (s.planner?.tasks ?? [])
+    .filter((t) => t.goalId === id)
+    .sort(
+      (a, b) =>
+        Number(a.done) - Number(b.done) || (a.done ? b.day.localeCompare(a.day) : a.day.localeCompare(b.day)),
+    )
+  return (
+    <Sheet title={goal.title}>
+      <div className="line">
+        <h3>
+          {count ? done + ' / ' + count + ' ' + (count === 1 ? 'milestone' : 'milestones') : 'Milestones'}
+        </h3>
+        <em>{rate}%</em>
+      </div>
+      <Bar rate={rate} />
+      <small>
+        {fullDate(goal.start)}
+        {goal.end ? ' – ' + fullDate(goal.end) : ''}
+      </small>
+      {goal.notes && <p>{goal.notes}</p>}
+      <p>
+        {!count
+          ? 'Add your first task in Daily plan to get started.'
+          : done === count
+            ? 'All milestones complete.'
+            : 'Check off tasks in Daily plan to update this goal.'}{' '}
+        All linked tasks count, even outside these dates.
+      </p>
+      <button
+        type="button"
+        className="primary"
+        onClick={() => open({ type: 'planner', goalId: id, day: now < goal.start ? goal.start : now })}
+      >
+        <Plus size={18} />
+        Add milestone
+      </button>
+      {count > 0 && (
+        <div className="inset">
+          {tasks.slice(0, limit).map((t) => {
+            const overdue = !t.done && t.day < now
+            return (
+              <button
+                type="button"
+                key={t.id}
+                className="row-link"
+                onClick={() => open({ type: 'planner', day: t.day })}
+              >
+                {t.done ? (
+                  <CircleCheckBig size={19} color="var(--acid)" />
+                ) : (
+                  <Circle size={19} color="var(--mid)" />
+                )}
+                <div>
+                  <b>{t.title}</b>
+                  <small>
+                    {t.done ? 'Done · ' : t.id === next?.id ? <span className="accent">Next · </span> : null}
+                    {overdue && 'Overdue · '}
+                    {t.day === now ? 'Today' : fullDate(t.day)}
+                    {t.time ? ' · ' + t.time : ''}
+                  </small>
+                </div>
+                <ChevronRight size={18} color="var(--mid)" />
+              </button>
+            )
+          })}
+          {count > limit && (
+            <button type="button" className="link" onClick={() => setLimit((n) => n + 10)}>
+              Show more milestones
+            </button>
+          )}
+        </div>
+      )}
+      <button type="button" className="secondary" onClick={() => open({ type: 'habit', habit: goal })}>
+        Edit goal
+      </button>
+    </Sheet>
   )
 }
 export function RestLink({ h }: { h: Habit }) {

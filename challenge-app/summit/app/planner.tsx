@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   ArrowUp,
@@ -13,6 +13,7 @@ import {
   ListChecks,
   Pencil,
   Plus,
+  Repeat2,
   SlidersHorizontal,
   Timer,
   Trash2,
@@ -30,6 +31,15 @@ import {
   type Planner,
 } from '../lib/core/planner'
 import { savePlanner } from '../lib/core/planning'
+import {
+  cadenceLabels,
+  createSeries,
+  editSeries,
+  removableCount,
+  removeSeries,
+  repeatDates,
+  type Cadence,
+} from '../lib/core/series'
 import { taskCalendar } from '../lib/core/calendar'
 import { download } from '../lib/photos'
 import { addDays } from '../lib/dates'
@@ -60,6 +70,10 @@ function byId(p: Planner, task: DayTask) {
   if (!found || JSON.stringify(found) !== JSON.stringify(task))
     throw Error('This task changed elsewhere. Reopen it to edit the latest copy.')
   return found
+}
+
+function seriesSnapshot(p: Planner | undefined, id: string) {
+  return JSON.stringify(p?.tasks.filter((t) => t.series?.id === id))
 }
 
 export function PlannerCard() {
@@ -120,29 +134,59 @@ function TaskEditor({
 }) {
   const { s, now } = useUI()
   const [task, edit] = useState(draft.task)
-  const [confirm, ask] = useState(false)
+  const [confirm, ask] = useState<'single' | 'series' | null>(null)
+  const [cadence, repeat] = useState<Cadence | ''>('')
+  const [count, setCount] = useState('4')
+  const [following, setFollowing] = useState(false)
   const { original } = draft
+  const [openedSeries] = useState(() => original?.series && seriesSnapshot(s.planner, original.series.id))
+  const keep = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (confirm) keep.current?.focus()
+  }, [confirm])
+  function requireCurrentSeries(p: Planner) {
+    if (!original?.series || openedSeries !== seriesSnapshot(p, original.series.id)) {
+      throw Error('This series changed. Reopen the task to review the latest version.')
+    }
+  }
+  const schedule = useMemo(() => {
+    if (!cadence) return
+    if (!task.day || task.day < now) return { error: 'Choose a start date today or later.' }
+    try {
+      const dates = repeatDates(task.day, cadence, Number(count))
+      return { dates }
+    } catch (e) {
+      return { error: plannerError(e) }
+    }
+  }, [task.day, cadence, count, now])
   const goals = s.habits.filter((h) => h.kind === 'total' && (!h.archived || h.id === task.goalId))
+  const linked = goals.find((h) => h.id === task.goalId)
   const main = s.planner?.tasks.find((t) => t.day === task.day && t.main && task.id !== t.id)
   const locked = s.planner?.timer?.taskId === task.id
   const hasHistory = s.planner?.sessions.some((x) => x.taskId === task.id)
+  const futureSeries =
+    original?.series && !original.done && original.day >= now && original.series.date >= now
+  const removable = futureSeries && s.planner ? removableCount(s.planner, original.id, now) : 0
+  const protectedTask = locked || hasHistory || original?.done || original?.subtasks.some((x) => x.done)
+  const hasFollowing = removable > (protectedTask ? 0 : 1)
+  const shared = hasFollowing && task.day >= now && following
   const patch = (changes: Partial<DayTask>) => edit((t) => ({ ...t, ...changes }))
   const steps = task.subtasks
   function submit(e: FormEvent) {
     e.preventDefault()
+    if (schedule?.error || confirm) return
     if (
       write((p) => {
         if (original) byId(p, original)
-        return putTask(
-          p,
-          {
-            ...task,
-            title: task.title.trim(),
-            tag: task.tag.trim(),
-            subtasks: steps.map((x) => ({ ...x, title: x.title.trim() })),
-          },
-          now,
-        )
+        if (shared) requireCurrentSeries(p)
+        const clean = {
+          ...task,
+          title: task.title.trim(),
+          tag: task.tag.trim(),
+          subtasks: steps.map((x) => ({ ...x, title: x.title.trim() })),
+        }
+        if (cadence) return createSeries(p, clean, now, cadence, Number(count), uid)
+        return shared ? editSeries(p, clean, now) : putTask(p, clean, now)
       })
     )
       saved(task.day)
@@ -171,7 +215,10 @@ function TaskEditor({
             required
             disabled={locked}
             value={task.day}
-            onChange={(e) => patch({ day: e.target.value })}
+            onChange={(e) => {
+              if (e.target.value < now) setFollowing(false)
+              patch({ day: e.target.value })
+            }}
           />
         </label>
         <label>
@@ -183,6 +230,57 @@ function TaskEditor({
           />
         </label>
       </div>
+      {!original && (
+        <div className={styles.repeat}>
+          <div className={styles.pair}>
+            <label>
+              Repeat
+              <select
+                aria-label="Repeat"
+                value={cadence}
+                onChange={(e) => repeat(e.target.value as Cadence | '')}
+              >
+                <option value="">Doesn’t repeat</option>
+                {Object.entries(cadenceLabels).map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {cadence && (
+              <label>
+                Occurrences
+                <input
+                  required
+                  type="number"
+                  inputMode="numeric"
+                  min={2}
+                  max={365}
+                  step={1}
+                  value={count}
+                  onChange={(e) => setCount(e.target.value)}
+                  aria-invalid={!!schedule?.error}
+                />
+              </label>
+            )}
+          </div>
+          {schedule && (
+            <small role="status">
+              {schedule.dates ? (
+                <>
+                  <Repeat2 size={15} />
+                  <em>{schedule.dates.length} tasks</em> including this one, ending{' '}
+                  {fullDate(schedule.dates.at(-1)!)}.
+                  {task.main && ' Later dates keep any existing main task.'}
+                </>
+              ) : (
+                <span className="problem">{schedule.error}</span>
+              )}
+            </small>
+          )}
+        </div>
+      )}
       <div className={styles.pair}>
         <label>
           Priority
@@ -213,7 +311,11 @@ function TaskEditor({
       {goals.length > 0 && (
         <label>
           Goal milestone
-          <select value={task.goalId ?? ''} onChange={(e) => patch({ goalId: e.target.value || undefined })}>
+          <select
+            aria-label="Goal milestone"
+            value={task.goalId ?? ''}
+            onChange={(e) => patch({ goalId: e.target.value || undefined })}
+          >
             <option value="">No linked goal</option>
             {goals.map((h) => (
               <option key={h.id} value={h.id}>
@@ -221,7 +323,15 @@ function TaskEditor({
               </option>
             ))}
           </select>
-          {task.goalId && <span>Checking off a milestone leaves the goal’s numeric total unchanged.</span>}
+          {linked && (
+            <span>
+              {linked.milestoneGoal
+                ? cadence
+                  ? 'Each occurrence counts as a separate milestone.'
+                  : 'Checking off this task completes one milestone.'
+                : 'Checking off a milestone leaves the goal’s numeric total unchanged.'}
+            </span>
+          )}
         </label>
       )}
       <div className={styles.steps}>
@@ -273,36 +383,102 @@ function TaskEditor({
           </button>
         )}
       </div>
-      <button className="primary">{original ? 'Save changes' : 'Add task'}</button>
-      {original &&
-        (locked || hasHistory ? (
+      {original?.series && (
+        <div className={styles.repeat}>
           <small>
-            {locked
-              ? 'Finish or discard the running timer before moving or deleting this task.'
-              : 'This task keeps its logged focus history and cannot be deleted.'}
+            <Repeat2 size={15} />
+            <em>{cadenceLabels[original.series.cadence]}</em> ·{' '}
+            {original.series.date !== task.day && 'Originally '}
+            {fullDate(original.series.date)}
           </small>
-        ) : confirm ? (
-          <div className={styles.stack}>
-            <p>Delete this task and its subtasks?</p>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => {
-                if (write((p) => removeTask(p, byId(p, original).id))) cancel()
-              }}
-            >
-              Delete permanently
-            </button>
-            <button type="button" className="secondary" onClick={() => ask(false)}>
-              Keep task
-            </button>
-          </div>
-        ) : (
-          <button type="button" className={styles.remove} onClick={() => ask(true)}>
-            <Trash2 size={16} />
-            Delete task
-          </button>
-        ))}
+          {hasFollowing && task.day >= now && (
+            <>
+              <div className={styles.presets} role="group" aria-label="Apply changes to">
+                <button type="button" aria-pressed={!shared} onClick={() => setFollowing(false)}>
+                  This task
+                </button>
+                <button type="button" aria-pressed={shared} onClick={() => setFollowing(true)}>
+                  This and following
+                </button>
+              </div>
+              {shared && (
+                <small>
+                  Changes to the name, time, priority, tag and goal also apply to later tasks you haven’t
+                  started. Dates, subtasks and main task choices stay individual.
+                </small>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      <button className="primary" disabled={!!schedule?.error || !!confirm}>
+        {original
+          ? 'Save changes'
+          : schedule?.dates
+            ? 'Create ' + schedule.dates.length + ' tasks'
+            : 'Add task'}
+      </button>
+      {original && (
+        <>
+          {(locked || hasHistory) && (
+            <small>
+              {locked
+                ? 'Finish or discard the running timer before moving or deleting this task.'
+                : 'This task keeps its logged focus history and cannot be deleted.'}
+            </small>
+          )}
+          {confirm ? (
+            <div className={styles.stack}>
+              <p>
+                {confirm === 'series'
+                  ? 'Delete ' +
+                    removable +
+                    ' unstarted ' +
+                    (removable === 1 ? 'task' : 'tasks') +
+                    ' from this occurrence onward? Earlier tasks and any progress will stay in your history.'
+                  : 'Delete this task and its subtasks?'}
+              </p>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => {
+                  if (
+                    write((p) => {
+                      const id = byId(p, original).id
+                      if (confirm === 'single') return removeTask(p, id)
+                      requireCurrentSeries(p)
+                      if (removable !== removableCount(p, id, now))
+                        throw Error('The series changed. Review the remaining tasks and try again.')
+                      return removeSeries(p, id, now)
+                    })
+                  )
+                    cancel()
+                }}
+              >
+                Delete permanently
+              </button>
+              <button ref={keep} type="button" className="secondary" onClick={() => ask(null)}>
+                {confirm === 'series' ? 'Keep tasks' : 'Keep task'}
+              </button>
+            </div>
+          ) : (
+            <div className={styles.deleteOptions}>
+              {!locked && !hasHistory && (
+                <button type="button" className={styles.remove} onClick={() => ask('single')}>
+                  <Trash2 size={16} />
+                  {original.series ? 'Delete this task' : 'Delete task'}
+                </button>
+              )}
+              {hasFollowing && (
+                <button type="button" className={styles.remove} onClick={() => ask('series')}>
+                  <Trash2 size={16} />
+                  Delete {removable} unstarted {removable === 1 ? 'task' : 'tasks'}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
     </form>
   )
 }
@@ -334,6 +510,7 @@ function TaskRow({
   const detail = [
     showDay ? label(t.day) : '',
     t.time ? timeLabel(t.time) : '',
+    t.series ? cadenceLabels[t.series.cadence] : '',
     t.priority === 'normal' ? '' : t.priority === 'high' ? 'High priority' : 'Low priority',
     t.tag ? '#' + t.tag.replace(/^#/, '') : '',
     minutes ? minutes + ' min focused' : '',
@@ -442,6 +619,39 @@ function TaskRow({
   )
 }
 
+// Only render a page at a time. A single daily series may add 365 dates
+// to Upcoming and again to the milestones list for the selected goal.
+function TaskGroup({
+  title,
+  list,
+  p,
+  actions,
+}: {
+  title: string
+  list: DayTask[]
+  p: Planner
+  actions: Actions
+}) {
+  const [limit, setLimit] = useState(12)
+  return (
+    <details>
+      <summary>
+        {title} · {list.length}
+      </summary>
+      {ordered(list)
+        .slice(0, limit)
+        .map((t) => (
+          <TaskRow key={t.id} t={t} p={p} actions={actions} showDay />
+        ))}
+      {list.length > limit && (
+        <button className={styles.back} type="button" onClick={() => setLimit((n) => n + 24)}>
+          Show {Math.min(24, list.length - limit)} more
+        </button>
+      )}
+    </details>
+  )
+}
+
 export function PlannerSheet({ goalId, day: openedDay }: { goalId?: string; day?: string }) {
   const { s, now, d, pilot, status, update } = useUI()
   const p = s.planner ?? emptyPlanner()
@@ -516,8 +726,6 @@ export function PlannerSheet({ goalId, day: openedDay }: { goalId?: string; day?
     },
     move,
   }
-  const rows = (list: DayTask[], showDay = false) =>
-    list.map((t) => <TaskRow key={t.id} p={p} t={t} actions={actions} showDay={showDay} />)
   function makeTask(): DayTask {
     return {
       id: uid(),
@@ -639,29 +847,16 @@ export function PlannerSheet({ goalId, day: openedDay }: { goalId?: string; day?
             <div className={styles.tasks}>
               <h3>{fullDate(day)}</h3>
               {tasks.length ? (
-                rows(tasks)
+                tasks.map((t) => <TaskRow key={t.id} p={p} t={t} actions={actions} />)
               ) : (
-                <p>Type a task and time, or use Add details for a main task, priority or subtasks.</p>
+                <p>Type a task and time, or use Add details for repeat schedules, priorities and subtasks.</p>
               )}
             </div>
             {goal && ms.length > 0 && (
-              <details>
-                <summary>Other milestones · {ms.length}</summary>
-                {rows(ordered(ms), true)}
-              </details>
+              <TaskGroup title="Other milestones" list={ms} p={p} actions={actions} />
             )}
-            {overdue.length > 0 && (
-              <details>
-                <summary>Overdue · {overdue.length}</summary>
-                {rows(ordered(overdue), true)}
-              </details>
-            )}
-            {upcoming.length > 0 && (
-              <details>
-                <summary>Upcoming · {upcoming.length}</summary>
-                {rows(ordered(upcoming), true)}
-              </details>
-            )}
+            {overdue.length > 0 && <TaskGroup title="Overdue" list={overdue} p={p} actions={actions} />}
+            {upcoming.length > 0 && <TaskGroup title="Upcoming" list={upcoming} p={p} actions={actions} />}
             {amount > 0 && (
               <details>
                 <summary>Focus log · {amount} min</summary>

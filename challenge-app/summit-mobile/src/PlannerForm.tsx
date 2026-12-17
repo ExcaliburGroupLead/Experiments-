@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, Keyboard, Pressable, View } from 'react-native'
 import { ArrowUp, Check, ChevronDown, Plus, Star, X } from 'lucide-react-native'
-import { uid } from '../lib/model'
+import { fullDate, uid } from '../lib/model'
 import { putTask, removeTask, type DayTask } from '../lib/core/planner'
+import {
+  cadenceLabels,
+  createSeries,
+  editSeries,
+  removableCount,
+  removeSeries,
+  type Cadence,
+} from '../lib/core/series'
+import { RepeatFields, schedule } from './Repeat'
 import { Button, C, Card, DayField, Field, Txt, styles, useSummit } from './ui'
 import { Choice, S, Tick, Tool, usePlanner } from './PlannerUI'
 
@@ -21,9 +30,20 @@ export function PlannerForm({
   const [newStep, step] = useState('')
   const [goalsOpen, toggle] = useState(false)
   const [error, fail] = useState('')
+  const [cadence, choose] = useState<Cadence>()
+  const [count, change] = useState('4')
+  const [following, extend] = useState(false)
+  const preview = useMemo(() => schedule(task.day, now, cadence, count), [task.day, now, cadence, count])
   const active = plan.timer?.taskId === task.id
   const existing = plan.tasks.some((t) => t.id === task.id)
   const history = plan.sessions.some((t) => t.taskId === task.id)
+  const changeable = !!draft.series && !draft.done && draft.day >= now && draft.series.date >= now
+  const removable = changeable ? removableCount(plan, draft.id, now) : 0
+  const protectedTask = history || active || draft.subtasks.some((step) => step.done)
+  const later = removable > (protectedTask ? 0 : 1)
+  const canExtend = later && task.day >= now
+  const batch = following && canExtend
+  const removalLabel = removable + ' unstarted task' + (removable === 1 ? '' : 's')
   const previous = plan.tasks.find((t) => t.day === task.day && t.main && t.id !== task.id)
   const goals = s.habits.filter((h) => h.kind === 'total' && (!h.archived || h.id === task.goalId))
   const linked = goals.find((h) => h.id === task.goalId)
@@ -53,6 +73,7 @@ export function PlannerForm({
     if (task.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(task.time))
       return fail('Use a 24-hour time such as 15:00, or leave it blank.')
     if (steps.some((x) => !x.title.trim())) return fail('Name or remove each step.')
+    if (cadence && steps.some((x) => x.done)) return fail('Uncheck each step before starting a series.')
     if (task.day > now && (task.done || steps.some((x) => x.done)))
       return fail('Uncheck completed items before moving them to a future date.')
     const clean = {
@@ -63,13 +84,55 @@ export function PlannerForm({
     }
     if (newStep.trim() && steps.length < 20)
       clean.subtasks.push({ id: uid(), title: newStep.trim(), done: false })
-    if (commit((p) => putTask(p, clean, now))) {
+    if (preview.error) return
+    if (
+      commit((p) => {
+        if (!existing && cadence) return createSeries(p, clean, now, cadence, Number(count), uid)
+        return batch ? editSeries(p, clean, now) : putTask(p, clean, now)
+      })
+    ) {
       saved(task.day)
-      toast(existing ? 'Task updated' : 'Task added')
+      toast(
+        cadence
+          ? Number(count) + ' tasks added'
+          : batch
+            ? 'Series updated'
+            : existing
+              ? 'Task updated'
+              : 'Task added',
+      )
     }
   }
+  function removeFollowing() {
+    Alert.alert(
+      'Remove ' + removalLabel + '?',
+      (protectedTask
+        ? 'This task stays. Later unstarted tasks will be removed.'
+        : 'This task and later unstarted tasks will be removed.') +
+        ' Completed tasks, checked steps and focus history stay in your plan.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            if (
+              commit((p) => {
+                if (removableCount(p, draft.id, now) !== removable)
+                  throw Error('This series changed. Reopen the task to confirm the count.')
+                return removeSeries(p, draft.id, now)
+              })
+            ) {
+              close()
+              toast(removable + ' task' + (removable === 1 ? '' : 's') + ' removed')
+            }
+          },
+        },
+      ],
+    )
+  }
   function remove() {
-    Alert.alert('Delete this task?', task.title + ' and all its steps will be removed.', [
+    Alert.alert('Delete this task?', draft.title + ' and all its steps will be removed.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -97,7 +160,14 @@ export function PlannerForm({
       {active ? (
         <Txt color={C.muted}>Finish or discard the focus session before changing the date.</Txt>
       ) : (
-        <DayField label="Due date" value={task.day} onChange={(day) => patch({ day })} />
+        <DayField
+          label="Due date"
+          value={task.day}
+          onChange={(day) => {
+            if (day < now) extend(false)
+            patch({ day })
+          }}
+        />
       )}
       <View style={[styles.row, { alignItems: 'flex-start' }]}>
         <View style={S.flex}>
@@ -121,6 +191,34 @@ export function PlannerForm({
           />
         </View>
       </View>
+      {!existing && (
+        <RepeatFields cadence={cadence} choose={choose} count={count} change={change} preview={preview} />
+      )}
+      {draft.series && (
+        <View style={S.stack}>
+          <Txt size={14} bold color={C.acid}>
+            {cadenceLabels[draft.series.cadence]} series
+            {draft.series.date !== task.day ? ' · Originally ' + fullDate(draft.series.date) : ''}
+          </Txt>
+          {canExtend ? (
+            <>
+              <View style={S.wrap}>
+                <Choice text="This task" selected={!batch} onPress={() => extend(false)} />
+                <Choice text="This and following" selected={batch} onPress={() => extend(true)} />
+              </View>
+              <Txt size={13} color={C.muted}>
+                {batch
+                  ? 'Name, time, priority, tag and goal changes carry over to later unstarted tasks. Dates, steps and main choices stay separate.'
+                  : 'Changes apply to this task only.'}
+              </Txt>
+            </>
+          ) : (
+            <Txt size={13} color={C.muted}>
+              Changes apply to this task only.
+            </Txt>
+          )}
+        </View>
+      )}
       <View style={S.stack}>
         <Txt bold size={14}>
           Priority
@@ -151,6 +249,11 @@ export function PlannerForm({
         <Star size={20} color={task.main ? C.acid : C.muted} />
         <View style={[S.flex, S.tight]}>
           <Txt bold>Main task for this day</Txt>
+          {cadence && task.main && (
+            <Txt size={13} color={C.muted}>
+              Repeats on later days that have no main task.
+            </Txt>
+          )}
           {!!previous && (
             <Txt size={13} color={C.muted}>
               {task.main ? 'Replaces ' : 'Current pick · '}
@@ -203,7 +306,11 @@ export function PlannerForm({
           )}
           {linked && (
             <Txt color={C.muted} size={13}>
-              Completing this step leaves the goal’s numeric total unchanged.
+              {linked.milestoneGoal
+                ? cadence
+                  ? 'Each task counts as a separate milestone.'
+                  : 'Complete this task to advance the goal.'
+                : 'Completing this step leaves the goal’s numeric total unchanged.'}
             </Txt>
           )}
         </View>
@@ -215,6 +322,11 @@ export function PlannerForm({
             {steps.length} / 20
           </Txt>
         </View>
+        {!!cadence && steps.length > 0 && (
+          <Txt size={13} color={C.muted}>
+            Each task starts with unchecked steps.
+          </Txt>
+        )}
         {steps.map((x, i) => (
           <View key={x.id} style={[S.tight, i > 0 && S.divider]}>
             <Field
@@ -225,7 +337,7 @@ export function PlannerForm({
             />
             <View style={[styles.row, S.edge]}>
               <Tick
-                disabled={task.day > now}
+                disabled={(task.day > now || !!cadence) && !x.done}
                 checked={x.done}
                 text={'Complete step ' + (i + 1)}
                 onPress={() => updateStep(i, { done: !x.done })}
@@ -267,7 +379,19 @@ export function PlannerForm({
           {error}
         </Txt>
       )}
-      <Button title={existing ? 'Save task' : 'Create task'} onPress={save} />
+      <Button
+        title={
+          cadence && !preview.error
+            ? 'Create ' + Number(count) + ' tasks'
+            : batch
+              ? 'Save changes to series'
+              : existing
+                ? 'Save task'
+                : 'Create task'
+        }
+        disabled={!!preview.error}
+        onPress={save}
+      />
       <Button title="Cancel" variant="secondary" onPress={close} />
       {existing &&
         (active || history ? (
@@ -277,8 +401,13 @@ export function PlannerForm({
               : 'This task is kept with its focus history.'}
           </Txt>
         ) : (
-          <Button title="Delete task" variant="danger" onPress={remove} />
+          <Button
+            title={draft.series ? 'Delete this task only' : 'Delete task'}
+            variant="danger"
+            onPress={remove}
+          />
         ))}
+      {later && <Button title={'Remove ' + removalLabel} variant="danger" onPress={removeFollowing} />}
     </>
   )
 }

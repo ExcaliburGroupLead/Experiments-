@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { Pressable, View, Alert } from 'react-native'
-import { ChevronRight, NotebookPen } from 'lucide-react-native'
-import { useSummit, styles, Txt, Card, C, Field, DayField, Button } from './ui'
-import { type Habit, fullDate, label } from '../lib/model'
+import { Check, ChevronRight, NotebookPen } from 'lucide-react-native'
+import { Art, Bar, useSummit, styles, Txt, Card, C, Field, DayField, Button } from './ui'
+import { type Habit, fullDate, label, pct } from '../lib/model'
 import { pageName, type Page } from '../lib/core/notebook'
 import { useNotebook } from '../lib/core/useNotebook'
 import { resting, useRest, restLabel } from '../lib/core/useRest'
@@ -151,6 +151,88 @@ export function Notebook({ top }: { top: () => void }) {
         ))}
     </>
   )
+}
+export function MilestoneProgress({ h }: { h: Habit }) {
+  const { s, now, show } = useSummit()
+  const [limit, setLimit] = useState(5)
+  const { count, done, next } = milestones(s, h.id)
+  const rate = pct(done, count)
+  const rows = (s.planner?.tasks ?? [])
+    .filter((t) => t.goalId === h.id)
+    .sort(
+      (a, b) =>
+        Number(a.done) - Number(b.done) || (a.done ? b.day.localeCompare(a.day) : a.day.localeCompare(b.day)),
+    )
+  return (
+    <>
+      <View style={styles.row}>
+        <Art icon={h.icon} />
+        <Txt size={21} bold style={{ flex: 1 }}>
+          {h.title}
+        </Txt>
+        <Txt size={23} bold color={C.acid}>
+          {rate}%
+        </Txt>
+      </View>
+      <Bar rate={rate} />
+      <View style={{ gap: 6 }}>
+        <Txt bold size={19}>
+          {count ? fmtCount(done, count) : 'Add your first milestone'}
+        </Txt>
+        <Txt color={C.muted} size={14}>
+          {fullDate(h.start)}
+          {h.end ? ' – ' + fullDate(h.end) : ''}
+        </Txt>
+        {!!h.notes && <Txt>{h.notes}</Txt>}
+      </View>
+      <Button
+        title="Add milestone"
+        onPress={() => show({ type: 'planner', goalId: h.id, day: now < h.start ? h.start : now })}
+      />
+      {count > 0 ? (
+        <Card>
+          <Txt bold>{next ? 'Next up' : 'All milestones complete'}</Txt>
+          {rows.slice(0, limit).map((t) => {
+            const state = t.done ? 'Done' : t.day < now ? 'Overdue' : t.day === now ? 'Today' : 'Planned'
+            const accent = t.done || t.id === next?.id ? C.acid : C.muted
+            return (
+              <Pressable
+                key={t.id}
+                accessibilityRole="button"
+                accessibilityLabel={t.title + ', ' + state + ', ' + fullDate(t.day)}
+                accessibilityHint="View this day in your daily plan"
+                onPress={() => show({ type: 'planner', day: t.day })}
+                style={({ pressed }) => [styles.row, { minHeight: 48, opacity: pressed ? 0.7 : 1 }]}
+              >
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Txt bold={t.id === next?.id} color={t.done ? C.muted : C.text}>
+                    {t.title}
+                  </Txt>
+                  <Txt size={13} color={t.day < now && !t.done ? C.red : accent}>
+                    {state} · {fullDate(t.day)}
+                    {t.time ? ' · ' + t.time : ''}
+                  </Txt>
+                </View>
+                {t.done && <Check color={C.acid} size={17} />}
+                <ChevronRight color={C.muted} size={18} />
+              </Pressable>
+            )
+          })}
+          {limit < count && (
+            <Button title="Show more milestones" variant="link" onPress={() => setLimit((n) => n + 10)} />
+          )}
+        </Card>
+      ) : (
+        <Txt size={14} color={C.muted}>
+          Each task you link to this goal counts as one milestone. Complete it in your daily plan.
+        </Txt>
+      )}
+      <Button variant="secondary" title="Edit goal" onPress={() => show({ type: 'habit', id: h.id })} />
+    </>
+  )
+}
+function fmtCount(done: number, count: number) {
+  return done + ' of ' + count + (count === 1 ? ' milestone' : ' milestones') + ' complete'
 }
 export function Milestones({ h }: { h: Habit }) {
   const { pilot, s, now, show } = useSummit()

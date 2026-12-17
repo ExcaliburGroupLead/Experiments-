@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Archive, ChevronDown, ChevronRight, ChevronUp, Flag, Plus } from 'lucide-react-native'
 import { addDays } from '../lib/dates'
+import { milestones } from '../lib/core/planning'
 import {
   definition,
   fmt,
@@ -61,8 +62,11 @@ function SectionTitle({
 
 export function GoalLine({ h }: { h: Habit }) {
   const { s, now, show } = useSummit()
-  const amount = total(h, s, now),
-    rate = pct(amount, h.target)
+  const steps = h.milestoneGoal ? milestones(s, h.id) : undefined
+  const amount = steps?.done ?? total(h, s, now)
+  const target = steps?.count ?? h.target
+  const rate = pct(amount, target)
+  const unit = steps && target === 1 ? 'milestone' : h.unit
   const status =
     now < h.start
       ? 'Starts ' + label(h.start)
@@ -74,7 +78,9 @@ export function GoalLine({ h }: { h: Habit }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={h.title + ', ' + fmt(amount) + ' of ' + fmt(h.target) + ' ' + h.unit}
+      accessibilityLabel={
+        h.title + ', ' + (target ? fmt(amount) + ' of ' + fmt(target) + ' ' + unit : 'Add a milestone')
+      }
       onPress={() => show({ type: 'goal', id: h.id })}
       style={({ pressed }) => [styles.row, styles.entry, pressed && styles.pressed]}
     >
@@ -90,7 +96,7 @@ export function GoalLine({ h }: { h: Habit }) {
         </View>
         <Bar rate={rate} />
         <Txt size={14} color={C.muted}>
-          {fmt(amount)} / {fmt(h.target)} {h.unit}
+          {target ? fmt(amount) + ' / ' + fmt(target) + ' ' + unit : 'Add a milestone'}
           {status ? ' · ' + status : ''}
         </Txt>
       </View>
@@ -171,12 +177,14 @@ function ChallengeLine({ r }: { r: Run }) {
 }
 
 function Suggestions({ goal }: { goal: boolean }) {
-  const { show } = useSummit()
+  const { show, pilot } = useSummit()
   return (
     <>
       <Txt color={C.muted} size={15}>
         {goal
-          ? 'Set a target for the year. Link it to 75 Hard or add progress yourself.'
+          ? pilot
+            ? 'Track a number or build a goal from milestones in your daily plan.'
+            : 'Set a target for the year. Link it to 75 Hard or add progress yourself.'
           : 'Choose the days you want to check in and how much to do.'}
       </Txt>
       <View style={styles.wrap}>

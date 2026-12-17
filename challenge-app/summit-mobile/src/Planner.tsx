@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Keyboard, Pressable, View } from 'react-native'
 import {
   ArrowRight,
@@ -13,6 +13,7 @@ import {
 import { addDays } from '../lib/dates'
 import { fullDate, label, uid } from '../lib/model'
 import { focusMinutes, parseQuick, putTask, tasksFor, type DayTask } from '../lib/core/planner'
+import { cadenceLabels } from '../lib/core/series'
 import { Button, C, Card, DayField, Field, styles, Txt, useSummit } from './ui'
 import { ActiveFocus, FocusSetup, TimerLabel } from './PlannerFocus'
 import { PlannerForm } from './PlannerForm'
@@ -58,7 +59,7 @@ export function PlannerCard() {
         { paddingVertical: 13, paddingHorizontal: 13 },
         pressed && S.pressed,
       ]}
-      onPress={() => show({ type: 'planner', day })}
+      onPress={() => show({ type: 'planner', day: active?.day ?? day })}
     >
       <View style={[styles.circle, { backgroundColor: C.acid + '17' }]}>
         <Icon size={21} color={C.acid} />
@@ -101,6 +102,7 @@ function TaskRow({ task: t, edit, focus, dated }: RowProps) {
   const metadata = [
     dated && dayName(t.day, now),
     t.time && hours(t.time),
+    t.series && cadenceLabels[t.series.cadence],
     t.priority === 'high' ? 'High priority' : t.priority === 'low' ? 'Low priority' : '',
     t.tag && '#' + t.tag,
     minutes > 0 && minutes + ' min',
@@ -133,6 +135,7 @@ function TaskRow({ task: t, edit, focus, dated }: RowProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={'Edit ' + t.title}
+          accessibilityHint={metadata || undefined}
           onPress={edit}
           style={({ pressed }) => [
             S.flex,
@@ -226,6 +229,23 @@ function TaskRow({ task: t, edit, focus, dated }: RowProps) {
   )
 }
 
+// A daily series can add a year of rows. Mount only the first page on open.
+function TaskPage<T>({ items, children }: { items: T[]; children: (item: T) => ReactNode }) {
+  const [limit, show] = useState(20)
+  return (
+    <>
+      {items.slice(0, limit).map(children)}
+      {limit < items.length && (
+        <Button
+          variant="secondary"
+          title={'Show more · ' + (items.length - limit) + ' remaining'}
+          onPress={() => show((count) => count + 20)}
+        />
+      )}
+    </>
+  )
+}
+
 function Upcoming({ tasks, now, jump }: { tasks: DayTask[]; now: string; jump: (date: string) => void }) {
   const [open, setOpen] = useState(false)
   const byDate = new Map<string, DayTask[]>()
@@ -247,31 +267,34 @@ function Upcoming({ tasks, now, jump }: { tasks: DayTask[]; now: string; jump: (
         <Txt bold>Upcoming</Txt>
         {open ? <ChevronUp size={19} color={C.muted} /> : <ChevronDown size={19} color={C.muted} />}
       </Pressable>
-      {open &&
-        [...byDate.keys()].sort().map((day) => {
-          const group = byDate.get(day)!
-          return (
-            <Pressable
-              key={day}
-              accessibilityRole="button"
-              style={[styles.row, { minHeight: 56 }]}
-              onPress={() => jump(day)}
-            >
-              <View style={[S.flex, S.tight]}>
-                <Txt bold color={C.acid} size={14}>
-                  {dayName(day, now)}
-                </Txt>
-                <Txt numberOfLines={1}>{(group.find((t) => t.main) ?? group[0]).title}</Txt>
-              </View>
-              {group.length > 1 && (
-                <Txt size={14} color={C.muted}>
-                  +{group.length - 1}
-                </Txt>
-              )}
-              <ChevronRight size={18} color={C.muted} />
-            </Pressable>
-          )
-        })}
+      {open && (
+        <TaskPage items={[...byDate.keys()].sort()}>
+          {(day) => {
+            const group = byDate.get(day)!
+            return (
+              <Pressable
+                key={day}
+                accessibilityRole="button"
+                style={[styles.row, { minHeight: 56 }]}
+                onPress={() => jump(day)}
+              >
+                <View style={[S.flex, S.tight]}>
+                  <Txt bold color={C.acid} size={14}>
+                    {dayName(day, now)}
+                  </Txt>
+                  <Txt numberOfLines={1}>{(group.find((t) => t.main) ?? group[0]).title}</Txt>
+                </View>
+                {group.length > 1 && (
+                  <Txt size={14} color={C.muted}>
+                    +{group.length - 1}
+                  </Txt>
+                )}
+                <ChevronRight size={18} color={C.muted} />
+              </Pressable>
+            )
+          }}
+        </TaskPage>
+      )}
     </View>
   )
 }
@@ -284,7 +307,9 @@ export function PlannerSheet({ goalId, day, top }: SheetProps) {
   const [date, setDate] = useState(day ?? (goalId ? now : current))
   const [text, type] = useState('')
   const [draft, edit] = useState<DayTask>()
-  const [focus, open] = useState<string | undefined>(goalId ? undefined : plan.timer?.taskId)
+  const [focus, open] = useState<string | undefined>(
+    goalId || (day && day !== plan.timer?.day) ? undefined : plan.timer?.taskId,
+  )
   const [overdue, expand] = useState(false)
   const [tag, filter] = useState('')
   if (!pilot) return null
@@ -378,7 +403,9 @@ export function PlannerSheet({ goalId, day, top }: SheetProps) {
             {goal.title}
           </Txt>
           <Txt size={14} color={C.muted}>
-            Across all dates · Track steps separately from the numeric target.
+            {goal.milestoneGoal
+              ? 'Each completed task advances this goal.'
+              : 'Across all dates · Track steps separately from the numeric target.'}
           </Txt>
         </View>
       ) : (
@@ -452,7 +479,7 @@ export function PlannerSheet({ goalId, day, top }: SheetProps) {
           style={({ pressed }) => [styles.line, { minHeight: 44 }, pressed && S.pressed]}
         >
           <Txt bold size={14} color={tooLong ? C.muted : C.acid} style={S.flex}>
-            Set priority, tag and steps
+            Set priority, repeats and steps
           </Txt>
           <ArrowRight size={17} color={C.acid} />
         </Pressable>
@@ -477,7 +504,7 @@ export function PlannerSheet({ goalId, day, top }: SheetProps) {
             </Txt>
             {overdue ? <ChevronUp size={19} color={C.muted} /> : <ChevronDown size={19} color={C.muted} />}
           </Pressable>
-          {overdue && pending.map((t) => row(t, true))}
+          {overdue && <TaskPage items={pending}>{(t) => row(t, true)}</TaskPage>}
         </>
       )}
       <View style={[S.wrap, { justifyContent: 'space-between' }]}>
@@ -496,7 +523,9 @@ export function PlannerSheet({ goalId, day, top }: SheetProps) {
           ))}
         </View>
       )}
-      {rows.map((t) => row(t, !!goal))}
+      <TaskPage key={date + ':' + filterTag} items={rows}>
+        {(t) => row(t, !!goal)}
+      </TaskPage>
       {!rows.length && (
         <Txt color={C.muted} size={15}>
           {goal ? 'Give the goal a first milestone.' : 'Your plan is clear. Add a task to get started.'}

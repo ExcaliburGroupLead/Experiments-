@@ -1,5 +1,6 @@
-import { Milestones, RestLink } from './Extras'
+import { MilestoneProgress, Milestones, RestLink } from './Extras'
 import { goalAmount, goalPace } from '../lib/core/activity'
+import { promote } from '../lib/core/archive'
 import { useState } from 'react'
 import { Alert, Pressable, StyleSheet, View } from 'react-native'
 import { addDays, dayNumFor } from '../lib/dates'
@@ -142,7 +143,9 @@ export function HabitEditor(props: EditorProps) {
 }
 
 function Editor({ original, kind = 'check', preset }: EditorProps & { original?: Habit }) {
-  const { s, now, day, update, show, toast } = useSummit()
+  const { s, now, day, update, show, toast, pilot } = useSummit()
+  const [bySteps, setBySteps] = useState(false)
+  const [opened] = useState(original)
   const [form, set] = useState<Habit>(
     () =>
       original ?? {
@@ -165,7 +168,8 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
   const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState('')
   const goal = form.kind === 'total',
-    count = form.kind === 'count'
+    count = form.kind === 'count',
+    milestoneGoal = goal && (original ? !!original.milestoneGoal : pilot && bySteps)
   const src = sources(s).find((x) => x.id === form.linked)
   const patch = (change: Partial<Habit>) => {
     setError('')
@@ -173,7 +177,7 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
   }
   function save() {
     const title = form.title.trim()
-    const target = goal || count ? parseAmount(qty) : 1
+    const target = (goal && !milestoneGoal) || count ? parseAmount(qty) : 1
     const increment = count ? parseAmount(step) : 1
     if (!title) return setError('Choose a name first.')
     if (!target || !increment) return setError('Enter a positive amount with up to three decimal places.')
@@ -189,27 +193,48 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
       !form.weekdays.some((i) => (i - dayOf(form.start) + 7) % 7 < dayNumFor(form.start, form.end!))
     )
       return setError('The date range has no scheduled days. Choose another weekday or extend the range.')
-    if (goal && form.linked && !src) return setError('Choose an available source or use manual entries.')
+    if (goal && !milestoneGoal && form.linked && !src)
+      return setError('Choose an available source or use manual entries.')
     const clean: Habit = {
       ...form,
       title,
       target,
       step: increment,
       weekdays: goal ? week : form.weekdays,
-      unit: goal || count ? src?.unit || form.unit.trim() || 'times' : '',
-      linked: goal ? src?.id : undefined,
+      unit: milestoneGoal ? 'milestones' : goal || count ? src?.unit || form.unit.trim() || 'times' : '',
+      linked: goal && !milestoneGoal ? src?.id : undefined,
+      ...(milestoneGoal ? { milestoneGoal: true as const } : {}),
       notes: form.notes?.trim(),
     }
     const commit = () => {
       if (
-        !update((v) => ({
-          ...v,
-          habits: original
-            ? v.habits.map((h) => (h.id === original.id && !h.archived ? { ...clean, logs: h.logs } : h))
-            : [...v.habits, clean],
-        }))
+        !update((v) => {
+          const live = v.habits.find((h) => h.id === clean.id)
+          if (opened ? !live || live.archived || live.milestoneGoal !== opened.milestoneGoal : live) return v
+          if (
+            milestoneGoal &&
+            opened &&
+            live &&
+            (live.title !== opened.title ||
+              live.icon !== opened.icon ||
+              live.notes !== opened.notes ||
+              live.start !== opened.start ||
+              live.end !== opened.end)
+          )
+            return v
+          return {
+            ...(milestoneGoal && v.version === 3 ? promote(v) : v),
+            habits: live
+              ? v.habits.map((h) => (h.id === clean.id ? { ...clean, logs: h.logs } : h))
+              : [...v.habits, clean],
+          }
+        })
       )
+        return setError('Couldn’t save this change. Reopen the latest record and try again.')
+      if (milestoneGoal && !original) {
+        show({ type: 'planner', goalId: clean.id, day: clean.start > now ? clean.start : now })
         return
+      }
       show(null)
       toast(
         (goal ? 'Goal' : 'Habit') +
@@ -245,7 +270,9 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
     if (!original) return
     Alert.alert(
       'Archive ' + (goal ? 'goal' : 'habit') + '?',
-      '“' + original.title + '” and its logs will stay available in Goals.',
+      milestoneGoal
+        ? 'The goal moves to your archive. Its tasks stay in your daily plan.'
+        : '“' + original.title + '” and its logs will stay available in Goals.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -281,7 +308,7 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
           ))}
         </View>
       )}
-      {!original && (
+      {!original && !(pilot && goal) && (
         <Txt size={14} color={C.muted}>
           {goal
             ? 'Build a total over time, manually or from a habit.'
@@ -295,11 +322,47 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
         value={form.title}
         maxLength={120}
         onChangeText={(title) => patch({ title })}
-        placeholder={goal ? 'Read 24 books' : 'Morning walk'}
+        placeholder={milestoneGoal ? 'Publish my first book' : goal ? 'Read 24 books' : 'Morning walk'}
         returnKeyType="done"
       />
-      {goal && <SourceField value={form.linked} choose={(linked) => patch({ linked })} />}
-      {(count || goal) && (
+      {pilot && goal && !original && (
+        <View style={styles.stack}>
+          <Txt size={14} bold>
+            Track progress by
+          </Txt>
+          <View style={styles.segmented}>
+            <Segment
+              title="Number"
+              selected={!bySteps}
+              press={() => {
+                setError('')
+                setBySteps(false)
+              }}
+            />
+            <Segment
+              title="Milestones"
+              selected={bySteps}
+              press={() => {
+                setError('')
+                setBySteps(true)
+              }}
+            />
+          </View>
+          <Txt size={14} color={C.muted}>
+            {milestoneGoal
+              ? 'Each task you finish counts as one milestone. Add the first one after you create the goal.'
+              : 'Build a total over time, manually or from a habit.'}
+          </Txt>
+          {milestoneGoal && s.version === 3 && (
+            <Txt size={13} color={C.muted}>
+              Creating this goal saves a recovery copy and upgrades this tracker. Reopen it in this build or
+              newer.
+            </Txt>
+          )}
+        </View>
+      )}
+      {goal && !milestoneGoal && <SourceField value={form.linked} choose={(linked) => patch({ linked })} />}
+      {(count || (goal && !milestoneGoal)) && (
         <View style={styles.row}>
           <View style={styles.flex}>
             <Field
@@ -453,7 +516,9 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
       />
       {original && (
         <Txt size={14} color={C.muted}>
-          Changing the schedule or target also updates past progress.
+          {milestoneGoal
+            ? 'Each linked task counts once. Changing these dates keeps your tasks on their scheduled days.'
+            : 'Changing the schedule or target also updates past progress.'}
         </Txt>
       )}
       {!!error && (
@@ -473,7 +538,8 @@ function Editor({ original, kind = 'check', preset }: EditorProps & { original?:
 export function GoalDetail({ id }: { id: string }) {
   const { s } = useSummit()
   const h = s.habits.find((x) => x.id === id && x.kind === 'total' && !x.archived)
-  return h ? <Progress key={id} h={h} /> : <Txt>Check the archive for this goal.</Txt>
+  if (!h) return <Txt>Check the archive for this goal.</Txt>
+  return h.milestoneGoal ? <MilestoneProgress key={id} h={h} /> : <Progress key={id} h={h} />
 }
 
 function Progress({ h }: { h: Habit }) {

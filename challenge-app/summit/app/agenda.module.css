@@ -1,0 +1,76 @@
+.cell {
+  position: relative;
+}
+.mark {
+  display: inline-block;
+  background: #b59afe;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.cell .mark {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+}
+@media (max-width: 700px) {
+  .cell .mark {
+    left: 4px;
+  }
+}
+.agenda {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  min-width: 0;
+}
+.agenda > div {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.entry {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  gap: 10px;
+}
+.entry:hover {
+  background: var(--faint);
+}
+.date {
+  display: grid;
+  text-align: center;
+  align-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--faint);
+  border-radius: 11px;
+}
+.date small {
+  font-size: 0.72rem;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.text strong {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.entry > b {
+  font-size: 0.9rem;
+}
+.more {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  color: var(--acid);
+  font-size: 0.9rem;
+  font-weight: 700;
+}

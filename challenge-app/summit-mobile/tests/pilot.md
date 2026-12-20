@@ -48,6 +48,25 @@ retry. It did not establish a device or cross-device sync incident.
 | Stale revision with different text | Open revision 1, update the backing note to revision 2, then type different text in the editor. The saved revision stays unchanged. The unsaved draft is recoverable separately, with a clear way to view the saved version and no automatic overwrite or merge. |
 | Dismissal with a draft still unsaved | On web try Close, Escape and the backdrop; on mobile try Back and any supported sheet-dismiss gesture. Cancel keeps editing. Closing retains a recoverable draft on reopening unless the writer explicitly discards it. Verify both versions using local test data. |
 
+## Rescheduled series — open pilot check
+
+Create four weekly tasks beginning January 1. Complete January 1 and move
+January 8 to February 5 without changing its original position in the series.
+Use disposable data and freeze the planner date at January 7.
+
+- Starting from February 5, the bulk-delete confirmation should preview
+  January 15, January 22 and February 5. Starting from January 15, it should
+  preview only January 15 and January 22. The rule still follows original
+  series order; the preview lists the affected **scheduled** dates.
+- Cancel and reopen to verify nothing changed. Then confirm and reopen to
+  verify the exact previewed tasks were removed and January 1 stayed complete.
+  If linked to a milestone, show its count change in the same confirmation.
+  Apply the same date preview when offering bulk edits. Recompute the preview
+  if the affected tasks change before confirmation.
+
+The selector was checked with simulated data; the confirmation and
+reopen checks are pending on web and mobile.
+
 ## Scope
 
 - The outdoor option applies to a compatible Walk 28 task during an official 75 Hard day. Practice is excluded. Timings, conditions and spacing require human confirmation. A manually completed workout is never silently claimed by a walk.

@@ -67,6 +67,23 @@ Use disposable data and freeze the planner date at January 7.
 The selector was checked with simulated data; the confirmation and
 reopen checks are pending on web and mobile.
 
+## Web record budget — open pilot check
+
+Use disposable planner data with existing goal history, notes, and a synthetic
+75 Hard attempt. Repeating a checklist copies its steps into each task. The
+web sync budget is 1,800,000 serialized UTF-8 bytes for the entire record.
+
+- Try a 365-day series with twelve 100-character steps on a near-full record.
+  Check both ASCII and multibyte text. Before committing, the repeat editor
+  should explain the limit, retain the draft, and suggest fewer occurrences
+  or shorter steps. Exporting a backup does not free storage.
+- Reject the same oversized change via import without writing partial data.
+  Reopen to confirm no new tasks and unchanged notes and 75 Hard history.
+  Shorten the draft, save, and reopen again to verify the exact expected dates.
+
+This is a planner-scale check, not a January 1 setup requirement. Browser and
+device acceptance are pending.
+
 ## Scope
 
 - The outdoor option applies to a compatible Walk 28 task during an official 75 Hard day. Practice is excluded. Timings, conditions and spacing require human confirmation. A manually completed workout is never silently claimed by a walk.

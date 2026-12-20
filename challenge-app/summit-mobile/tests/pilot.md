@@ -36,6 +36,18 @@ The automated runs used Node 24. The mobile project passed 133 tests and the web
 | Set an alert and change its date. Download or share a timed calendar event. | Mock scheduler, denied permissions, cancellation, calendar escaping and a real browser file download passed. Native delivery, share targets and calendar imports require device checks. |
 | Transfer between clients and verify pre-upgrade recovery. | JSON validation, SQLite transactions and local web record writes passed. A physical transfer and cross-device sign-in are pending. |
 
+## Notebook recovery — open pilot checks
+
+These checks use disposable notes in the planner, not the January 1 tracker.
+A simulated editor run at `be8d3f7` reproduced an unrecoverable stale-revision
+retry. It did not establish a device or cross-device sync incident.
+
+| Case | Pass condition |
+| --- | --- |
+| Temporary save failure with no revision change | Type a draft, reject one write, restore storage, then select Retry save. The latest draft saves once and survives reopening. |
+| Stale revision with different text | Open revision 1, update the backing note to revision 2, then type different text in the editor. The saved revision stays unchanged. The unsaved draft is recoverable separately, with a clear way to view the saved version and no automatic overwrite or merge. |
+| Dismissal with a draft still unsaved | On web try Close, Escape and the backdrop; on mobile try Back and any supported sheet-dismiss gesture. Cancel keeps editing. Closing retains a recoverable draft on reopening unless the writer explicitly discards it. Verify both versions using local test data. |
+
 ## Scope
 
 - The outdoor option applies to a compatible Walk 28 task during an official 75 Hard day. Practice is excluded. Timings, conditions and spacing require human confirmation. A manually completed workout is never silently claimed by a walk.

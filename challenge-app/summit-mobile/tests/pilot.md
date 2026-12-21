@@ -19,6 +19,18 @@ Start with `npm run preview -- --planner` or the pinned Snack in the README. Use
 | Physical iPhone and Android, VoiceOver, TalkBack, largest text, camera, notification delivery, share sheet and offline relaunch | Pending hardware testing. |
 | Device permissions and Apple Health readings | Not included. Only isolated step, time-window and workout matching tests use synthetic input. |
 
+### Optional iPhone smoke test
+
+The pinned preview needs Expo Go SDK 58. Expo [plans to update the store app
+to SDK 59 in early January 2027](https://expo.dev/changelog/sdk-59-beta), with
+no exact date announced. Check the installed SDK before troubleshooting the QR.
+
+On a matching phone, use disposable data: open Today, save one practice check,
+fully close the app, reopen the same preview and confirm it persisted. Record
+the phone, installed Expo Go SDK and preview source commit. Physical results
+are still pending. Do not reinstall the app or transfer official challenge
+records for the pilot. The separate web tracker does not depend on Expo Go.
+
 ## Daily planning verification
 
 The automated runs used Node 24. The mobile project passed 133 tests and the web project passed 39. Both type checks passed, the web build succeeded and Expo exported both native platforms. The browser simulations use isolated test data.

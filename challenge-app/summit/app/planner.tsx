@@ -831,7 +831,7 @@ export function PlannerSheet({ goalId, day: openedDay }: { goalId?: string; day?
                 <small role="status">
                   {preview ? (
                     <span className={styles.when}>
-                      {until(parsed.day, now)}
+                      {parsed.title || 'Add a name'} · {until(parsed.day, now)}
                       {parsed.time && ' · ' + timeLabel(parsed.time)}
                     </span>
                   ) : (

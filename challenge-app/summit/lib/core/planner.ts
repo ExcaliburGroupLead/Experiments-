@@ -269,7 +269,7 @@ export function finishFocus(
 // Resolve exactly one date and one clock phrase. Unrecognized input stays in
 // the title, and the caller can preview and override the result before saving.
 const dateWords =
-  /(?:^|\s)(?:on\s+)?(today|tonight|tomorrow|in\s+\d{1,3}\s+days?|(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d\d-\d\d)(?=\s|$|,)/i
+  /(?:^|\s)(?:on\s+)?(today|tonight|tomorrow|in\s+\d{1,3}\s+days?|(?:on\s+|next\s+)(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|\d{4}-\d\d-\d\d)(?=\s|$|,)/i
 const clock = /(?:^|\s)((?:at|by)\s+)?(\d{1,2})(?::(\d\d))?(?:\s*([ap])\.?m\.?)?(?=\s|$|,)/gi
 const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 export function parseQuick(
@@ -283,7 +283,7 @@ export function parseQuick(
   }
   result.title = result.title.replace(dateWords, (phrase: string, token: string) => {
     const word = token.toLowerCase()
-    const weekday = weekdays.indexOf(word.replace(/^next /, ''))
+    const weekday = weekdays.indexOf(word.replace(/^(?:on|next) /, ''))
     let next = today
     if (weekday >= 0) next = addDays(today, (weekday - new Date(today + 'T12:00:00').getDay() + 7) % 7 || 7)
     else if (word === 'tomorrow') next = addDays(today, 1)
@@ -302,7 +302,8 @@ export function parseQuick(
       minutes: string | undefined,
       meridian: string | undefined,
     ) => {
-      if (result.time || (!at && !minutes && !meridian)) return phrase
+      // Bare ‘by 10’ can describe a quantity. Require a clock marker there.
+      if (result.time || (!minutes && !meridian && at?.trim().toLowerCase() !== 'at')) return phrase
       let h = Number(hourText)
       if (Number(minutes ?? '0') > 59 || h > 23) return phrase
       if (meridian) {

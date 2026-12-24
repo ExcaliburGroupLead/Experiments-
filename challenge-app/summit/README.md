@@ -68,3 +68,7 @@ The GitHub copy uses direct Vite commands for local development. The private hos
 The test suite exercises challenge boundaries, DST, practice separation, recovery limits, restarts, goal math, backup conversion, and record sync using SQLite and simulated requests. Browser checks use a separate local database. Physical iPhone Safari and signed-in cross-device behavior require device testing.
 
 The bundled DM Sans and Barlow Condensed typefaces have their respective OFL licenses in public/fonts. Icons use Lucide. The mountain banner is original generated artwork.
+
+### Quick-entry scheduling cues
+
+Use “on Monday” or “next Monday” to schedule a weekday; a bare weekday stays in the title. Use “at 10”, “10am” or “by 9:30 AM” for a clock time. A bare “by 10” stays in the title so quantities such as “Increase weekly reading by 10 pages” are preserved. Review the title and date before saving, or choose task details to set them explicitly.

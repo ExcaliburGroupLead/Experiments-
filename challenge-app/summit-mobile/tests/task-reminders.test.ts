@@ -130,3 +130,18 @@ test('unavailable scheduler reads still allow cleanup and a failed cancellation 
   assert(!(await alerts.reconcile('')).failed)
   assert.deepEqual([...pending], ['summit-evening'])
 })
+
+test('quick-entry drafts never opt into native alerts, including explicit clocks', async () => {
+  const { parseQuick } = await import('../lib/core/planner.ts')
+  const { state, create } = phone()
+  const alerts = create()
+  state.now = new Date('2026-12-31T12:00:00Z').valueOf()
+  const drafts = ['Increase weekly reading by 10 pages', 'Review notes from Monday', 'Read 15 pages tomorrow at 7am', 'Review draft by 9:30 AM']
+    .map((text, i) => ({ ...parseQuick(text, '2027-01-01'), id: 'draft' + i, done: false }))
+  assert.equal(reminderKey(drafts[0]), undefined)
+  assert.equal(reminderKey(drafts[1]), undefined)
+  await alerts.reconcile(reminderKeys(drafts))
+  assert.equal(state.prompts, 0)
+  assert.equal(state.schedules, 0)
+  assert.equal(alerts.read().active.size, 0)
+})

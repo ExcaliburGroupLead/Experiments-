@@ -95,3 +95,7 @@ npm run bundle
 - `npx expo prebuild --no-install` generates native projects on demand. Signing and distribution are separate. No certificates, signing secrets, user records or store accounts are bundled.
 - Before signing, confirm both phones can reload an offline check-in, resume a workout timer, take and remove a test photo, handle denied permissions, deliver a reminder, share and restore a JSON file and undo that restore. Verify font scaling, safe areas and keyboards on hardware.
 
+
+### Quick-entry scheduling cues
+
+Use “on Monday” or “next Monday” to schedule a weekday; a bare weekday stays in the title. Use “at 10”, “10am” or “by 9:30 AM” for a clock time. A bare “by 10” stays in the title so quantities such as “Increase weekly reading by 10 pages” are preserved. Review the title and date before saving, or choose task details to set them explicitly.

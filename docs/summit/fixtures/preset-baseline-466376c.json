@@ -1,0 +1,4400 @@
+{
+  "source": "466376c9c673ae364fd6228299c13079f7f77599",
+  "asOf": "2027-01-10",
+  "attempts": [
+    {
+      "id": "hard75-active",
+      "plan": {
+        "id": "hard75",
+        "edition": 1,
+        "title": "75 Hard",
+        "days": 75,
+        "miss": "restart",
+        "tasks": [
+          {
+            "id": "diet",
+            "title": "Follow your diet",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "diet",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "workout1",
+            "title": "Workout #1 — 45 min",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "workout",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "workout2",
+            "title": "Workout #2 — 45 min",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "outdoor",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "water",
+            "title": "Drink 1 gallon of water",
+            "kind": "count",
+            "target": 128,
+            "unit": "oz",
+            "metric": "water",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "read",
+            "title": "Read 10 pages",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "read",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "photo",
+            "title": "Progress photo",
+            "kind": "photo",
+            "target": 1,
+            "unit": "",
+            "metric": "photo",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          }
+        ]
+      },
+      "start": "2027-01-01",
+      "lastDay": "2027-03-16",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "hard75-finished",
+      "plan": {
+        "id": "hard75",
+        "edition": 1,
+        "title": "75 Hard",
+        "days": 75,
+        "miss": "restart",
+        "tasks": [
+          {
+            "id": "diet",
+            "title": "Follow your diet",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "diet",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "workout1",
+            "title": "Workout #1 — 45 min",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "workout",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "workout2",
+            "title": "Workout #2 — 45 min",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "outdoor",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "water",
+            "title": "Drink 1 gallon of water",
+            "kind": "count",
+            "target": 128,
+            "unit": "oz",
+            "metric": "water",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "read",
+            "title": "Read 10 pages",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "read",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "photo",
+            "title": "Progress photo",
+            "kind": "photo",
+            "target": 1,
+            "unit": "",
+            "metric": "photo",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          }
+        ]
+      },
+      "start": "2026-10-01",
+      "lastDay": "2026-12-14",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "soft75-active",
+      "plan": {
+        "id": "soft75",
+        "edition": 1,
+        "title": "75 Soft",
+        "days": 75,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "diet",
+            "title": "Eat well",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "diet",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "workout",
+            "title": "45-min workout",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "workout",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "water",
+            "title": "Drink 3 liters of water",
+            "kind": "count",
+            "target": 3,
+            "unit": "L",
+            "metric": "water",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "read",
+            "title": "Read 10 pages",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "read",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          }
+        ]
+      },
+      "start": "2027-01-01",
+      "lastDay": "2027-03-16",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "soft75-finished",
+      "plan": {
+        "id": "soft75",
+        "edition": 1,
+        "title": "75 Soft",
+        "days": 75,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "diet",
+            "title": "Eat well",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "diet",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "workout",
+            "title": "45-min workout",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "workout",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "water",
+            "title": "Drink 3 liters of water",
+            "kind": "count",
+            "target": 3,
+            "unit": "L",
+            "metric": "water",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          },
+          {
+            "id": "read",
+            "title": "Read 10 pages",
+            "kind": "check",
+            "target": 1,
+            "unit": "",
+            "metric": "read",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          }
+        ]
+      },
+      "start": "2026-10-01",
+      "lastDay": "2026-12-14",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "walk28-active",
+      "plan": {
+        "id": "walk28",
+        "edition": 1,
+        "title": "Walk 28",
+        "days": 28,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "walk",
+            "title": "Take a walk",
+            "kind": "duration",
+            "target": 30,
+            "unit": "min",
+            "metric": "walk",
+            "required": true,
+            "schedule": {
+              "kind": "quota",
+              "days": 3
+            }
+          }
+        ]
+      },
+      "start": "2027-01-01",
+      "lastDay": "2027-01-28",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "walk28-finished",
+      "plan": {
+        "id": "walk28",
+        "edition": 1,
+        "title": "Walk 28",
+        "days": 28,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "walk",
+            "title": "Take a walk",
+            "kind": "duration",
+            "target": 30,
+            "unit": "min",
+            "metric": "walk",
+            "required": true,
+            "schedule": {
+              "kind": "quota",
+              "days": 3
+            }
+          }
+        ]
+      },
+      "start": "2026-10-01",
+      "lastDay": "2026-10-28",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "read30-active",
+      "plan": {
+        "id": "read30",
+        "edition": 1,
+        "title": "Read 30",
+        "days": 30,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "read",
+            "title": "Read a book",
+            "kind": "count",
+            "target": 10,
+            "unit": "pages",
+            "metric": "read",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          }
+        ]
+      },
+      "start": "2027-01-01",
+      "lastDay": "2027-01-30",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "read30-finished",
+      "plan": {
+        "id": "read30",
+        "edition": 1,
+        "title": "Read 30",
+        "days": 30,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "read",
+            "title": "Read a book",
+            "kind": "count",
+            "target": 10,
+            "unit": "pages",
+            "metric": "read",
+            "required": true,
+            "schedule": {
+              "kind": "daily"
+            }
+          }
+        ]
+      },
+      "start": "2026-10-01",
+      "lastDay": "2026-10-30",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "focus14-active",
+      "plan": {
+        "id": "focus14",
+        "edition": 1,
+        "title": "Focus 14",
+        "days": 14,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "focus",
+            "title": "Deep work",
+            "kind": "duration",
+            "target": 25,
+            "unit": "min",
+            "metric": "focus",
+            "required": true,
+            "schedule": {
+              "kind": "weekdays",
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          }
+        ]
+      },
+      "start": "2027-01-01",
+      "lastDay": "2027-01-14",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    },
+    {
+      "id": "focus14-finished",
+      "plan": {
+        "id": "focus14",
+        "edition": 1,
+        "title": "Focus 14",
+        "days": 14,
+        "miss": "continue",
+        "tasks": [
+          {
+            "id": "focus",
+            "title": "Deep work",
+            "kind": "duration",
+            "target": 25,
+            "unit": "min",
+            "metric": "focus",
+            "required": true,
+            "schedule": {
+              "kind": "weekdays",
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          }
+        ]
+      },
+      "start": "2026-10-01",
+      "lastDay": "2026-10-14",
+      "zone": "America/Chicago",
+      "cutoff": 0
+    }
+  ],
+  "archive": {
+    "format": "summit-4",
+    "data": {
+      "version": 4,
+      "challenges": {
+        "attempts": [
+          {
+            "id": "focus14-finished",
+            "plan": {
+              "id": "focus14",
+              "edition": 1,
+              "title": "Focus 14",
+              "days": 14,
+              "miss": "continue",
+              "tasks": [
+                {
+                  "id": "focus",
+                  "title": "Deep work",
+                  "kind": "duration",
+                  "target": 25,
+                  "unit": "min",
+                  "metric": "focus",
+                  "required": true,
+                  "schedule": {
+                    "kind": "weekdays",
+                    "days": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5
+                    ]
+                  }
+                }
+              ]
+            },
+            "start": "2026-10-01",
+            "lastDay": "2026-10-14",
+            "zone": "America/Chicago",
+            "cutoff": 0
+          },
+          {
+            "id": "focus14-active",
+            "plan": {
+              "id": "focus14",
+              "edition": 1,
+              "title": "Focus 14",
+              "days": 14,
+              "miss": "continue",
+              "tasks": [
+                {
+                  "id": "focus",
+                  "title": "Deep work",
+                  "kind": "duration",
+                  "target": 25,
+                  "unit": "min",
+                  "metric": "focus",
+                  "required": true,
+                  "schedule": {
+                    "kind": "weekdays",
+                    "days": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5
+                    ]
+                  }
+                }
+              ]
+            },
+            "start": "2027-01-01",
+            "lastDay": "2027-01-14",
+            "zone": "America/Chicago",
+            "cutoff": 0
+          },
+          {
+            "id": "read30-finished",
+            "plan": {
+              "id": "read30",
+              "edition": 1,
+              "title": "Read 30",
+              "days": 30,
+              "miss": "continue",
+              "tasks": [
+                {
+                  "id": "read",
+                  "title": "Read a book",
+                  "kind": "count",
+                  "target": 10,
+                  "unit": "pages",
+                  "metric": "read",
+                  "required": true,
+                  "schedule": {
+                    "kind": "daily"
+                  }
+                }
+              ]
+            },
+            "start": "2026-10-01",
+            "lastDay": "2026-10-30",
+            "zone": "America/Chicago",
+            "cutoff": 0
+          },
+          {
+            "id": "read30-active",
+            "plan": {
+              "id": "read30",
+              "edition": 1,
+              "title": "Read 30",
+              "days": 30,
+              "miss": "continue",
+              "tasks": [
+                {
+                  "id": "read",
+                  "title": "Read a book",
+                  "kind": "count",
+                  "target": 10,
+                  "unit": "pages",
+                  "metric": "read",
+                  "required": true,
+                  "schedule": {
+                    "kind": "daily"
+                  }
+                }
+              ]
+            },
+            "start": "2027-01-01",
+            "lastDay": "2027-01-30",
+            "zone": "America/Chicago",
+            "cutoff": 0
+          },
+          {
+            "id": "walk28-finished",
+            "plan": {
+              "id": "walk28",
+              "edition": 1,
+              "title": "Walk 28",
+              "days": 28,
+              "miss": "continue",
+              "tasks": [
+                {
+                  "id": "walk",
+                  "title": "Take a walk",
+                  "kind": "duration",
+                  "target": 30,
+                  "unit": "min",
+                  "metric": "walk",
+                  "required": true,
+                  "schedule": {
+                    "kind": "quota",
+                    "days": 3
+                  }
+                }
+              ]
+            },
+            "start": "2026-10-01",
+            "lastDay": "2026-10-28",
+            "zone": "America/Chicago",
+            "cutoff": 0
+          },
+          {
+            "id": "walk28-active",
+            "plan": {
+              "id": "walk28",
+              "edition": 1,
+              "title": "Walk 28",
+              "days": 28,
+              "miss": "continue",
+              "tasks": [
+                {
+                  "id": "walk",
+                  "title": "Take a walk",
+                  "kind": "duration",
+                  "target": 30,
+                  "unit": "min",
+                  "metric": "walk",
+                  "required": true,
+                  "schedule": {
+                    "kind": "quota",
+                    "days": 3
+                  }
+                }
+              ]
+            },
+            "start": "2027-01-01",
+            "lastDay": "2027-01-28",
+            "zone": "America/Chicago",
+            "cutoff": 0
+          }
+        ],
+        "activities": [
+          {
+            "id": "synthetic-activity-0",
+            "day": "2027-01-01",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-active",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-1",
+            "day": "2026-10-01",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-2",
+            "day": "2026-10-02",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-3",
+            "day": "2026-10-03",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-4",
+            "day": "2026-10-04",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-5",
+            "day": "2026-10-05",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-6",
+            "day": "2026-10-06",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-7",
+            "day": "2026-10-07",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-8",
+            "day": "2026-10-08",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-9",
+            "day": "2026-10-09",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-10",
+            "day": "2026-10-10",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-11",
+            "day": "2026-10-11",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-12",
+            "day": "2026-10-12",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-13",
+            "day": "2026-10-13",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-14",
+            "day": "2026-10-14",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-15",
+            "day": "2026-10-15",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-16",
+            "day": "2026-10-16",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-17",
+            "day": "2026-10-17",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-18",
+            "day": "2026-10-18",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-19",
+            "day": "2026-10-19",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-20",
+            "day": "2026-10-20",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-21",
+            "day": "2026-10-21",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-22",
+            "day": "2026-10-22",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-23",
+            "day": "2026-10-23",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-24",
+            "day": "2026-10-24",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-25",
+            "day": "2026-10-25",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-26",
+            "day": "2026-10-26",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-27",
+            "day": "2026-10-27",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-28",
+            "day": "2026-10-28",
+            "amount": 30,
+            "metric": "walk",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "walk28-finished",
+                "taskId": "walk"
+              }
+            ],
+            "goals": [
+              "minutes"
+            ]
+          },
+          {
+            "id": "synthetic-activity-29",
+            "day": "2027-01-01",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-active",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-30",
+            "day": "2026-10-01",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-31",
+            "day": "2026-10-02",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-32",
+            "day": "2026-10-03",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-33",
+            "day": "2026-10-04",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-34",
+            "day": "2026-10-05",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-35",
+            "day": "2026-10-06",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-36",
+            "day": "2026-10-07",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-37",
+            "day": "2026-10-08",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-38",
+            "day": "2026-10-09",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-39",
+            "day": "2026-10-10",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-40",
+            "day": "2026-10-11",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-41",
+            "day": "2026-10-12",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-42",
+            "day": "2026-10-13",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-43",
+            "day": "2026-10-14",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-44",
+            "day": "2026-10-15",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-45",
+            "day": "2026-10-16",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-46",
+            "day": "2026-10-17",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-47",
+            "day": "2026-10-18",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-48",
+            "day": "2026-10-19",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-49",
+            "day": "2026-10-20",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-50",
+            "day": "2026-10-21",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-51",
+            "day": "2026-10-22",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-52",
+            "day": "2026-10-23",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-53",
+            "day": "2026-10-24",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-54",
+            "day": "2026-10-25",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-55",
+            "day": "2026-10-26",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-56",
+            "day": "2026-10-27",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-57",
+            "day": "2026-10-28",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-58",
+            "day": "2026-10-29",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-59",
+            "day": "2026-10-30",
+            "amount": 10,
+            "metric": "read",
+            "unit": "pages",
+            "tasks": [
+              {
+                "attemptId": "read30-finished",
+                "taskId": "read"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-60",
+            "day": "2027-01-01",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-active",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-61",
+            "day": "2026-10-01",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-62",
+            "day": "2026-10-02",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-63",
+            "day": "2026-10-05",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-64",
+            "day": "2026-10-06",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-65",
+            "day": "2026-10-07",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-66",
+            "day": "2026-10-08",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-67",
+            "day": "2026-10-09",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-68",
+            "day": "2026-10-12",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-69",
+            "day": "2026-10-13",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          },
+          {
+            "id": "synthetic-activity-70",
+            "day": "2026-10-14",
+            "amount": 25,
+            "metric": "focus",
+            "unit": "min",
+            "tasks": [
+              {
+                "attemptId": "focus14-finished",
+                "taskId": "focus"
+              }
+            ],
+            "goals": []
+          }
+        ],
+        "misses": []
+      },
+      "profile": "",
+      "runs": [
+        {
+          "id": "original-hard75-active",
+          "defId": "hard75",
+          "startDate": "2027-01-01",
+          "archived": false,
+          "softMode": false,
+          "finishCounted": false,
+          "days": {
+            "2027-01-01": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            }
+          }
+        },
+        {
+          "id": "original-hard75-finished",
+          "defId": "hard75",
+          "startDate": "2026-10-01",
+          "archived": false,
+          "softMode": false,
+          "finishCounted": false,
+          "days": {
+            "2026-10-01": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-02": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-03": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-04": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-05": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-06": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-07": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-08": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-09": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-10": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-11": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-12": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-13": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-14": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-15": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-16": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-17": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-18": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-19": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-20": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-21": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-22": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-23": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-24": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-25": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-26": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-27": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-28": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-29": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-30": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-10-31": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-01": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-02": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-03": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-04": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-05": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-06": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-07": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-08": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-09": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-10": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-11": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-12": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-13": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-14": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-15": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-16": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-17": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-18": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-19": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-20": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-21": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-22": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-23": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-24": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-25": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-26": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-27": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-28": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-29": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-11-30": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-01": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-02": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-03": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-04": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-05": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-06": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-07": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-08": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-09": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-10": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-11": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-12": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-13": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            },
+            "2026-12-14": {
+              "diet": {
+                "done": true
+              },
+              "workout1": {
+                "done": true
+              },
+              "workout2": {
+                "done": true
+              },
+              "water": {
+                "count": 128
+              },
+              "read": {
+                "done": true
+              },
+              "photo": {
+                "done": true
+              }
+            }
+          }
+        },
+        {
+          "id": "original-soft75-active",
+          "defId": "soft75",
+          "startDate": "2027-01-01",
+          "archived": false,
+          "softMode": false,
+          "finishCounted": false,
+          "days": {
+            "2027-01-01": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            }
+          }
+        },
+        {
+          "id": "original-soft75-finished",
+          "defId": "soft75",
+          "startDate": "2026-10-01",
+          "archived": false,
+          "softMode": false,
+          "finishCounted": false,
+          "days": {
+            "2026-10-01": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-02": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-03": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-04": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-05": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-06": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-07": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-08": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-09": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-10": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-11": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-12": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-13": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-14": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-15": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-16": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-17": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-18": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-19": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-20": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-21": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-22": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-23": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-24": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-25": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-26": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-27": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-28": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-29": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-30": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-10-31": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-01": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-02": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-03": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-04": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-05": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-06": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-07": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-08": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-09": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-10": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-11": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-12": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-13": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-14": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-15": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-16": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-17": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-18": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-19": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-20": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-21": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-22": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-23": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-24": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-25": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-26": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-27": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-28": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-29": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-11-30": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-01": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-02": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-03": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-04": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-05": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-06": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-07": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-08": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-09": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-10": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-11": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-12": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-13": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            },
+            "2026-12-14": {
+              "diet": {
+                "done": true
+              },
+              "workout": {
+                "done": true
+              },
+              "water": {
+                "count": 3
+              },
+              "read": {
+                "done": true
+              }
+            }
+          }
+        }
+      ],
+      "habits": [
+        {
+          "id": "minutes",
+          "title": "Synthetic walking goal",
+          "icon": "star",
+          "start": "2026-10-01",
+          "kind": "total",
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            0
+          ],
+          "target": 10000,
+          "unit": "minutes",
+          "step": 1,
+          "logs": {
+            "2026-10-01": 5
+          },
+          "archived": false
+        }
+      ],
+      "journal": {},
+      "rollover": 0,
+      "diet": "",
+      "book": ""
+    },
+    "photos": {}
+  }
+}

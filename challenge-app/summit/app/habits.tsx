@@ -1,5 +1,7 @@
 'use client'
+import { MilestoneGoal, Milestones, RestLink } from './extras'
 import { goalAmount, goalPace } from '../lib/core/activity'
+import { promote } from '../lib/core/archive'
 import { useState, type FormEvent } from 'react'
 import { Archive } from 'lucide-react'
 import {
@@ -27,7 +29,7 @@ const keys = ['check', 'count', 'total'] as const
 const bounds = { min: '1900-01-01', max: '2199-12-31' }
 const limits = { min: 0.001, max: 1e12, step: 0.001 }
 export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
-  const { s, update, d, now, open, toast } = useUI(),
+  const { s, update, d, now, open, toast, pilot, status } = useUI(),
     h = m.habit
   const year = Math.max(2027, Number(now.slice(0, 4)))
   const [form, set] = useState<Habit>(
@@ -49,24 +51,42 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
       },
   )
   const [error, fail] = useState('')
+  const [measure, setMeasure] = useState<'Number' | 'Milestones'>('Number')
   const patch = (a: Partial<Habit>) => set((prev) => ({ ...prev, ...a }))
   const goal = form.kind === 'total',
-    count = form.kind !== 'check'
+    steps = goal && (h ? h.milestoneGoal : measure === 'Milestones'),
+    count = form.kind !== 'check' && !steps
   const src = sources(s).find((a) => a.id === form.linked)
+  function changed(habits: Habit[]) {
+    const live = habits.find((a) => a.id === form.id)
+    if (!h) return !!live
+    if (!live || live.archived || live.milestoneGoal !== h.milestoneGoal) return true
+    return (
+      h.milestoneGoal &&
+      (live.title !== h.title ||
+        live.notes !== h.notes ||
+        live.icon !== h.icon ||
+        live.start !== h.start ||
+        live.end !== h.end)
+    )
+  }
   function save(e: FormEvent) {
     e.preventDefault()
     if (!form.title.trim()) return fail('Give it a name first.')
     if (!goal && !form.weekdays.length) return fail('Choose at least one day.')
     if (form.end && form.end < form.start) return fail('The end date must be on or after the start date.')
     if (count && !(form.target > 0 && form.step > 0)) return fail('Choose a positive target and increment.')
-    const clean = {
+    if (steps && !pilot) return fail('Reopen the planner preview to create a milestone goal.')
+    if (steps && s.version === 3 && status !== 'saved') return fail('Wait for sync, then try again.')
+    const clean: Habit = {
       ...form,
       title: form.title.trim(),
-      unit: count ? form.unit.trim() || 'times' : '',
+      unit: steps ? 'milestones' : count ? form.unit.trim() || 'times' : '',
       target: count ? form.target : 1,
       step: count ? form.step : 1,
-      linked: goal ? form.linked : undefined,
+      linked: goal && !steps ? form.linked : undefined,
       weekdays: goal ? week : form.weekdays,
+      ...(steps ? { milestoneGoal: true as const, logs: {} } : {}),
     }
     if (
       h &&
@@ -77,17 +97,24 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
     )
       return
     if (
-      !update((v) => ({
-        ...v,
-        habits: h
-          ? v.habits.map((a) => (a.id === h.id ? { ...clean, logs: a.logs } : a))
-          : [...v.habits, clean],
-      }))
+      !update((v) => {
+        if (changed(v.habits)) return v
+        return {
+          ...(steps && v.version === 3 ? promote(v) : v),
+          habits: h
+            ? v.habits.map((a) => (a.id === h.id ? { ...clean, logs: a.logs } : a))
+            : [...v.habits, clean],
+        }
+      })
     )
       return fail(
-        'Check your sync status. Unlink challenge credits before changing the unit, dates or progress source.',
+        steps
+          ? 'Couldn’t save this goal. Check sync and reopen the latest version.'
+          : 'Check your sync status. Unlink challenge credits before changing the unit, dates or progress source.',
       )
-    open(null)
+    open(
+      steps && !h ? { type: 'planner', goalId: clean.id, day: now < clean.start ? clean.start : now } : null,
+    )
     toast(
       (goal ? 'Goal' : 'Habit') +
         (h ? ' updated' : ' added') +
@@ -95,12 +122,29 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
     )
   }
   const archive = () => {
-    if (!h || !confirm('Archive “' + h.title + '”? Its logs are kept and you can restore it in Goals.'))
+    if (
+      !h ||
+      !confirm(
+        'Archive “' +
+          h.title +
+          '”? ' +
+          (steps
+            ? 'Linked tasks stay in your daily plan.'
+            : 'Its logs are kept and you can restore it in Goals.'),
+      )
+    )
       return
-    update((s) => ({
-      ...s,
-      habits: s.habits.map((a) => (a.id === h.id ? { ...a, archived: true } : a)),
-    }))
+    if (
+      !update((s) =>
+        changed(s.habits)
+          ? s
+          : {
+              ...s,
+              habits: s.habits.map((a) => (a.id === h.id ? { ...a, archived: true } : a)),
+            },
+      )
+    )
+      return fail('Couldn’t archive. Check sync and reopen the latest version.')
     open(null)
     toast('Moved to the archive')
   }
@@ -128,12 +172,38 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
             data-focus
             required
             maxLength={120}
-            placeholder={goal ? 'e.g. Read 24 books' : 'e.g. Morning walk'}
+            placeholder={steps ? 'e.g. Publish my book' : goal ? 'e.g. Read 24 books' : 'e.g. Morning walk'}
             value={form.title}
             onChange={(e) => patch({ title: e.target.value })}
           />
         </label>
-        {goal && (
+        {pilot && goal && !h && (
+          <div className="field" role="group" aria-label="Track progress by">
+            Track progress by
+            <Tabs
+              choices={['Number', 'Milestones'] as const}
+              chosen={measure}
+              onChange={(value) => {
+                fail('')
+                setMeasure(value)
+              }}
+            />
+          </div>
+        )}
+        {steps && (
+          <div className="inset stack">
+            <p>
+              {h
+                ? 'Each linked task counts as one milestone.'
+                : 'Add your first milestone in Daily plan after creating this goal.'}{' '}
+              All linked tasks count, even outside these dates.
+            </p>
+            {s.version === 3 && (
+              <small>Saving upgrades your test record and keeps a recovery copy in Settings.</small>
+            )}
+          </div>
+        )}
+        {goal && !steps && (
           <label>
             Count progress from
             <select
@@ -276,7 +346,10 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
             onChange={(e) => patch({ notes: e.target.value })}
           />
         </label>
-        {h && <small>Changes to dates, targets and weekdays apply to the entire habit history.</small>}
+        {h && !goal && <RestLink h={h} />}
+        {h && !steps && (
+          <small>Changes to dates, targets and weekdays apply to the entire habit history.</small>
+        )}
         {error && (
           <p className="problem" role="alert">
             {error}
@@ -296,6 +369,9 @@ export function HabitForm({ m }: { m: Extract<Modal, { type: 'habit' }> }) {
   )
 }
 export function GoalDetail({ habit: h }: { habit: Habit }) {
+  return h.milestoneGoal ? <MilestoneGoal id={h.id} /> : <NumberGoal habit={h} />
+}
+function NumberGoal({ habit: h }: { habit: Habit }) {
   const { s, now, d, open, update, toast } = useUI()
   const [day, select] = useState(
     within(d, h.start, h.end) && d <= now ? d : h.end && h.end < now ? h.end : now,
@@ -338,6 +414,7 @@ export function GoalDetail({ habit: h }: { habit: Habit }) {
               ? fmt(h.target - done) + ' ' + h.unit + ' to go · ' + left + ' days left'
               : 'Goal period ended'}
       </p>
+      <Milestones h={h} />
       {source && <small>Includes logs from {source.title}.</small>}
       {credited > 0 && (
         <small>

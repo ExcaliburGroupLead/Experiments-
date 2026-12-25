@@ -1,4 +1,11 @@
 'use client'
+import { Agenda } from './agenda'
+import { monthAgenda, taskCount } from '../lib/core/agenda'
+import calendarCss from './agenda.module.css'
+import { YearView } from './year-view'
+import { Rewards } from './rewards'
+import { VisionCard } from './vision'
+import { Recap, NotesCard } from './extras'
 import { PlanPanel } from './plan-panel'
 import { useMemo, useState } from 'react'
 import { planDetail, planInsights, plansInRange, scoreCaption } from '../lib/core/insights'
@@ -48,6 +55,7 @@ function CalendarView() {
   const next = addDays(month, 32).slice(0, 7) + '-01'
   const days = range(Math.ceil((dayNumFor(start, next) - 1) / 7) * 7).map((i) => addDays(start, i))
   const plans = plansInRange(s.challenges, month, addDays(next, -1))
+  const agenda = useMemo(() => monthAgenda(s.planner, month, now), [s.planner, month, now])
   return (
     <section className="panel stack calendar">
       <div className="line">
@@ -71,26 +79,35 @@ function CalendarView() {
         {days.map((k) => {
           const { n, done, rate, full } = historySummary(s, k),
             inMonth = k >= month && k < next
+          const planned = agenda.rows.get(k)
           const starts = plans.filter((a) => a.start === k).map((a) => a.plan.title + ' starts')
           const first = !!starts.length || s.runs.some((a) => a.startDate === k && !a.archived)
           return (
             <button
               key={k}
               className={
-                (!inMonth ? 'muted ' : '') + (full ? 'full ' : '') + (k === now ? 'current' : '')
+                calendarCss.cell +
+                ' ' +
+                (!inMonth ? 'muted ' : '') +
+                (full ? 'full ' : '') +
+                (k === now ? 'current' : '')
               }
               onClick={() => pick(k)}
-              title={starts.join(' · ') || undefined}
-              aria-label={[fullDate(k), n ? done + ' of ' + n : '', ...starts].filter(Boolean).join(', ')}
+              title={[...starts, planned && taskCount(planned)].filter(Boolean).join(' · ') || undefined}
+              aria-label={[
+                fullDate(k),
+                n ? done + ' of ' + n + ' habits' : '',
+                ...starts,
+                planned && taskCount(planned),
+              ]
+                .filter(Boolean)
+                .join(', ')}
             >
               <div className="line">
                 <b>{Number(k.slice(-2))}</b>
-                {first ? (
-                  <Flag size={15} color="var(--acid)" />
-                ) : s.journal[k] ? (
-                  <PenLine size={14} />
-                ) : null}
+                {first ? <Flag size={15} color="var(--acid)" /> : s.journal[k] ? <PenLine size={14} /> : null}
               </div>
+              {planned && <span className={calendarCss.mark} aria-hidden />}
               {n > 0 && k <= now ? (
                 <div>
                   <small>
@@ -107,6 +124,11 @@ function CalendarView() {
       </div>
       <div className="flex small">
         <Flag size={15} color="var(--acid)" /> Challenge start <PenLine size={15} /> Reflection{' '}
+        {agenda.total > 0 && (
+          <>
+            <span className={calendarCss.mark} aria-hidden /> Tasks
+          </>
+        )}
         <span>Choose any day to open its checklist.</span>
       </div>
       {!!plans.length && (
@@ -115,6 +137,7 @@ function CalendarView() {
         </p>
       )}
       {hasPartialHistory(s, month, addDays(next, -1)) && <PartialHistory />}
+      <Agenda agenda={agenda} key={month} />
     </section>
   )
 }
@@ -143,6 +166,7 @@ function Goals() {
             New goal
           </button>
         </section>
+        <VisionCard />
         <section className="panel stack">
           <div className="line">
             <h2>Recurring habits</h2>
@@ -204,11 +228,7 @@ function Goals() {
             .map((r) => {
               const stat = runStats(r, now)
               return (
-                <button
-                  className="hero panel"
-                  key={r.id}
-                  onClick={() => open({ type: 'challenge', run: r })}
-                >
+                <button className="hero panel" key={r.id} onClick={() => open({ type: 'challenge', run: r })}>
                   <span className="tag">
                     <Flag size={14} />
                     {stat.practice
@@ -244,11 +264,7 @@ function Goals() {
           {s.runs
             .filter((r) => r.archived)
             .map((r) => (
-              <button
-                className="row-link"
-                key={r.id}
-                onClick={() => open({ type: 'challenge', run: r })}
-              >
+              <button className="row-link" key={r.id} onClick={() => open({ type: 'challenge', run: r })}>
                 <Flag color="var(--acid)" size={20} />
                 <div>
                   <b>{definition(r).name}</b>
@@ -289,10 +305,7 @@ function Insights() {
     length = year ? 365 : parseInt(mode),
     start = year ? '2027-01-01' : addDays(now, 1 - length)
   const end = addDays(start, length - 1)
-  const report = useMemo(
-    () => planInsights(s.challenges, start, end, now),
-    [s.challenges, start, end, now],
-  )
+  const report = useMemo(() => planInsights(s.challenges, start, end, now), [s.challenges, start, end, now])
   const series = range(length).map((i) => {
     const date = addDays(start, i)
     return { date, ...historySummary(s, date) }
@@ -321,6 +334,9 @@ function Insights() {
   const rates = Object.values(breakdown).sort((a, b) => a.done / a.n - b.done / b.n)
   return (
     <div className="stack">
+      <YearView />
+      <Recap />
+      <Rewards />
       <div className="insight-header line">
         <h2>
           {label(start)} – {fullDate(series.at(-1)!.date)}
@@ -341,10 +357,16 @@ function Insights() {
                 <div>
                   <div className="line">
                     <b>{row.title}</b>
-                    {row.required > 0 && <small>{row.earned} / {row.required}</small>}
+                    {row.required > 0 && (
+                      <small>
+                        {row.earned} / {row.required}
+                      </small>
+                    )}
                   </div>
                   {row.required > 0 && <Bar rate={pct(row.earned, row.required)} />}
-                  <p className="small" style={{ whiteSpace: 'pre-line', marginTop: 5 }}>{planDetail(row, now)}</p>
+                  <p className="small" style={{ whiteSpace: 'pre-line', marginTop: 5 }}>
+                    {planDetail(row, now)}
+                  </p>
                 </div>
               </div>
             ))}
@@ -397,9 +419,7 @@ function Insights() {
                 title={fullDate(x.date) + ' · ' + x.rate + '%'}
                 aria-label={fullDate(x.date) + ' ' + x.rate + '%'}
                 style={{
-                  background: x.rate
-                    ? 'color-mix(in srgb,var(--acid) ' + x.rate + '%,#262a25)'
-                    : undefined,
+                  background: x.rate ? 'color-mix(in srgb,var(--acid) ' + x.rate + '%,#262a25)' : undefined,
                 }}
                 onClick={() => pick(x.date)}
               />
@@ -454,19 +474,31 @@ function Journal() {
   const entries = Object.keys(s.journal)
     .sort()
     .reverse()
-    .filter((d) => (s.journal[d].note + ' ' + fullDate(d)).toLowerCase().includes(search.toLowerCase()))
+    .filter((d) =>
+      [
+        s.journal[d].note,
+        fullDate(d),
+        d,
+        s.journal[d].rating ? s.journal[d].rating + '/10' : '',
+        feels[s.journal[d].mood - 1],
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+    )
   const keys = Object.keys(photos)
     .filter((k) => s.runs.some((r) => k.startsWith(r.id + ':')))
     .sort((a, b) => b.slice(-10).localeCompare(a.slice(-10)))
   return (
     <div className="two">
       <section className="panel stack">
+        <NotesCard />
         <h2>Reflections</h2>
         {!!Object.keys(s.journal).length && (
           <input
             type="search"
             aria-label="Search reflections"
-            placeholder="Search notes or dates"
+            placeholder="Note, date, mood or rating"
             value={search}
             onChange={(e) => set(e.target.value)}
           />
@@ -474,12 +506,7 @@ function Journal() {
         {!entries.length && (
           <div className="empty">
             <NotebookPen size={30} color="var(--acid)" />
-            <p>
-              {search ? 'No matching reflections.' : 'Record a win, a setback, or a plan for tomorrow.'}
-            </p>
-            <button className="link" onClick={() => open({ type: 'journal' })}>
-              Write an entry
-            </button>
+            <p>{search ? 'No matching reflections.' : 'Record a win, a setback, or a plan for tomorrow.'}</p>
           </div>
         )}
         {entries.map((k) => {
@@ -491,6 +518,7 @@ function Journal() {
                 <button onClick={() => pick(k)}>
                   {Mood && <Mood size={21} color="var(--acid)" />}
                   {fullDate(k)}
+                  {j.rating ? ' · ' + j.rating + '/10' : ''}
                 </button>
                 <button className="link" onClick={() => open({ type: 'journal', date: k })}>
                   Edit
@@ -504,8 +532,8 @@ function Journal() {
       <section className="panel stack">
         <h2>Progress photos</h2>
         <p>
-          Photos stay in this browser. Include them in a backup before switching devices or clearing
-          browser data.
+          Photos stay in this browser. Include them in a backup before switching devices or clearing browser
+          data.
         </p>
         {keys.length ? (
           <div className="gallery">

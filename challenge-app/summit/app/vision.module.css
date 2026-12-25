@@ -1,0 +1,99 @@
+.panel {
+  text-align: left;
+  width: 100%;
+  gap: 13px;
+  border-color: #c0f94936;
+  background: linear-gradient(108deg, #c0f94908, transparent 64%), var(--panel);
+}
+.panel:hover {
+  border-color: #c0f94980;
+}
+.panel strong {
+  font-size: 1.19rem;
+  letter-spacing: -0.035em;
+}
+.icon,
+.expand {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--mid);
+  background: var(--faint);
+}
+.icon {
+  color: var(--acid);
+  background: #c0f94918;
+}
+.copy,
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.36;
+}
+.entry {
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0 6px;
+  white-space: pre-wrap;
+}
+.steps {
+  display: flex;
+  gap: 5px;
+}
+.steps button {
+  flex: 1;
+  min-height: 46px;
+  color: var(--mid);
+  font-weight: 700;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+  background: var(--faint);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 4px;
+}
+.steps button[aria-pressed='true'] {
+  color: var(--acid);
+  border-color: #c0f94966;
+  background: #c0f94914;
+}
+.steps button:enabled:hover,
+.expand:hover {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+.check {
+  flex: 1;
+  text-align: left;
+  min-height: 44px;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.done {
+  color: var(--mid);
+  text-decoration: line-through;
+}
+.privacy {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  line-height: 1.45;
+}
+.link {
+  min-height: 44px;
+  color: var(--sub);
+  font-weight: 700;
+}
+.link:hover {
+  color: var(--acid);
+}
+.error {
+  color: var(--red);
+}

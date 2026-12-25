@@ -4,7 +4,7 @@ export type V4 = State & { version: 4; challenges: Book }
 export type ArchiveV4 = { format: 'summit-4'; data: V4; photos: Record<string, string> }
 
 // Keep the original run IDs, photo keys and linked totals intact. Starting the
-// first parallel challenge is the only automatic promotion path in the UI.
+// first plan or explicitly saving a new feature opts a test account into v4.
 export function promote(s: State): V4 {
   return { ...s, version: 4, challenges: s.challenges ?? emptyBook() }
 }

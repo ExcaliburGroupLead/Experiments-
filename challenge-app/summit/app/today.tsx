@@ -1,4 +1,6 @@
 'use client'
+import { RestStrip } from './extras'
+import { PlannerCard } from './planner'
 import { PlanPanel } from './plan-panel'
 import { useState } from 'react'
 import {
@@ -35,6 +37,7 @@ import {
 } from '../lib/model'
 import { addDays } from '../lib/dates'
 import { useUI, Art, Checkmark, Bar, Ring, Tabs } from './ui'
+import { milestones } from '../lib/core/planning'
 
 function Hero({ run: r }: { run: Run }) {
   const { d, now, open, pick } = useUI()
@@ -331,8 +334,10 @@ function Week() {
 }
 export function GoalLine({ h }: { h: Habit }) {
   const { s, open, now } = useUI()
-  const num = total(h, s, now),
-    rate = pct(num, h.target)
+  const steps = h.milestoneGoal ? milestones(s, h.id) : undefined
+  const num = steps?.done ?? total(h, s, now),
+    target = steps?.count ?? h.target,
+    rate = pct(num, target)
   return (
     <button className="goal-line" onClick={() => open({ type: 'goal', habit: h })}>
       <Art icon={h.icon} />
@@ -343,7 +348,9 @@ export function GoalLine({ h }: { h: Habit }) {
         </div>
         <Bar rate={rate} />
         <small>
-          {fmt(num)} / {fmt(h.target)} {h.unit}
+          {steps && !target
+            ? 'Add a milestone'
+            : fmt(num) + ' / ' + fmt(target) + ' ' + (steps && target === 1 ? 'milestone' : h.unit)}
           {h.end ? ' · ' + (h.end < now ? 'Ended ' : 'By ') + label(h.end) : ''}
         </small>
       </div>
@@ -351,14 +358,18 @@ export function GoalLine({ h }: { h: Habit }) {
   )
 }
 export function Suggestions() {
-  const { open } = useUI()
+  const { open, pilot } = useUI()
   const suggest: Partial<Habit>[] = [
     { title: 'Read 24 books', unit: 'books', icon: 'book', target: 24 },
     { title: 'Run 500 miles', unit: 'miles', icon: 'outside', target: 500 },
   ]
   return (
     <>
-      <p>Set a target for the year. Try a starting point or create your own.</p>
+      <p>
+        {pilot
+          ? 'Track a number or build a goal from milestones in your daily plan.'
+          : 'Set a target for the year. Try a starting point or create your own.'}
+      </p>
       <div className="suggestions">
         {suggest.map((h) => (
           <button key={h.title} onClick={() => open({ type: 'habit', kind: 'total', suggest: h })}>
@@ -411,7 +422,14 @@ function NoteQuick() {
           <Pencil size={17} />
         </button>
       </div>
-      <button onClick={() => open({ type: 'journal' })}>{journal?.note || 'How did today feel?'}</button>
+      <button onClick={() => open({ type: 'journal' })}>
+        {journal?.note ||
+          (journal?.rating
+            ? journal.rating + '/10'
+            : journal?.mood
+              ? 'Mood recorded'
+              : 'How did today feel?')}
+      </button>
     </section>
   )
 }
@@ -453,14 +471,12 @@ export function Today() {
         )}
       </div>
       <Score />
-      {s.challenges ? (
-        <div className="stack">
-          <PlanPanel mode="today" />
-          <Checklist />
-        </div>
-      ) : (
+      <div className="stack">
+        <PlannerCard />
+        <RestStrip />
+        <PlanPanel mode="today" />
         <Checklist />
-      )}
+      </div>
       <aside>
         <Week />
         <GoalsQuick />

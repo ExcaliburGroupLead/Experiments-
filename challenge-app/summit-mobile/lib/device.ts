@@ -1,3 +1,4 @@
+import { plannerCsv } from './core/planning.ts'
 import { challengeCsv } from './core/tracker.ts'
 import { type State, validate, initial, historyItems, items, record, localDay } from './model.ts'
 import { addDays } from './dates.ts'
@@ -54,6 +55,11 @@ export function restoreSummary(s: State, photos: number, pilot: boolean) {
       (attempts === 1 ? '' : 's') +
       (custom ? ' (' + custom + ' custom)' : ''),
     s.habits.length + (s.habits.length === 1 ? ' goal or habit' : ' goals and habits'),
+    ...(s.planner ? [s.planner.tasks.length + ' tasks', s.planner.sessions.length + ' focus sessions'] : []),
+    ...(s.pages ? [s.pages.length + ' notebook pages'] : []),
+    ...(s.vision
+      ? [s.vision.wishes.length + ' wishes', s.vision.snapshots.length + ' vision snapshots']
+      : []),
     entries + (entries === 1 ? ' journal entry' : ' journal entries'),
     photos + (photos === 1 ? ' photo' : ' photos'),
   ].join(' · ')
@@ -82,6 +88,7 @@ export function csv(s: State) {
     }
   }
   for (const row of challengeCsv(s)) rows.push(row)
+  rows.push(...plannerCsv(s))
   if (s.challenges) rows.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   rows.unshift(['Date', 'Source', 'Task', 'Amount', 'Unit', 'Target', 'Status'])
   const quote = (x: string) => '"' + (/^\s*[=+@-]/.test(x) ? "'" : '') + x.replaceAll('"', '""') + '"'

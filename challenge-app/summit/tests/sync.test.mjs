@@ -324,3 +324,94 @@ test('migration waits for queued edits and stale v3 writes can be exported and r
     false,
   )
 })
+
+test('pilot sync keeps the planner and notebook together and rejects stale or broken links', async (t) => {
+  env.SUMMIT_V4_WRITE = '1'
+  t.after(() => {
+    delete env.SUMMIT_V4_WRITE
+  })
+  const c = await client('planner-owner')
+  const day = '2027-01-03'
+  const legacy = initial()
+  assert.equal(await c.put(0, legacy), 200)
+  const task = {
+    id: 'first',
+    title: 'Outline',
+    priority: 'high',
+    day,
+    done: false,
+    main: true,
+    tag: 'work',
+    subtasks: [],
+  }
+  const modern = {
+    ...upgraded(legacy),
+    journal: { [day]: { note: 'Made time', mood: 4, rating: 8 } },
+    pages: [{ id: 'page1', title: 'Draft', body: 'Start here', revision: 1, updated: day }],
+    planner: { tasks: [task], breaks: [], sessions: [{ id: 'session1', day, taskId: 'first', minutes: 25 }] },
+    vision: {
+      answers: { day: '', body: '', people: '', craft: '', next: 'First draft' },
+      wishes: [],
+      snapshots: [],
+    },
+  }
+  assert.equal(await c.put(1, modern), 200)
+  assert.equal(await c.put(1, upgraded(legacy)), 409)
+  assert.equal(await c.put(2, { ...modern, planner: { ...modern.planner, tasks: [] } }), 400)
+  assert.equal(await c.put(2, { ...modern, pages: [{ ...modern.pages[0], parent: 'orphan' }] }), 400)
+  assert.equal(
+    await c.put(2, {
+      ...modern,
+      planner: { ...modern.planner, breaks: [{ day, habitId: legacy.runs[0].id }] },
+    }),
+    400,
+  )
+  const result = await (await c.get()).json()
+  assert.equal(result.version, 2)
+  assert.deepEqual(result.data, JSON.parse(JSON.stringify(modern)))
+})
+
+test('pilot sync stores repeated milestones and rejects duplicate occurrences and numeric goal logs', async (t) => {
+  env.SUMMIT_V4_WRITE = '1'
+  t.after(() => {
+    delete env.SUMMIT_V4_WRITE
+  })
+  const c = await client('series-owner')
+  const legacy = initial()
+  assert.equal(await c.put(0, legacy), 200)
+  const goal = {
+    id: 'book',
+    title: 'Publish a book',
+    kind: 'total',
+    icon: 'book',
+    start: '2027-01-01',
+    weekdays: [1, 2, 3, 4, 5, 6, 0],
+    unit: 'milestones',
+    target: 1,
+    step: 1,
+    logs: {},
+    milestoneGoal: true,
+    archived: false,
+  }
+  const tasks = ['2027-01-01', '2027-01-08'].map((day, i) => ({
+    id: 'chapter-' + i,
+    day,
+    title: 'Write a chapter',
+    done: i === 0,
+    priority: 'high',
+    main: true,
+    tag: 'writing',
+    goalId: goal.id,
+    subtasks: [],
+    series: { id: 'chapters', cadence: 'weekly', date: day },
+  }))
+  const planner = { tasks, breaks: [], sessions: [] }
+  const modern = { ...upgraded(legacy), habits: [goal], planner }
+  assert.equal(await c.put(1, modern), 200)
+  const duplicate = { ...tasks[1], series: tasks[0].series }
+  assert.equal(await c.put(2, { ...modern, planner: { ...planner, tasks: [tasks[0], duplicate] } }), 400)
+  assert.equal(await c.put(2, { ...modern, habits: [{ ...goal, logs: { [goal.start]: 1 } }] }), 400)
+  const result = await (await c.get()).json()
+  assert.equal(result.version, 2)
+  assert.deepEqual(result.data, JSON.parse(JSON.stringify(modern)))
+})

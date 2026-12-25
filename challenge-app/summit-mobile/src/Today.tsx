@@ -1,3 +1,5 @@
+import { RestStrip } from './Extras'
+import { PlannerCard } from './Planner'
 import { PlanPanel } from './PlanPanel'
 import React, { useEffect, useState } from 'react'
 import { Alert, ImageBackground, Pressable, StyleSheet, View } from 'react-native'
@@ -377,6 +379,8 @@ export function Today() {
       ) : null}
       <Hero />
       <Week />
+      <PlannerCard />
+      <RestStrip />
       <PlanPanel mode="today" />
       <Progress />
       {day > now && (
@@ -444,7 +448,8 @@ export function Today() {
           <View style={{ flex: 1, gap: 3 }}>
             <Txt bold>Daily reflection</Txt>
             <Txt numberOfLines={2} size={14} color={C.muted}>
-              {note?.note || (note?.mood ? 'Mood recorded' : 'What stood out today?')}
+              {note?.note ||
+                (note?.rating ? note.rating + '/10' : note?.mood ? 'Mood recorded' : 'What stood out today?')}
             </Txt>
           </View>
           <ChevronRight color={C.muted} size={18} />

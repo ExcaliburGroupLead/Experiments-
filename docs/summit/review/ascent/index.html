@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Summit · Daily ascent</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img
+            src="../../../../challenge-app/summit-mobile/assets/mark.svg"
+            alt=""
+          />SUMMIT
+        </div>
+        <select id="challenge" aria-label="Challenge">
+          <option>75 Hard</option>
+          <option>Walk 28</option></select
+        ><small>Simulated</small>
+      </header>
+      <div class="date">
+        <div>
+          <span class="eyebrow" id="date"></span>
+          <h1 id="view"></h1>
+        </div>
+        <button id="browse"></button>
+      </div>
+      <section id="hero" class="hero" aria-label="Daily challenge">
+        <div class="scene">
+          <div class="rail">
+            <span class="eyebrow" id="eyeline"></span
+            ><span class="mark">⌁</span>
+          </div>
+          <div id="heroTitle" class="display"></div>
+          <div id="route" aria-hidden="true">
+            <svg viewBox="0 0 356 184" preserveAspectRatio="none">
+              <path
+                class="contour"
+                transform="translate(48 65)"
+                d="M-40 98Q35 75 66 86T155 56T235 47T339 9 M-40 107Q35 84 66 95T155 65T235 56T339 18 M-40 116Q35 93 66 104T155 74T235 65T339 27"
+              />
+              <path
+                id="trail"
+                pathLength="1"
+                d="M92 183L147 160 168 164 194 134 209 138 216 107 228 103 232 86 246 68 251 47 253 37"
+              />
+              <g id="flag" transform="translate(253 37)">
+                <circle r="4" />
+                <path d="M0 0v-21l17 4-17 6" />
+              </g>
+            </svg>
+          </div>
+          <div id="sparks" aria-hidden="true"></div>
+          <button id="dismiss" hidden>Skip animation</button>
+        </div>
+        <div id="remain"></div>
+        <div id="summary"></div>
+        <div class="meter"><i id="fill"></i></div>
+      </section>
+      <div class="listhead">
+        <h2>Daily checklist</h2>
+        <span id="fraction"></span>
+      </div>
+      <div id="list"></div>
+      <div class="listhead">
+        <h2>Personal goal</h2>
+        <small>Optional</small>
+      </div>
+      <button id="extra" class="row"></button>
+      <footer>
+        <button id="reset">Reset demo to 5/6</button
+        ><span>Preview data only</span>
+      </footer>
+      <span role="status" id="announce" class="sr"></span>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

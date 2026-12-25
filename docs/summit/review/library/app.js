@@ -2,6 +2,7 @@
 const app = document.querySelector('#app');
 const tabs = document.querySelector('#tabs');
 const strokes = {
+  stop:'M6 6h12v12H6z',
   trail:'M3 19l6-11 4 6 3-4 5 9z M6 19l6-3',
   peak:'M2 19L10 5l4 7 2-3 6 10z',leaf:'M4 17C3 7 12 4 21 4c0 10-5 17-14 14m-3 3L16 9',
   meal:'M6 3v7m3-7v7m-6-7v7q3 5 6 0m-3 3v8m13 0V3q-6 3-5 11h5',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1zm0 0v14',
@@ -17,11 +18,12 @@ const heading = (eyebrow,title,blurb='') => '<div class="kicker">'+esc(eyebrow)+
 const back = (title,action)=>button(icon('back')+esc(title),action,'back');
 const sample = 'For 4 weeks I want to sketch for 15 minutes, three evenings a week. Keep mornings free.';
 const blankTask = ()=>({action:'',target:'',frequency:''});
-let filter='All', chosen=0, draft=null, mode='', origin='', words='', transcript='', screen='';
+let filter='All', chosen=0, draft=null, mode='', origin='', words='', dictationTimer=null;
 let focusAfter='', expandedRules=false;
 
 function frame(view,body,showTabs=false){
-  screen=view; app.innerHTML=body;
+  stopDictation()
+  app.dataset.screen=view; app.innerHTML=body;
   tabs.innerHTML=showTabs?['Calendar','Goals','Today','Journal','Insights'].map((name,i)=>{
     const inner=icon(['calendar','goals','peak','book','chart'][i])+name;
     return name==='Goals'?button(inner,'goals','tab current'):'<span class="tab '+(i===2?'middle':'')+'">'+inner+'</span>';
@@ -62,14 +64,42 @@ function rules(p){
 }
 function composer(){
   frame('compose',back('Library','library')+heading('Custom challenge','Create your own','Start with what you want to do. You’ll review the rules before confirming.')+
-    '<label for="words">Describe your challenge</label><div class="composer"><textarea id="words" maxlength="1200" placeholder="What would you like to do, and how often?">'+esc(words)+'</textarea><div class="composebar">'+button('Try an example','example','textbtn')+'<button type="button" class="icon mic" data-act="voice" aria-label="Try a simulated voice note">'+icon('mic')+'</button></div></div>'+
-    '<p class="note">Example: sketch for 15 minutes, three evenings a week. The mic uses a sample transcript.</p><div class="stack">'+button('Build a draft '+icon('arrow'),'generate','primary')+button('Build manually','manual')+'</div><p class="note">Local design demo. Use fictional details.</p>');
+    '<label for="words">Describe your challenge</label><div class="composer"><textarea id="words" maxlength="1200" placeholder="What would you like to do, and how often?">'+esc(words)+'</textarea><div class="composebar">'+button('Try an example','example','textbtn')+'<button type="button" class="icon mic" data-act="voice" aria-label="Start simulated dictation" aria-describedby="voice-status">'+icon('mic')+'</button></div></div>'+
+    '<p class="note" id="voice-status" role="status">Try “Sketch for 15 minutes after work.” The mic simulates dictation here. No audio is recorded.</p><div class="stack">'+button('Build a draft '+icon('arrow'),'generate','primary')+button('Build manually','manual')+'</div><p class="note">Local design demo. Use fictional details.</p>');
   app.querySelector('[data-act="generate"]').disabled=!words.trim();
 }
-function voice(){
-  transcript=sample;
-  frame('voice',back('Cancel','return-voice')+heading('Simulated voice note','Review the words','This is a sample transcript. Your microphone stays off.')+
-    '<label for="transcript">Editable transcript</label><textarea id="transcript" rows="5" maxlength="1200">'+esc(transcript)+'</textarea><div class="stack spacer">'+button('Use this transcript','use-voice','primary')+button('Discard transcript','return-voice')+'</div>');
+function stopDictation() {
+  if (dictationTimer === null) return
+  clearInterval(dictationTimer)
+  dictationTimer = null
+  const mic = app.querySelector('[data-act="voice"]')
+  mic.innerHTML = icon('mic')
+  mic.setAttribute('aria-label', 'Start simulated dictation')
+  app.querySelector('#voice-status').textContent = 'Edit the words above or build your draft.'
+  app.querySelector('[data-act="generate"]').disabled = !words.trim()
+}
+
+function toggleDictation() {
+  if (dictationTimer !== null) return stopDictation()
+  const field = app.querySelector('#words')
+  const status = app.querySelector('#voice-status')
+  const parts = sample.split(' ')
+  if (field.value.length + sample.length + 1 > field.maxLength) {
+    status.textContent = 'Shorten the description to make room for the sample.'
+    return
+  }
+  const mic = app.querySelector('[data-act="voice"]')
+  mic.innerHTML = icon('stop')
+  mic.setAttribute('aria-label', 'Stop simulated dictation')
+  app.querySelector('[data-act="generate"]').disabled = true
+  status.textContent = 'Simulating dictation. Type or tap stop to edit. Your microphone is off.'
+  dictationTimer = setInterval(() => {
+    const space = field.value && !/\s$/.test(field.value) ? ' ' : ''
+    words = field.value + space + parts.shift()
+    field.value = words
+    field.scrollTop = field.scrollHeight
+    if (!parts.length) stopDictation()
+  }, 180)
 }
 function blank(){return {name:'',days:'',tasks:[blankTask()],rest:'',miss:'',win:'',optional:''}}
 function fromWords(text){
@@ -117,8 +147,7 @@ app.addEventListener('toggle',e=>{if(e.target.id==='rule-edit')expandedRules=e.t
 app.addEventListener('invalid',e=>{const section=e.target.closest('details');if(section)section.open=true},true);
 app.addEventListener('input',e=>{
   const el=e.target;
-  if(el.id==='words'){words=el.value;app.querySelector('[data-act="generate"]').disabled=!words.trim()}
-  if(el.id==='transcript'){transcript=el.value;app.querySelector('[data-act="use-voice"]').disabled=!transcript.trim()}
+  if(el.id==='words'){stopDictation();words=el.value;app.querySelector('[data-act="generate"]').disabled=!words.trim()}
   if(el.dataset.field){
     const [key,index]=el.dataset.field.split('-');
     if(index===undefined)draft[key]=el.value;else draft.tasks[Number(index)][key]=el.value;
@@ -143,9 +172,7 @@ document.addEventListener('click',e=>{
     case 'goals': goals();break;
     case 'compose': words='';composer();break;
     case 'example': words=sample;composer();app.querySelector('#words').focus();break;
-    case 'voice': voice();break;
-    case 'return-voice': transcript='';composer();app.querySelector('[data-act="voice"]').focus();break;
-    case 'use-voice': words=transcript;transcript='';composer();app.querySelector('#words').focus();break;
+    case 'voice': toggleDictation();break;
     case 'manual': expandedRules=false;draft=blank();origin='manual';mode='custom';editor();break;
     case 'generate': expandedRules=false;draft=fromWords(words.trim());origin='words';mode='custom';editor();break;
     case 'custom': case 'standard':

@@ -55,13 +55,39 @@ const captures=process.env.CAPTURE_DIR;
       await text('Describe your challenge','For 10 days I plan to walk 20 minutes daily.');
       await act('generate').click();assert.equal(await page.getByLabel('Duration in days').inputValue(),'10');
       assert.equal(await page.getByLabel('Required task 1').inputValue(),'walk');await btn('Cancel').click();
-      await text('Describe your challenge','My typed idea');await btn('Try a simulated voice note').click();
-      await shot('Summit-Transcript');await btn('Discard transcript').click();assert.equal(await page.locator('#words').inputValue(),'My typed idea');
-      await btn('Try a simulated voice note').click();await page.getByLabel('Editable transcript').fill('For 2 weeks I want to read 5 pages daily.');
-      await btn('Use this transcript').click();await act('generate').click();
+      const description=page.getByLabel('Describe your challenge')
+      const startMic=btn('Start simulated dictation')
+      const stopMic=btn('Stop simulated dictation')
+      await description.fill('My typed idea.')
+      await startMic.focus()
+      await page.keyboard.press('Enter')
+      await page.waitForFunction(()=>document.querySelector('#words').value.endsWith('4 weeks'))
+      await stopMic.click()
+      const stopped=await description.inputValue()
+      assert.ok(stopped.startsWith('My typed idea. For 4 weeks'))
+      await page.waitForTimeout(350)
+      assert.equal(await description.inputValue(),stopped)
+      await description.fill('')
+      await startMic.click()
+      await page.waitForFunction(()=>document.querySelector('#words').value.includes('15 minutes'))
+      assert.ok(await act('generate').isDisabled())
+      await shot('Summit-Inline-Voice')
+      await description.fill('For 2 weeks I want to read 5 pages daily.')
+      await page.waitForTimeout(400)
+      assert.equal(await description.inputValue(),'For 2 weeks I want to read 5 pages daily.')
+      await act('generate').click()
       assert.equal(await page.getByLabel('Duration in days').inputValue(),'14');assert.equal(await page.getByLabel('Target per check-in').inputValue(),'5 pages');
       assert.equal(await page.getByLabel('How often?').inputValue(),'daily');await btn('Cancel').click();
-      await btn('Try an example').click();await act('generate').click();await shot('Summit-Draft');
+      await startMic.click()
+      await btn('Library').click()
+      await act('compose').click()
+      await page.waitForTimeout(350)
+      assert.equal(await description.inputValue(),'')
+      await startMic.click()
+      await startMic.waitFor()
+      assert.ok((await description.inputValue()).endsWith('Keep mornings free.'))
+      await act('generate').click()
+      await shot('Summit-Draft')
       await page.getByText('Attach an optional goal',{exact:true}).click();await text('Personal goal (optional)','Make a postcard for a friend');
       await btn('Preview challenge').click();await shot('Summit-Preview');await btn('Edit draft').click();
       assert.equal(await page.getByLabel('Personal goal (optional)').inputValue(),'Make a postcard for a friend');await btn('Preview challenge').click();await btn('Confirm custom draft').click();

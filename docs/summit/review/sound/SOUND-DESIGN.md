@@ -1,5 +1,7 @@
 # Summit sound design review
 
+**Owner decision · deferred.** The owner rejected all four synthesized samples, including their use in the reel and the two audible review videos (Sentinel_6d430391b6f08191afa5560924cd261e). These files remain as review provenance. No current audio is approved for shipping. Future sound design, timer audio and an optional setting belong in the non-launch-blocking backlog. Use the approved [silent daily celebration](../finish/summit-finish-line.mp4) and [silent challenge finale](../finale/Summit-Challenge-Finale.mp4) for visual review.
+
 All four effects are original, deterministic procedural synthesis. No samples, songs, recognizable melody, or external recordings. They are distinct but share a restrained tactile / outdoor achievement character. The cue sequence in the 16-second review reel is as follows:
 
 | Cue | Listen at | Duration | Peak | Product event |

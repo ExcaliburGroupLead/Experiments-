@@ -1,5 +1,9 @@
 # Summit · 2027 product roadmap
 
+**Simple by default, customizable by choice.** Offer a clear standard route with understandable defaults. Make customization easy to find and progressively reveal the rules people want to change. Manual setup and explicit confirmation remain available. [Challenge library and builder review](review/library/README.md)
+
+**Sound backlog.** The owner rejected the four synthesized samples. Optional sound preferences, celebration cues and timer audio are deferred and do not gate launch. The silent daily and challenge celebrations remain the approved visual references. [Audio decision and provenance](review/sound/SOUND-DESIGN.md)
+
 **Launch requires sign-in and cloud-backed progress across devices.** The current device-only native build predates this requirement. The December 14 schedule below preserves earlier estimates for context. See [reviews 5–8 and the launch acceptance plan](cloud-and-review-05-08.md) and [onboarding review 1](onboarding-review-01.md).
 
 **Today dashboard direction:** [Product review 2 — Today remains home](today-review-02.md) records the owner’s selector and remaining-task-card direction, with proposed details and unresolved scheduled-start semantics kept separate.

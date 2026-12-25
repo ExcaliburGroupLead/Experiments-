@@ -1,5 +1,7 @@
 # Summit sound review archive
 
+**Rejected sound samples.** The retained audio is historical review material. See the [owner decision and backlog status](SOUND-DESIGN.md).
+
 Exact original files from the producer’s source ZIP and delivered review artifacts; the redundant ZIP is not committed. All four original procedural sound effects, the four-cue reel and the audible challenge finale are synthetic design review material. This does not implement audio in the app, approve a default preference, modify challenge rules, or change the original silent recordings.
 
 ## Files and timing

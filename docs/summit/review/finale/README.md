@@ -1,0 +1,11 @@
+# Summit | The Last Climb
+A silent, original challenge-win design prototype (Astra 6.2). Use the self-contained HTML on an offline browser, or review the MP4. All records and the account name are fictional. Not a release, not a real data import.
+
+The made-up 75 Hard attempt starts Jan 1, 2027 and finishes Mar 16 after 75 days, six completed daily requirements, 450 check-ins and 150 workouts. The timeline retraces the 75 checkpoints, breaks a two-sided race tape, throws a field of lime and brass confetti and reveals a finisher medal above Avery L.’s results ticket. On confirmation, an accessible recap is available. A finished-without-win sample has no celebration or badge. Existing rules determine whether the attempt was won; merely ending an interval is not sufficient.
+
+Local prototype session storage contains only a synthetic one-time presentation flag. No network requests, third-party brands, music, analytics or real records. It never replays merely on reopening completed history, honors reduced-motion by showing a static finisher record, and supports skipping. Explicitly resetting the demo permits another synthetic performance. A deployed app must key seen state by account and attempt and last award across devices; this sample only simulates that boundary.
+
+MP4: deterministic design render, 540×1040, 24 fps, 192 frames, 8 seconds, H.264, no audio stream. Not a recording of the installed app. Source footage is rendered by Pillow/ffmpeg using the original Summit mountain, typography and new vector medal/ticket art. Images at the climb, finish tape, confetti and settled state were visually checked. Offline HTML uses this identical MP4 and final card. Headless local Chromium/Firefox/WebKit binaries unavailable; JavaScript state tested via synthetic DOM mocks, not a native device or browser interaction test. Reduced-motion and focus must receive physical acceptance before integration.
+
+Source build: populate assets/peak.jpg and assets/Summit.ttf from SummitApp PR1 commit 62c3fd4456fdda75c05e1a9896fe36737d4a168e in the root of this directory, install Inter regular/bold & DejaVuSansMono at the paths referenced in render.py, Pillow and ffmpeg. Then python render.py, python build.py, node verify.cjs. PNG and MP4 can instead be used directly. No production repository edits were made.
+

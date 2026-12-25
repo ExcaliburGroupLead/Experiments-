@@ -154,7 +154,8 @@ h2 {
   text-wrap: balance;
 }
 .finished .display {
-  font-size: 50px;
+  font-size: clamp(32px, 10vw, 42px);
+  text-transform: none;
   color: #f6ffd9;
 }
 .finished .scene {

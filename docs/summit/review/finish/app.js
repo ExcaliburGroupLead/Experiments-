@@ -65,12 +65,12 @@ function render() {
   $("browse").textContent = past ? "Back to today" : "View yesterday";
   $("hero").classList.toggle("finished", all);
   $("eyeline").textContent = all
-    ? "Daily summit reached"
+    ? "Daily finish"
     : hard
       ? "Today’s priorities"
       : "Weekly challenge";
   $("heroTitle").innerHTML = all
-    ? "Day<br>complete."
+    ? "Reached today’s summit!"
     : hard
       ? n === 5
         ? "One more<br>to the top."
@@ -197,7 +197,7 @@ document.onclick = (e) => {
     render();
     if (first) {
       $("announce").textContent =
-        "Daily summit reached. All six required tasks complete.";
+        "Reached today’s summit! All six required tasks complete.";
       celebrate();
     } else
       $("announce").textContent =

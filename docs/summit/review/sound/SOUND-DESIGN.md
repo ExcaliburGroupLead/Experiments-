@@ -23,3 +23,9 @@ Use the exact approved race ribbon recording when available. For the 2.15-second
 
 The master tracks and original generator are in the source pack. Measured decoded audio stream and video hash checked. No physical listening or speaker test was available in this executor; subjective device review outstanding.
 
+
+[Watch the daily finish with sound](Summit-Daily-Finish-Audible.mp4) · [Silent original](../finish/summit-finish-line.mp4)
+
+In the approved “Reached today’s summit!” recording, zero-based frame 48 (1.92 s) still shows a joined ribbon. Frame 49 (1.96 s) is the first with daylight between the halves. The 2.15 s day-complete master starts at 1.40 s, placing the snap at 1.96 s and the bell at 1.99–2.05 s. Correlation against the decoded stereo AAC track located the cue at sample 67,200 at 48 kHz. Decoded true peak was −10.8 dBTP with zero clipped samples.
+
+Both copies contain the same 167 H.264 frames at 390 × 844 and 25 fps over 6.68 s. Their stream-copied Annex B video SHA-256 is `c1db29cb99dcafd727b2d9d628a75c9cac8278456ca84147382ca3a8857bd3dd`. This review file demonstrates cue timing. Phone speaker playback and system silent-mode behavior still need device testing.

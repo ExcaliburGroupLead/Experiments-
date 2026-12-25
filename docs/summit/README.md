@@ -1,5 +1,7 @@
 # Summit · 2027 product roadmap
 
+**New product direction:** [Onboarding review 1 — approved decisions and pending acceptance](onboarding-review-01.md) supersedes the optional-account direction below for the intended new product. The current native local-only/no-account draft remains a separate release scope. This roadmap retains its historical assumptions; the new specification does not claim implementation or settle providers, sync or privacy.
+
 December 14, 2026 · **For review** · [Research and interview guide](2026-12-14-research.md) · [Product specification](../superpowers/specs/2026-12-14-summit.md)
 
 ## What to build next

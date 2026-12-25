@@ -4,6 +4,8 @@
 
 **Today dashboard direction:** [Product review 2 — Today remains home](today-review-02.md) records the owner’s selector and remaining-task-card direction, with proposed details and unresolved scheduled-start semantics kept separate.
 
+**Task and tracking review:** [Product review 3/4](tasks-tracking-review-03-04.md) records workout, diet and reading directions, tracking explanations, proposed labels and unresolved choices.
+
 December 14, 2026 · **For review** · [Research and interview guide](2026-12-14-research.md) · [Product specification](../superpowers/specs/2026-12-14-summit.md)
 
 ## What to build next

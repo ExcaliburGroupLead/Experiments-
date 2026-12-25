@@ -4,9 +4,9 @@
 
 ## Release boundary
 
-The present native release draft is local-only with no account requirement. The **intended new product requires an account before app usage**. This decision supersedes optional-account onboarding as a future-product direction in the earlier roadmap; it does not retrofit the current native draft or prove account/sync implementation exists. Existing web authentication does not settle the new native identity architecture.
+Review 1 required an account before app usage. The subsequent review added **cloud-backed cross-device sync as a launch requirement**. The existing native build stores records locally and still needs authenticated sync to qualify for launch. [Launch acceptance plan](cloud-and-review-05-08.md)
 
-Do not carry current local-only privacy statements into the new product as promises. Account storage, sync, AI processing and consent remain undecided. No new launch, offline, cross-device recovery or data-retention guarantees follow from this review.
+The provider, record and photo coverage, retention, offline access, AI processing and consent remain open. Update privacy disclosures once the data flow is verified.
 
 ## Approved behavior and acceptance gates
 
@@ -42,7 +42,7 @@ All boxes are pending implementation/verification, not completed QA.
 - Specific thresholds and rules for the twelve templates; valid combinations and success semantics for customized formats.
 - How to handle a requested rule change during an active attempt, including effective dates, identity/history and credits. No silent in-place edits.
 - Exact meaningful-opening-session identity/counting, including initial sign-in, reload/reopen, interruptions and multiple devices; minimum setup on the third such session.
-- Account provider, authentication lifecycle, data storage, sync, privacy, retention/deletion and transition from current local-only records.
+- Account provider, authentication lifecycle, data storage, scope of synced records, privacy, retention/deletion and transition from current local-only records.
 - AI provider, local versus remote processing, data sent, consent and proposal failure/retry behavior. OS dictation availability/privacy must not be presented as an approved app-operated voice pipeline.
 - Preferred-name field requirements and editing details; traction criteria before any later paywall proposal.
 

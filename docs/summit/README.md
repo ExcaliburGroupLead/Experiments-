@@ -1,6 +1,6 @@
 # Summit · 2027 product roadmap
 
-**New product direction:** [Onboarding review 1 — approved decisions and pending acceptance](onboarding-review-01.md) supersedes the optional-account direction below for the intended new product. The current native local-only/no-account draft remains a separate release scope. This roadmap retains its historical assumptions; the new specification does not claim implementation or settle providers, sync or privacy.
+**Launch requires sign-in and cloud-backed progress across devices.** The current device-only native build predates this requirement. The December 14 schedule below preserves earlier estimates for context. See [reviews 5–8 and the launch acceptance plan](cloud-and-review-05-08.md) and [onboarding review 1](onboarding-review-01.md).
 
 **Today dashboard direction:** [Product review 2 — Today remains home](today-review-02.md) records the owner’s selector and remaining-task-card direction, with proposed details and unresolved scheduled-start semantics kept separate.
 
@@ -23,7 +23,7 @@ Estimates assume one full-time engineer with part-time design and QA. They descr
 | Dec 14–31, 2026 · 3–5 engineering days | Fix restart history and schedule parity. Practice on iPhone and Android. Export, restore and undo a private test backup. | No migration of an active attempt for the January 1 start. Confirm an independent backup and test the rollover and restart. |
 | January · 3–5 engineering weeks | Ship a custom builder behind a pilot flag. Launch Walk 28, Read 30 and Focus 14 alongside existing presets. Show where each action counts. | 6 of 8 testers build unaided in two minutes. 7 of 8 explain the credits. Historical results are identical except the approved history fix. |
 | February · 2–3 engineering weeks | Read-only Apple Health in an iOS development build. Count linked personal steps on device. Suggest workouts for confirmation. | Test on a real iPhone with and without a Watch. Zero silent resets, wrong automatic credits or duplicate sessions. Manual mode still works. |
-| February–April · 3–5 engineering weeks | Optional account sync for selected non-Health records. A phone can recover edits made offline without losing web changes. | Start an identity feasibility check early. With no supported owner bridge, retain backups and defer cloud rollout. Require an account-isolation and restore drill. |
+| Launch dependency · re-estimate | The former optional sync pilot is superseded. A user can sign in and continue on another device. | Prove owner mapping, durable retries, conflict handling, account isolation and recovery on two devices before launch. |
 | After the pilot · 1–2 engineering weeks | Share a clean challenge template with a friend. Review remaining weekly pace after Day 75. | Confirm all 8 usability testers understand what leaves their device. Ask diary participants what they still use in week two before investing in live groups. |
 
 **First five workdays.** Reproduce the restart case on both clients, preserve the historical denominator, align the reschedule guards, rehearse restore on disposable devices, then have someone else repeat the Day 1 checklist. In parallel, confirm whether the existing hosting environment can map a supported phone login to the same owner. If hardware access is missing, keep the current signed-in web tracker as the dependable January option.
@@ -52,7 +52,7 @@ flowchart TD
     B --> C["Builder and activity credits"]
     C --> D["iPhone Health pilot"]
     C --> E["Share a rules-only copy"]
-    B --> F["Record-level sync pilot"]
+    B --> F["Cross-device sync launch gate"]
     G["Prove an owner can sign in on both clients"] --> F
     F --> H["Decide on live group status"]
     E --> H
